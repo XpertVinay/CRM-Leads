@@ -1,6 +1,7 @@
 @extends('layouts.crm')
 
 @section('title', __('Sign In') . ' — ' . config('app.name', 'RELXCRM'))
+@section('meta_description', __('Access your organization CRM workspace.'))
 
 @section('content')
     <div style="margin-bottom: 1.5rem;">

@@ -1,6 +1,7 @@
 @extends('layouts.crm')
 
 @section('title', __('Accept Invitation') . ' — ' . config('app.name', 'RELXCRM'))
+@section('meta_description', __('Join :organization', ['organization' => $invitation->organization->name]))
 
 @section('content')
     <div style="margin-bottom: 1.5rem;">

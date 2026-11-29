@@ -11,10 +11,15 @@ use App\Modules\Leads\Models\Lead;
 use App\Modules\Subscriptions\Models\OrganizationQuotaAlert;
 use App\Modules\Subscriptions\Models\Subscription;
 use App\Modules\Subscriptions\Models\SubscriptionPlan;
+use App\Modules\Tenancy\Context\TenantContext;
+use App\Modules\Tracking\Livewire\TrackingLinkManager;
 use App\Modules\Tracking\Models\TrackingLink;
+use App\Modules\Tracking\Services\LinkShortenerService;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class FreemiumAndGrowthStrategyTest extends TestCase
@@ -454,5 +459,123 @@ class FreemiumAndGrowthStrategyTest extends TestCase
         $this->assertSame(0, $newSub->base_amount_paise);
 
         $this->get('/dashboard')->assertOk();
+    }
+
+    public function test_livewire_and_shortener_service_enforce_database_tracking_link_limits(): void
+    {
+        $freemium = SubscriptionPlan::query()->where('code', 'freemium')->firstOrFail();
+
+        $this->post('/register', [
+            'name' => 'Link Quota Owner',
+            'email' => 'links@freemium.in',
+            'organization_name' => 'Link Quota Org',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'subscription_plan_id' => $freemium->id,
+        ])->assertRedirect(route('dashboard'));
+
+        $user = User::query()->get()->first(fn (User $candidate): bool => $candidate->email === 'links@freemium.in');
+        $this->assertNotNull($user);
+        $org = Organization::query()->where('name', 'Link Quota Org')->firstOrFail();
+
+        app(TenantContext::class)->setTenant($org);
+        $this->withSession(['active_organization_id' => $org->id]);
+
+        // Create 2 links through the Livewire TrackingLinkManager UI (Freemium DB limit = 2)
+        Livewire::actingAs($user)
+            ->test(TrackingLinkManager::class)
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', true)
+            ->set('name', 'LW Link 1')
+            ->set('channel', 'ad')
+            ->call('createLink')
+            ->assertHasNoErrors()
+            ->assertSet('showCreateModal', false)
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', true)
+            ->set('name', 'LW Link 2')
+            ->set('channel', 'whatsapp')
+            ->call('createLink')
+            ->assertHasNoErrors()
+            ->assertSet('showCreateModal', false);
+
+        $this->assertSame(2, TrackingLink::withoutGlobalScope(\App\Modules\Tenancy\Scopes\OrganizationScope::class)
+            ->where('organization_id', $org->id)
+            ->count());
+
+        // Modal cannot be opened once limit is reached, and direct createLink() submission is blocked
+        Livewire::actingAs($user)
+            ->test(TrackingLinkManager::class)
+            ->assertSee('2/2')
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', false)
+            ->assertSet('quotaErrorMessage', fn (?string $msg): bool => is_string($msg) && str_contains($msg, '2/2'))
+            ->set('name', 'LW Link 3 Blocked')
+            ->set('channel', 'ad')
+            ->call('createLink')
+            ->assertHasErrors(['tracking_link_limit'])
+            ->assertSet('showCreateModal', false);
+
+        $this->assertSame(2, TrackingLink::withoutGlobalScope(\App\Modules\Tenancy\Scopes\OrganizationScope::class)
+            ->where('organization_id', $org->id)
+            ->count());
+
+        // Direct LinkShortenerService::create() also enforces DB limit
+        try {
+            app(LinkShortenerService::class)->create($org, [
+                'name' => 'Service Link 3 Blocked',
+                'channel' => 'ad',
+            ]);
+            $this->fail('Expected ValidationException when tracking link limit is reached.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('tracking_link_limit', $e->errors());
+        }
+
+        $this->assertSame(2, TrackingLink::withoutGlobalScope(\App\Modules\Tenancy\Scopes\OrganizationScope::class)
+            ->where('organization_id', $org->id)
+            ->count());
+
+        // Deleting one link frees a slot
+        $firstLink = TrackingLink::withoutGlobalScope(\App\Modules\Tenancy\Scopes\OrganizationScope::class)
+            ->where('organization_id', $org->id)
+            ->orderBy('id')
+            ->firstOrFail();
+
+        Livewire::actingAs($user)
+            ->test(TrackingLinkManager::class)
+            ->call('deleteLink', $firstLink->id)
+            ->assertSet('quotaErrorMessage', null)
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', true)
+            ->set('name', 'LW Link Replacement')
+            ->set('channel', 'ad')
+            ->call('createLink')
+            ->assertHasNoErrors();
+
+        $this->assertSame(2, TrackingLink::withoutGlobalScope(\App\Modules\Tenancy\Scopes\OrganizationScope::class)
+            ->where('organization_id', $org->id)
+            ->count());
+
+        // Updating tracking_link_limit in DB dynamically updates allowed count
+        $freemium->update(['tracking_link_limit' => 3]);
+
+        Livewire::actingAs($user)
+            ->test(TrackingLinkManager::class)
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', true)
+            ->set('name', 'LW Link 3 Allowed After DB Update')
+            ->set('channel', 'ad')
+            ->call('createLink')
+            ->assertHasNoErrors()
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', false)
+            ->set('name', 'LW Link 4 Blocked')
+            ->set('channel', 'ad')
+            ->call('createLink')
+            ->assertHasErrors(['tracking_link_limit']);
+
+        $this->assertSame(3, TrackingLink::withoutGlobalScope(\App\Modules\Tenancy\Scopes\OrganizationScope::class)
+            ->where('organization_id', $org->id)
+            ->count());
     }
 }

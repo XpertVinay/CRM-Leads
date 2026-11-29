@@ -316,6 +316,7 @@ class MarketingCatalog
                     'name' => $brandName,
                     'legalName' => $legalEntity,
                     'url' => $baseUrl,
+                    'logo' => $baseUrl . '/icons/icon-512x512.png',
                     'email' => $supportEmail,
                     'contactPoint' => [
                         [
@@ -343,6 +344,7 @@ class MarketingCatalog
                     'operatingSystem' => 'Web, Android, iOS',
                     'description' => 'WhatsApp and B2B/B2C sales CRM for Indian businesses with ad-to-revenue attribution and strict 80%/100% monthly lead cap protection.',
                     'url' => $baseUrl,
+                    'image' => $baseUrl . '/assets/img/relxcrm-og.png',
                     'provider' => ['@id' => $baseUrl . '/#organization'],
                     'offers' => $offers,
                 ],

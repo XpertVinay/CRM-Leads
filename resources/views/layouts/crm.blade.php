@@ -5,8 +5,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title', config('app.name'))</title>
+    @php
+        $crmPageTitle = trim((string) $__env->yieldContent('title')) ?: config('app.name', 'RELXCRM');
+        $crmMetaDesc = trim((string) $__env->yieldContent('meta_description'))
+            ?: __('Capture high-intent enquiries from WhatsApp, Instagram, Google, Justdial, and IndiaMART in one focused pipeline.');
+    @endphp
+    <title>{{ $crmPageTitle }}</title>
+    @guest
+        @include('partials.seo-head', [
+            'seoTitle' => $crmPageTitle,
+            'seoDescription' => $crmMetaDesc,
+            'seoRobots' => 'noindex, nofollow',
+            'seoCanonical' => url()->current(),
+            'seoBrand' => config('app.name', 'RELXCRM'),
+            'includeHreflang' => false,
+        ])
+    @else
+        <meta name="robots" content="noindex, nofollow">
+    @endguest
     @include('partials.pwa-head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

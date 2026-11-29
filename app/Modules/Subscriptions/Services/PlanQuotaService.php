@@ -150,6 +150,33 @@ class PlanQuotaService
         return ! $summary['tracking_link_quota_reached'];
     }
 
+    /**
+     * @param  array<string, mixed>|null  $usage
+     */
+    public function trackingLinkLimitMessage(Organization|int $organization, ?array $usage = null): string
+    {
+        $summary = $usage ?? $this->usageSummary($organization);
+        $used = (int) ($summary['tracking_links_used'] ?? 0);
+        $limit = (int) ($summary['tracking_link_limit'] ?? 0);
+        $planName = $summary['plan_name'] ?? 'Freemium Plan';
+
+        if (! empty($summary['is_freemium'])) {
+            return sprintf(
+                'Tracking link limit reached (%d/%d on %s). Upgrade to Starter or Gold for unlimited tracking links.',
+                $used,
+                $limit,
+                $planName,
+            );
+        }
+
+        return sprintf(
+            'Tracking link limit reached (%d/%d on %s). Upgrade your plan to create more tracking links.',
+            $used,
+            $limit,
+            $planName,
+        );
+    }
+
     public function canExportCsv(Organization|int $organization): bool
     {
         $summary = $this->usageSummary($organization);

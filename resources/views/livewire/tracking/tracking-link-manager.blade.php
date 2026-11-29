@@ -1,7 +1,14 @@
 <div>
     <div class="crm-card">
         <div class="crm-card-header">
-            <h2 class="crm-card-title">Campaign Tracking Links &amp; Capture Forms</h2>
+            <div class="crm-flex" style="gap:0.5rem;flex-wrap:wrap;align-items:center;">
+                <h2 class="crm-card-title">Campaign Tracking Links &amp; Capture Forms</h2>
+                @if(($usageSummary['tracking_link_limit'] ?? null) !== null)
+                    <span class="crm-badge">
+                        {{ $usageSummary['tracking_links_used'] ?? 0 }}/{{ $usageSummary['tracking_link_limit'] }} {{ __('links') }}
+                    </span>
+                @endif
+            </div>
             <div class="crm-flex" style="gap:0.75rem;flex-wrap:wrap;">
                 <div class="crm-flex">
                     <label class="crm-label" style="margin:0;">Attribution Model:</label>
@@ -12,15 +19,28 @@
                     </select>
                 </div>
                 @can('create', \App\Modules\Tracking\Models\TrackingLink::class)
-                    <button type="button" wire:click="openCreateModal" class="crm-btn crm-btn-primary crm-btn-sm">
-                        + Create Tracking Link
-                    </button>
+                    @if($usageSummary['tracking_link_quota_reached'] ?? false)
+                        <a href="{{ route('subscription.index') }}" class="crm-btn crm-btn-primary crm-btn-sm">
+                            {{ __('Upgrade Plan') }}
+                        </a>
+                    @else
+                        <button type="button" wire:click="openCreateModal" class="crm-btn crm-btn-primary crm-btn-sm">
+                            + Create Tracking Link
+                        </button>
+                    @endif
                 @endcan
             </div>
         </div>
 
         @if($statusMessage)
             <div class="crm-alert crm-alert-success">{{ $statusMessage }}</div>
+        @endif
+
+        @if($quotaErrorMessage || ($usageSummary['tracking_link_quota_reached'] ?? false))
+            <div class="crm-alert crm-alert-warning crm-mb-2" style="background:var(--crm-warning-container, #fff8e1);color:var(--crm-on-warning-container, #7a4f01);border:1px solid #f0c36d;padding:0.65rem 0.9rem;border-radius:var(--crm-radius-sm);">
+                {{ $quotaErrorMessage ?: $trackingLinkLimitMessage }}
+                <a href="{{ route('subscription.index') }}" style="font-weight:600;margin-left:0.35rem;">{{ __('Upgrade Plan') }}</a>
+            </div>
         @endif
 
         @if(! $orgSettings->whatsapp_phone)
@@ -333,6 +353,10 @@
                         <h3 class="crm-card-title">Create Tracking Link</h3>
                         <button type="button" wire:click="closeCreateModal" class="crm-btn crm-btn-secondary crm-btn-sm">Close</button>
                     </div>
+
+                    @error('tracking_link_limit')
+                        <div class="crm-alert crm-alert-error">{{ $message }}</div>
+                    @enderror
 
                     <form wire:submit="createLink">
                         <div class="crm-grid crm-grid-3 crm-mb-1">

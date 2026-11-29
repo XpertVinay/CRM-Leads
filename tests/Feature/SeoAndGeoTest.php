@@ -22,16 +22,51 @@ class SeoAndGeoTest extends TestCase
         $response->assertOk()
             ->assertSee('<meta name="robots" content="index, follow">', false)
             ->assertSee('<link rel="canonical"', false)
+            ->assertSee('<link rel="image_src"', false)
             ->assertSee('rel="alternate" hreflang="en-IN"', false)
             ->assertSee('rel="alternate" hreflang="hi-IN"', false)
             ->assertSee('property="og:title"', false)
             ->assertSee('property="og:description"', false)
+            ->assertSee('property="og:image:type" content="image/png"', false)
+            ->assertSee('property="og:image:width" content="1200"', false)
+            ->assertSee('property="og:image:height" content="630"', false)
+            ->assertSee('assets/img/relxcrm-og.png', false)
             ->assertSee('name="twitter:card" content="summary_large_image"', false)
+            ->assertSee('name="twitter:image:alt"', false)
             ->assertSee('application/ld+json', false)
             ->assertSee('"@type":"SoftwareApplication"', false)
             ->assertSee('"@type":"FAQPage"', false)
             ->assertSee('"@type":"Organization"', false)
             ->assertSee('How Ad-to-Revenue Attribution Works', false);
+    }
+
+    public function test_open_graph_preview_image_and_https_share_metadata_are_valid(): void
+    {
+        $this->seed(SubscriptionPlanSeeder::class);
+
+        $ogPath = public_path('assets/img/relxcrm-og.png');
+        $this->assertFileExists($ogPath);
+
+        $imageInfo = @getimagesize($ogPath);
+        $this->assertIsArray($imageInfo);
+        $this->assertSame(1200, $imageInfo[0]);
+        $this->assertSame(630, $imageInfo[1]);
+        $this->assertSame(IMAGETYPE_PNG, $imageInfo[2]);
+        $this->assertLessThan(300 * 1024, filesize($ogPath));
+
+        $response = $this->withHeaders([
+            'Host' => 'relxcrm.com',
+            'X-Forwarded-Host' => 'relxcrm.com',
+            'X-Forwarded-Proto' => 'https',
+        ])->get('https://relxcrm.com/');
+
+        $response->assertOk()
+            ->assertSee('<meta property="og:url" content="https://relxcrm.com">', false)
+            ->assertSee('<meta property="og:image" content="https://relxcrm.com/assets/img/relxcrm-og.png">', false)
+            ->assertSee('<meta property="og:image:secure_url" content="https://relxcrm.com/assets/img/relxcrm-og.png">', false)
+            ->assertSee('<meta property="og:image:width" content="1200">', false)
+            ->assertSee('<meta property="og:image:height" content="630">', false)
+            ->assertSee('<meta name="twitter:image" content="https://relxcrm.com/assets/img/relxcrm-og.png">', false);
     }
 
     public function test_sitemap_xml_returns_valid_public_urls(): void
@@ -70,11 +105,17 @@ class SeoAndGeoTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('property="og:title"', false)
+            ->assertSee('assets/img/relxcrm-og.png', false)
+            ->assertSee('name="twitter:card" content="summary_large_image"', false);
 
         $this->get('/register')
             ->assertOk()
-            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('property="og:title"', false)
+            ->assertSee('assets/img/relxcrm-og.png', false)
+            ->assertSee('name="twitter:card" content="summary_large_image"', false);
 
         $org = Organization::create([
             'name' => 'Capture SEO Org',
@@ -95,7 +136,10 @@ class SeoAndGeoTest extends TestCase
 
         $this->get('/go/' . $link->slug)
             ->assertOk()
-            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+            ->assertSee('property="og:title"', false)
+            ->assertSee('assets/img/relxcrm-og.png', false)
+            ->assertSee('name="twitter:card" content="summary_large_image"', false);
     }
 
     public function test_locale_helper_format_money_respects_currency_and_indian_grouping(): void

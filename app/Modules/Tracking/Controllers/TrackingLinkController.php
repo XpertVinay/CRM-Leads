@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TrackingLinkController extends Controller
@@ -90,15 +91,8 @@ class TrackingLinkController extends Controller
 
         $organization = $tenantContext->getTenant();
         if (! $quotaService->canCreateTrackingLink($organization)) {
-            $usage = $quotaService->usageSummary($organization);
-
             return response()->json([
-                'message' => sprintf(
-                    'Tracking link limit reached (%d/%d on %s). Upgrade to Starter or Gold for unlimited tracking links.',
-                    $usage['tracking_links_used'],
-                    $usage['tracking_link_limit'],
-                    $usage['plan_name'] ?? 'Freemium Plan',
-                ),
+                'message' => $quotaService->trackingLinkLimitMessage($organization),
                 'upgrade_url' => route('subscription.index'),
             ], 402);
         }
@@ -130,7 +124,18 @@ class TrackingLinkController extends Controller
             'expires_at' => ['nullable', 'date'],
         ]);
 
-        $link = $shortener->create($tenantContext->getTenant(), $validated);
+        try {
+            $link = $shortener->create($organization, $validated);
+        } catch (ValidationException $e) {
+            if (array_key_exists('tracking_link_limit', $e->errors())) {
+                return response()->json([
+                    'message' => $e->errors()['tracking_link_limit'][0] ?? $quotaService->trackingLinkLimitMessage($organization),
+                    'upgrade_url' => route('subscription.index'),
+                ], 402);
+            }
+
+            throw $e;
+        }
 
         return response()->json([
             'message' => 'Tracking link created.',

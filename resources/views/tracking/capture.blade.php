@@ -4,8 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#3525cd">
-    <meta name="robots" content="noindex, nofollow">
-    <title>{{ __('Connect With Us') }} — {{ $organization?->name ?? config('app.name') }}</title>
+    @php
+        $captureTitle = __('Connect With Us') . ' — ' . ($organization?->name ?? config('app.name'));
+        $captureDescription = __('Please share your contact details to continue directly to WhatsApp.');
+    @endphp
+    <title>{{ $captureTitle }}</title>
+    @include('partials.seo-head', [
+        'seoTitle' => $captureTitle,
+        'seoDescription' => $captureDescription,
+        'seoRobots' => 'noindex, nofollow',
+        'seoCanonical' => url()->current(),
+        'seoBrand' => $organization?->name ?? config('app.name', 'RELXCRM'),
+        'includeHreflang' => false,
+    ])
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192x192.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">

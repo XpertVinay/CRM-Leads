@@ -5,6 +5,7 @@ namespace App\Modules\Tracking\Services;
 use App\Models\Organization;
 use App\Modules\CustomFields\Models\CustomFieldDefinition;
 use App\Modules\Leads\Services\LeadAssignmentService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Models\OrganizationSetting;
 use App\Modules\Tenancy\Scopes\OrganizationScope;
 use App\Modules\Tracking\Events\LinkClickedEvent;
@@ -40,39 +41,16 @@ class LinkShortenerService
         $organizationId = $organization instanceof Organization ? (int) $organization->id : $organization;
 
         $rawCode = isset($attributes['code']) ? trim((string) $attributes['code']) : '';
-        $code = $rawCode !== '' ? Str::slug($rawCode) : $this->generateUniqueCode();
+        $code = $rawCode !== '' ? Str::slug($rawCode) : null;
 
-        if ($code === '') {
+        if ($rawCode !== '' && $code === '') {
             throw ValidationException::withMessages([
                 'code' => ['Tracking link code must contain alphanumeric characters.'],
             ]);
         }
 
-        if (TrackingLink::withoutGlobalScope(OrganizationScope::class)->where('code', $code)->exists()) {
-            throw ValidationException::withMessages([
-                'code' => ['The tracking link code has already been taken.'],
-            ]);
-        }
-
         $rawSlug = isset($attributes['slug']) ? trim((string) $attributes['slug']) : '';
         $slug = $rawSlug !== '' ? Str::limit(Str::slug($rawSlug), 100, '') : null;
-
-        if ($slug !== null && $slug !== '' && TrackingLink::withoutGlobalScope(OrganizationScope::class)->where('slug', $slug)->exists()) {
-            throw ValidationException::withMessages([
-                'slug' => ['The tracking link slug has already been taken.'],
-            ]);
-        }
-
-        $destinationUrl = trim((string) ($attributes['destination_url'] ?? ''));
-        if ($destinationUrl === '') {
-            $destinationUrl = url('/go/' . ($slug ?: $code));
-        }
-        $scheme = strtolower((string) parse_url($destinationUrl, PHP_URL_SCHEME));
-        if (!filter_var($destinationUrl, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
-            throw ValidationException::withMessages([
-                'destination_url' => ['Destination URL must be a valid http or https URL.'],
-            ]);
-        }
 
         $assignedUserId = isset($attributes['assigned_user_id']) && $attributes['assigned_user_id'] !== ''
             ? (int) $attributes['assigned_user_id']
@@ -101,30 +79,76 @@ class LinkShortenerService
             $attributes['capture_custom_field_ids'] ?? null,
         );
 
-        return TrackingLink::create([
-            'organization_id' => $organizationId,
-            'campaign_id' => $campaignId,
-            'code' => Str::limit($code, 32, ''),
-            'slug' => $slug !== '' ? $slug : null,
-            'name' => trim((string) $attributes['name']),
-            'destination_url' => $destinationUrl,
-            'channel' => (string) $attributes['channel'],
-            'source' => $this->nullableTrim($attributes['source'] ?? null),
-            'medium' => $this->nullableTrim($attributes['medium'] ?? null),
-            'utm_source' => $this->nullableTrim($attributes['utm_source'] ?? null),
-            'utm_medium' => $this->nullableTrim($attributes['utm_medium'] ?? null),
-            'utm_campaign' => $this->nullableTrim($attributes['utm_campaign'] ?? null),
-            'utm_term' => $this->nullableTrim($attributes['utm_term'] ?? null),
-            'utm_content' => $this->nullableTrim($attributes['utm_content'] ?? null),
-            'ad_spend' => $attributes['ad_spend'] ?? 0,
-            'whatsapp_number' => $this->nullableTrim($attributes['whatsapp_number'] ?? null),
-            'whatsapp_message' => $this->nullableTrim($attributes['whatsapp_message'] ?? null),
-            'capture_custom_field_ids' => $captureFieldIds,
-            'assigned_user_id' => $assignedUserId,
-            'auto_assign_round_robin' => (bool) ($attributes['auto_assign_round_robin'] ?? false),
-            'is_active' => array_key_exists('is_active', $attributes) ? (bool) $attributes['is_active'] : true,
-            'expires_at' => $attributes['expires_at'] ?? null,
-        ]);
+        return DB::transaction(function () use (
+            $organizationId,
+            $attributes,
+            $code,
+            $slug,
+            $assignedUserId,
+            $campaignId,
+            $captureFieldIds,
+        ): TrackingLink {
+            DB::table('organizations')
+                ->where('id', $organizationId)
+                ->lockForUpdate()
+                ->first();
+
+            $quotaService = app(PlanQuotaService::class);
+            if (! $quotaService->canCreateTrackingLink($organizationId)) {
+                throw ValidationException::withMessages([
+                    'tracking_link_limit' => [$quotaService->trackingLinkLimitMessage($organizationId)],
+                ]);
+            }
+
+            $resolvedCode = $code ?? $this->generateUniqueCode();
+            if (TrackingLink::withoutGlobalScope(OrganizationScope::class)->where('code', $resolvedCode)->exists()) {
+                throw ValidationException::withMessages([
+                    'code' => ['The tracking link code has already been taken.'],
+                ]);
+            }
+
+            if ($slug !== null && $slug !== '' && TrackingLink::withoutGlobalScope(OrganizationScope::class)->where('slug', $slug)->exists()) {
+                throw ValidationException::withMessages([
+                    'slug' => ['The tracking link slug has already been taken.'],
+                ]);
+            }
+
+            $destinationUrl = trim((string) ($attributes['destination_url'] ?? ''));
+            if ($destinationUrl === '') {
+                $destinationUrl = url('/go/' . ($slug ?: $resolvedCode));
+            }
+            $scheme = strtolower((string) parse_url($destinationUrl, PHP_URL_SCHEME));
+            if (!filter_var($destinationUrl, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
+                throw ValidationException::withMessages([
+                    'destination_url' => ['Destination URL must be a valid http or https URL.'],
+                ]);
+            }
+
+            return TrackingLink::create([
+                'organization_id' => $organizationId,
+                'campaign_id' => $campaignId,
+                'code' => Str::limit($resolvedCode, 32, ''),
+                'slug' => $slug !== '' ? $slug : null,
+                'name' => trim((string) $attributes['name']),
+                'destination_url' => $destinationUrl,
+                'channel' => (string) $attributes['channel'],
+                'source' => $this->nullableTrim($attributes['source'] ?? null),
+                'medium' => $this->nullableTrim($attributes['medium'] ?? null),
+                'utm_source' => $this->nullableTrim($attributes['utm_source'] ?? null),
+                'utm_medium' => $this->nullableTrim($attributes['utm_medium'] ?? null),
+                'utm_campaign' => $this->nullableTrim($attributes['utm_campaign'] ?? null),
+                'utm_term' => $this->nullableTrim($attributes['utm_term'] ?? null),
+                'utm_content' => $this->nullableTrim($attributes['utm_content'] ?? null),
+                'ad_spend' => $attributes['ad_spend'] ?? 0,
+                'whatsapp_number' => $this->nullableTrim($attributes['whatsapp_number'] ?? null),
+                'whatsapp_message' => $this->nullableTrim($attributes['whatsapp_message'] ?? null),
+                'capture_custom_field_ids' => $captureFieldIds,
+                'assigned_user_id' => $assignedUserId,
+                'auto_assign_round_robin' => (bool) ($attributes['auto_assign_round_robin'] ?? false),
+                'is_active' => array_key_exists('is_active', $attributes) ? (bool) $attributes['is_active'] : true,
+                'expires_at' => $attributes['expires_at'] ?? null,
+            ]);
+        });
     }
 
     /**

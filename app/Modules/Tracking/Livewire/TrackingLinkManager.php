@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\CustomFields\Models\CustomFieldDefinition;
 use App\Modules\CustomFields\Services\CustomFieldRegistry;
 use App\Modules\Leads\Services\LeadAssignmentService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use App\Modules\Tenancy\Models\OrganizationSetting;
 use App\Modules\Tenancy\Scopes\OrganizationScope;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -107,10 +109,21 @@ class TrackingLinkManager extends Component
 
     public ?string $statusMessage = null;
 
-    public function openCreateModal(): void
+    public ?string $quotaErrorMessage = null;
+
+    public function openCreateModal(PlanQuotaService $quotaService, TenantContext $tenantContext): void
     {
         $this->authorize('create', TrackingLink::class);
 
+        $tenant = $tenantContext->getTenant();
+        if ($tenant !== null && ! $quotaService->canCreateTrackingLink($tenant)) {
+            $this->quotaErrorMessage = $quotaService->trackingLinkLimitMessage($tenant);
+            $this->showCreateModal = false;
+
+            return;
+        }
+
+        $this->quotaErrorMessage = null;
         $this->resetValidation();
         $this->reset([
             'name',
@@ -141,9 +154,22 @@ class TrackingLinkManager extends Component
         $this->resetValidation();
     }
 
-    public function createLink(LinkShortenerService $shortener, TenantContext $tenantContext): void
-    {
+    public function createLink(
+        LinkShortenerService $shortener,
+        TenantContext $tenantContext,
+        PlanQuotaService $quotaService,
+    ): void {
         $this->authorize('create', TrackingLink::class);
+
+        $tenant = $tenantContext->getTenant();
+        if ($tenant !== null && ! $quotaService->canCreateTrackingLink($tenant)) {
+            $message = $quotaService->trackingLinkLimitMessage($tenant);
+            $this->quotaErrorMessage = $message;
+            $this->addError('tracking_link_limit', $message);
+            $this->showCreateModal = false;
+
+            return;
+        }
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:191'],
@@ -163,22 +189,38 @@ class TrackingLinkManager extends Component
             'autoAssignRoundRobin' => ['boolean'],
         ]);
 
-        $link = $shortener->create($tenantContext->getTenant(), [
-            'name' => $validated['name'],
-            'code' => $validated['code'] !== '' ? $validated['code'] : null,
-            'slug' => $validated['slug'] !== '' ? $validated['slug'] : null,
-            'destination_url' => $validated['destinationUrl'] !== '' ? $validated['destinationUrl'] : null,
-            'channel' => $validated['channel'],
-            'utm_source' => $validated['utmSource'] ?? null,
-            'utm_medium' => $validated['utmMedium'] ?? null,
-            'utm_campaign' => $validated['utmCampaign'] ?? null,
-            'ad_spend' => $validated['adSpend'] ?? 0,
-            'whatsapp_number' => $validated['whatsappNumber'] !== '' ? $validated['whatsappNumber'] : null,
-            'whatsapp_message' => $validated['whatsappMessage'] !== '' ? $validated['whatsappMessage'] : null,
-            'capture_custom_field_ids' => $validated['selectedCustomFieldIds'] ?? [],
-            'assigned_user_id' => $validated['assignedUserId'] !== '' ? (int) $validated['assignedUserId'] : null,
-            'auto_assign_round_robin' => (bool) ($validated['autoAssignRoundRobin'] ?? false),
-        ]);
+        try {
+            $link = $shortener->create($tenant, [
+                'name' => $validated['name'],
+                'code' => $validated['code'] !== '' ? $validated['code'] : null,
+                'slug' => $validated['slug'] !== '' ? $validated['slug'] : null,
+                'destination_url' => $validated['destinationUrl'] !== '' ? $validated['destinationUrl'] : null,
+                'channel' => $validated['channel'],
+                'utm_source' => $validated['utmSource'] ?? null,
+                'utm_medium' => $validated['utmMedium'] ?? null,
+                'utm_campaign' => $validated['utmCampaign'] ?? null,
+                'ad_spend' => $validated['adSpend'] ?? 0,
+                'whatsapp_number' => $validated['whatsappNumber'] !== '' ? $validated['whatsappNumber'] : null,
+                'whatsapp_message' => $validated['whatsappMessage'] !== '' ? $validated['whatsappMessage'] : null,
+                'capture_custom_field_ids' => $validated['selectedCustomFieldIds'] ?? [],
+                'assigned_user_id' => $validated['assignedUserId'] !== '' ? (int) $validated['assignedUserId'] : null,
+                'auto_assign_round_robin' => (bool) ($validated['autoAssignRoundRobin'] ?? false),
+            ]);
+        } catch (ValidationException $e) {
+            if (array_key_exists('tracking_link_limit', $e->errors())) {
+                $message = $e->errors()['tracking_link_limit'][0]
+                    ?? ($tenant !== null ? $quotaService->trackingLinkLimitMessage($tenant) : 'Tracking link limit reached.');
+                $this->quotaErrorMessage = $message;
+                $this->addError('tracking_link_limit', $message);
+                $this->showCreateModal = false;
+
+                return;
+            }
+
+            throw $e;
+        }
+
+        $this->quotaErrorMessage = null;
 
         $this->reset([
             'name',
@@ -454,6 +496,8 @@ class TrackingLinkManager extends Component
         $this->authorize('delete', $link);
 
         $link->delete();
+        $this->quotaErrorMessage = null;
+        $this->resetErrorBag('tracking_link_limit');
         $this->statusMessage = 'Tracking link deleted.';
     }
 
@@ -461,10 +505,15 @@ class TrackingLinkManager extends Component
         AttributionCalculationService $attribution,
         TenantContext $tenantContext,
         CustomFieldRegistry $customFieldRegistry,
+        PlanQuotaService $quotaService,
     ): View {
         $this->authorize('viewAny', TrackingLink::class);
 
         $tenant = $tenantContext->getTenant();
+        $usageSummary = $quotaService->usageSummary($tenant);
+        $trackingLinkLimitMessage = ($usageSummary['tracking_link_quota_reached'] ?? false)
+            ? $quotaService->trackingLinkLimitMessage($tenant, $usageSummary)
+            : null;
         $links = TrackingLink::query()
             ->with('assignedUser:id,name')
             ->withCount('clicks')
@@ -496,6 +545,8 @@ class TrackingLinkManager extends Component
             'customFieldDataTypes' => CustomFieldDefinition::DATA_TYPES,
             'orgSettings' => $orgSettings,
             'orgMembers' => $orgMembers,
+            'usageSummary' => $usageSummary,
+            'trackingLinkLimitMessage' => $trackingLinkLimitMessage,
         ]);
     }
 }

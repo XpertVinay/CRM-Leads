@@ -1,6 +1,7 @@
 @extends('layouts.crm')
 
 @section('title', __('Create Account & Organization') . ' — ' . config('app.name', 'RELXCRM'))
+@section('meta_description', __('Provision a new tenant workspace as Org Admin.'))
 @section('auth_width_class', 'crm-auth-wide')
 
 @section('content')
