@@ -3,9 +3,10 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name'))</title>
+    @include('partials.pwa-head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -27,7 +28,7 @@
                     <span class="crm-brand-icon">
                         <span class="material-symbols-outlined" style="font-size:20px;">token</span>
                     </span>
-                    <span>{{ config('app.name', 'Modular CRM') }}</span>
+                    <span>{{ config('app.name', 'RELXCRM') }}</span>
                 </div>
                 <nav class="crm-nav">
                     @php
@@ -77,13 +78,13 @@
                 <header class="crm-topbar">
                     <div class="crm-topbar-left">
                         <button type="button" id="crm-mobile-menu-btn" class="crm-mobile-menu-btn"
-                            aria-label="Open navigation">
+                            aria-label="{{ __('Open navigation') }}">
                             <span class="material-symbols-outlined">menu</span>
                         </button>
                         @if(isset($activeOrganization))
                             <strong>{{ $activeOrganization->name }}</strong>
                             @if(isset($activeRole))
-                                <span class="crm-badge crm-badge-{{ $activeRole }}">{{ $activeRole }}</span>
+                                <x-role-badge :role="$activeRole" />
                             @endif
                             <div class="crm-global-search">
                                 <span class="material-symbols-outlined crm-global-search-icon">search</span>
@@ -97,6 +98,11 @@
                     </div>
 
                     <div class="crm-topbar-right">
+                        <button type="button" id="crm-pwa-install-btn" class="crm-btn crm-btn-secondary crm-btn-sm crm-pwa-install-btn"
+                            style="display:none;" aria-label="{{ __('Install App') }}">
+                            <span class="material-symbols-outlined" style="font-size:16px;">download</span>
+                            <span>{{ __('Install App') }}</span>
+                        </button>
                         @include('partials.language-switcher', ['switcherId' => 'topbar'])
                         @if(isset($activeOrganization))
                             <div class="crm-notif-wrap">
@@ -135,29 +141,29 @@
                     @yield('content')
                 </main>
 
-                <nav class="crm-bottom-nav" aria-label="Mobile Navigation">
+                <nav class="crm-bottom-nav" aria-label="{{ __('Mobile Navigation') }}">
                     <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                         <span class="material-symbols-outlined">home</span>
-                        <span>Home</span>
+                        <span>{{ __('Home') }}</span>
                     </a>
                     @if(isset($activeOrganization))
                         @if($canMenu('leads.view'))
                             <a href="{{ route('leads.index') }}" class="{{ request()->routeIs('leads.*') ? 'active' : '' }}">
                                 <span class="material-symbols-outlined">inbox</span>
-                                <span>Leads</span>
+                                <span>{{ __('Leads') }}</span>
                             </a>
                         @endif
                         @if($canMenu('deals.view'))
                             <a href="{{ route('deals.index') }}" class="{{ request()->routeIs('deals.*') ? 'active' : '' }}">
                                 <span class="material-symbols-outlined">handshake</span>
-                                <span>Deals</span>
+                                <span>{{ __('Deals') }}</span>
                             </a>
                         @endif
                         @if($isWhatsAppConfigured && $canMenu('whatsapp.view'))
                             <a href="{{ route('whatsapp.chat') }}"
                                 class="{{ request()->routeIs('whatsapp.chat') ? 'active' : '' }}">
                                 <span class="material-symbols-outlined">chat</span>
-                                <span>Chat</span>
+                                <span>{{ __('Chat') }}</span>
                             </a>
                         @endif
                     @else
@@ -171,7 +177,7 @@
                     @endif
                     <button type="button" id="crm-bottom-menu-btn">
                         <span class="material-symbols-outlined">menu</span>
-                        <span>More</span>
+                        <span>{{ __('More') }}</span>
                     </button>
                 </nav>
             </div>
@@ -191,7 +197,7 @@
                             </div>
                         </a>
                         <div class="crm-auth-brand-text">
-                            <span class="crm-auth-brand-name">{{ config('app.name', 'Modular CRM') }}</span>
+                            <span class="crm-auth-brand-name">{{ config('app.name', 'RELXCRM') }}</span>
                             <span class="crm-auth-brand-sub">{{ __('B2B & B2C Workspace') }}</span>
                         </div>
                     </div>
@@ -213,19 +219,25 @@
                     <span class="crm-auth-dot"></span>
                     <span>{{ __("256-bit SSL") }}</span>
                     <span class="crm-auth-dot"></span>
-                    <span>{{ __("Enterprise Ready") }}</span>
+                    <a href="{{ route('legal.privacy') }}">{{ __('Privacy') }}</a>
+                    <span class="crm-auth-dot"></span>
+                    <a href="{{ route('legal.terms') }}">{{ __('Terms') }}</a>
+                    <span class="crm-auth-dot"></span>
+                    <a href="{{ route('legal.billing') }}">{{ __('Billing Policy') }}</a>
                 </div>
             </div>
         </div>
     @endauth
 
     @include('partials.language-selection-popup')
+    @include('partials.pwa-ui')
 
     <script>
         window.CRM_I18N = @json(\App\Support\LocaleHelper::jsTranslations());
     </script>
     <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
     <script src="{{ asset('assets/js/crm.js') }}"></script>
+    <script src="{{ asset('assets/js/pwa.js') }}"></script>
     @livewireScripts
     @stack('scripts')
 </body>

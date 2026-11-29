@@ -5,6 +5,7 @@ namespace App\Modules\Tracking\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Leads\Services\LeadAssignmentService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use App\Modules\Tracking\Models\LinkClick;
 use App\Modules\Tracking\Models\Touchpoint;
@@ -83,10 +84,26 @@ class TrackingLinkController extends Controller
         Request $request,
         LinkShortenerService $shortener,
         TenantContext $tenantContext,
+        PlanQuotaService $quotaService,
     ): JsonResponse {
         Gate::authorize('create', TrackingLink::class);
 
-        $tenantId = (int) $tenantContext->getTenantId();
+        $organization = $tenantContext->getTenant();
+        if (! $quotaService->canCreateTrackingLink($organization)) {
+            $usage = $quotaService->usageSummary($organization);
+
+            return response()->json([
+                'message' => sprintf(
+                    'Tracking link limit reached (%d/%d on %s). Upgrade to Starter or Gold for unlimited tracking links.',
+                    $usage['tracking_links_used'],
+                    $usage['tracking_link_limit'],
+                    $usage['plan_name'] ?? 'Freemium Plan',
+                ),
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
+
+        $tenantId = (int) $organization->id;
 
         $validated = $request->validate([
             'campaign_id' => ['nullable', 'integer', \App\Support\Validation\TenantValidationRules::existsInOrganization('campaigns', $tenantId)],

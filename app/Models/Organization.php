@@ -29,6 +29,14 @@ class Organization extends Model
         'uuid',
         'name',
         'slug',
+        'referral_code',
+        'referred_by_organization_id',
+        'bonus_lead_credits',
+        'industry_vertical',
+        'team_size_band',
+        'monthly_lead_goal',
+        'primary_channels',
+        'enrichment_completed_at',
         'registration_identifier',
         'primary_contact_email',
         'status',
@@ -42,6 +50,10 @@ class Organization extends Model
         return [
             'primary_contact_email' => EncryptedString::class,
             'settings' => 'array',
+            'bonus_lead_credits' => 'integer',
+            'monthly_lead_goal' => 'integer',
+            'primary_channels' => 'array',
+            'enrichment_completed_at' => 'datetime',
         ];
     }
 
@@ -84,7 +96,32 @@ class Organization extends Model
             if (empty($organization->currency)) {
                 $organization->currency = 'USD';
             }
+
+            if (empty($organization->referral_code)) {
+                $organization->referral_code = static::generateUniqueReferralCode();
+            }
         });
+    }
+
+    public static function generateUniqueReferralCode(): string
+    {
+        do {
+            $code = 'RELX' . strtoupper(Str::random(6));
+        } while (static::withTrashed()->where('referral_code', $code)->exists());
+
+        return $code;
+    }
+
+    public function ensureReferralCode(): string
+    {
+        if (! empty($this->referral_code)) {
+            return (string) $this->referral_code;
+        }
+
+        $this->referral_code = static::generateUniqueReferralCode();
+        $this->save();
+
+        return (string) $this->referral_code;
     }
 
     public function users(): BelongsToMany

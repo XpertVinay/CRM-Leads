@@ -103,6 +103,15 @@ class User extends Authenticatable
         unset($this->roleCache[$organizationId]);
     }
 
+    public function effectiveRoleIn(Organization|int|null $organization): ?string
+    {
+        if ($organization === null) {
+            return null;
+        }
+
+        return $this->roleIn($organization) ?? ($this->isSuperadmin() ? 'superadmin' : null);
+    }
+
     /**
      * @param  array<int, string>|string  $roles
      */

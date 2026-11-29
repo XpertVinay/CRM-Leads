@@ -34,11 +34,14 @@ class SubscriptionSystemTest extends TestCase
     public function test_plans_are_loaded_from_database_and_cache_refreshes_on_update(): void
     {
         $plans = SubscriptionPlan::activeCached();
-        $this->assertCount(2, $plans);
-        $this->assertSame('starter', $plans[0]->code);
-        $this->assertSame(249900, $plans[0]->price_paise);
-        $this->assertSame('gold', $plans[1]->code);
-        $this->assertSame(499900, $plans[1]->price_paise);
+        $this->assertCount(3, $plans);
+        $this->assertSame('freemium', $plans[0]->code);
+        $this->assertSame(0, $plans[0]->price_paise);
+        $this->assertTrue($plans[0]->isFree());
+        $this->assertSame('starter', $plans[1]->code);
+        $this->assertSame(249900, $plans[1]->price_paise);
+        $this->assertSame('gold', $plans[2]->code);
+        $this->assertSame(499900, $plans[2]->price_paise);
 
         $starter = SubscriptionPlan::query()->where('code', 'starter')->firstOrFail();
         $starter->update(['price_paise' => 279900]);
@@ -384,5 +387,61 @@ class SubscriptionSystemTest extends TestCase
                     ->assertStatus(403);
             }
         }
+    }
+
+    public function test_superadmin_back_office_tax_settings_control_gst_calculation_and_landing_copy(): void
+    {
+        $starter = SubscriptionPlan::query()->where('code', 'starter')->firstOrFail();
+
+        // Default state: GST disabled (below registration threshold)
+        $defaultValidation = $this->postJson(route('ajax.coupons.validate'), [
+            'coupon_code' => 'WELCOME20',
+            'subscription_plan_id' => $starter->id,
+        ]);
+        $defaultValidation->assertOk()
+            ->assertJsonPath('gst_enabled', false)
+            ->assertJsonPath('tax_amount_paise', 0)
+            ->assertJsonPath('initial_charge_paise', 199920);
+
+        // Non-superadmin cannot update back-office tax settings
+        $admin = User::factory()->create(['is_superadmin' => false]);
+        $this->actingAs($admin)
+            ->patchJson(route('ajax.subscription.tax-settings'), [
+                'gst_enabled' => true,
+                'gst_number' => '27AABCB1234F1Z5',
+                'gst_rate_percent' => 18,
+                'tax_label' => 'GST',
+            ])
+            ->assertStatus(403);
+
+        // Superadmin enables 18% GST and sets GSTIN
+        $superadmin = User::factory()->create(['is_superadmin' => true]);
+        $this->actingAs($superadmin)
+            ->patchJson(route('ajax.subscription.tax-settings'), [
+                'gst_enabled' => true,
+                'gst_number' => '27aabcb1234f1z5',
+                'gst_rate_percent' => 18,
+                'tax_label' => 'GST',
+            ])
+            ->assertOk()
+            ->assertJsonPath('settings.gst_enabled', true)
+            ->assertJsonPath('settings.gst_number', '27AABCB1234F1Z5');
+
+        // Coupon validation and landing page now reflect 18% GST automatically
+        $taxedValidation = $this->postJson(route('ajax.coupons.validate'), [
+            'coupon_code' => 'WELCOME20',
+            'subscription_plan_id' => $starter->id,
+        ]);
+        // Starter 249900 - 20% (49980) = 199920; 18% of 199920 = 35985.6 -> 35986 paise; total = 235906 paise
+        $taxedValidation->assertOk()
+            ->assertJsonPath('gst_enabled', true)
+            ->assertJsonPath('gst_number', '27AABCB1234F1Z5')
+            ->assertJsonPath('tax_amount_paise', 35986)
+            ->assertJsonPath('initial_charge_paise', 235906);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('+ 18% GST')
+            ->assertSee('27AABCB1234F1Z5');
     }
 }

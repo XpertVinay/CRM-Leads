@@ -4,6 +4,7 @@ namespace App\Modules\Tenancy\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\ApiToken;
@@ -55,10 +56,24 @@ class TeamMemberController extends Controller
         ]);
     }
 
-    public function invite(Request $request, TenantContext $tenantContext): JsonResponse
+    public function invite(Request $request, TenantContext $tenantContext, PlanQuotaService $quotaService): JsonResponse
     {
         $organization = $tenantContext->getTenant();
         Gate::authorize('manageTeam', $organization);
+
+        if (! $quotaService->canAddTeamMember($organization)) {
+            $usage = $quotaService->usageSummary($organization);
+
+            return response()->json([
+                'message' => sprintf(
+                    'Team seat limit reached (%d/%d on %s). Upgrade to Starter or Gold to invite team members.',
+                    $usage['users_used'],
+                    $usage['user_limit'],
+                    $usage['plan_name'] ?? 'Freemium Plan',
+                ),
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
 
         $this->rbacService->ensureSeeded();
 
@@ -102,10 +117,24 @@ class TeamMemberController extends Controller
         ], 201);
     }
 
-    public function store(Request $request, TenantContext $tenantContext): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, PlanQuotaService $quotaService): JsonResponse
     {
         $organization = $tenantContext->getTenant();
         Gate::authorize('manageTeam', $organization);
+
+        if (! $quotaService->canAddTeamMember($organization)) {
+            $usage = $quotaService->usageSummary($organization);
+
+            return response()->json([
+                'message' => sprintf(
+                    'Team seat limit reached (%d/%d on %s). Upgrade to Starter or Gold to add team members.',
+                    $usage['users_used'],
+                    $usage['user_limit'],
+                    $usage['plan_name'] ?? 'Freemium Plan',
+                ),
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
 
         $this->rbacService->ensureSeeded();
 

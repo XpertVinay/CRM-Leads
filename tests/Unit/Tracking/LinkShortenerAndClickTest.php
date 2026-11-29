@@ -112,4 +112,37 @@ class LinkShortenerAndClickTest extends TestCase
             'channel' => 'email',
         ]);
     }
+
+    public function test_record_click_reuses_existing_click_for_same_session_cookie(): void
+    {
+        Event::fake([LinkClickedEvent::class, TouchpointCreatedEvent::class]);
+
+        $tenant = $this->createOrgWithUser();
+        $service = app(LinkShortenerService::class);
+        $link = $service->create($tenant['organization'], [
+            'name' => 'Session Dedupe Link',
+            'code' => 'sess-dedupe',
+            'channel' => 'whatsapp',
+        ]);
+
+        $firstRequest = Request::create('/l/'.$link->code, 'GET', [], [], [], [
+            'REMOTE_ADDR' => '198.51.100.42',
+            'HTTP_USER_AGENT' => 'Mozilla/5.0 TestBrowser',
+        ]);
+        $firstClick = $service->recordClick($link, $firstRequest);
+
+        $secondRequest = Request::create('/go/'.$link->code, 'GET', [], [
+            LinkShortenerService::CLICK_SESSION_COOKIE => json_encode([(string) $link->id => $firstClick->click_token]),
+        ], [], [
+            'REMOTE_ADDR' => '198.51.100.42',
+            'HTTP_USER_AGENT' => 'Mozilla/5.0 TestBrowser',
+        ]);
+        $secondClick = $service->recordClick($link, $secondRequest);
+
+        $this->assertSame($firstClick->id, $secondClick->id);
+        $this->assertSame($firstClick->click_token, $secondClick->click_token);
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link->id)->count());
+        Event::assertDispatchedTimes(LinkClickedEvent::class, 1);
+        Event::assertDispatchedTimes(TouchpointCreatedEvent::class, 1);
+    }
 }

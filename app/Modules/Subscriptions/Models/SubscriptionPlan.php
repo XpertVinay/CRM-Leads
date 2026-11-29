@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 
 class SubscriptionPlan extends Model
 {
-    public const CACHE_KEY_ACTIVE = 'subscription_plans.active';
+    public const CACHE_KEY_ACTIVE = 'subscription_plans.active.v2';
 
     protected $fillable = [
         'code',
@@ -22,6 +22,11 @@ class SubscriptionPlan extends Model
         'billing_interval',
         'lead_limit',
         'user_limit',
+        'campaign_limit',
+        'tracking_link_limit',
+        'allow_csv_export',
+        'is_free',
+        'badge_text',
         'extra_user_price_paise',
         'features',
         'razorpay_plan_id',
@@ -35,6 +40,10 @@ class SubscriptionPlan extends Model
             'price_paise' => 'integer',
             'lead_limit' => 'integer',
             'user_limit' => 'integer',
+            'campaign_limit' => 'integer',
+            'tracking_link_limit' => 'integer',
+            'allow_csv_export' => 'boolean',
+            'is_free' => 'boolean',
             'extra_user_price_paise' => 'integer',
             'features' => 'array',
             'is_active' => 'boolean',
@@ -55,6 +64,7 @@ class SubscriptionPlan extends Model
 
     public static function flushCache(): void
     {
+        Cache::forget('subscription_plans.active');
         Cache::forget(self::CACHE_KEY_ACTIVE);
     }
 
@@ -78,13 +88,23 @@ class SubscriptionPlan extends Model
             ->orderBy('id')
             ->get();
 
-        if ($plans->isEmpty() && ! app()->runningUnitTests()) {
-            (new SubscriptionPlanSeeder())->run();
-            $plans = static::query()
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get();
+        if (! app()->runningUnitTests()) {
+            $seeded = false;
+            if ($plans->isEmpty()) {
+                (new SubscriptionPlanSeeder())->run();
+                $seeded = true;
+            } elseif (static::query()->where('code', 'freemium')->doesntExist()) {
+                SubscriptionPlanSeeder::ensureFreemiumPlanExists();
+                $seeded = true;
+            }
+
+            if ($seeded) {
+                $plans = static::query()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get();
+            }
         }
 
         if ($plans->isNotEmpty()) {
@@ -104,8 +124,19 @@ class SubscriptionPlan extends Model
         return $this->price_paise / 100;
     }
 
+    public function isFree(): bool
+    {
+        return (bool) $this->is_free || (int) $this->price_paise === 0;
+    }
+
     public function formattedPrice(): string
     {
+        if ((int) $this->price_paise === 0) {
+            $symbol = $this->currency === 'INR' ? '₹' : $this->currency . ' ';
+
+            return $symbol . '0';
+        }
+
         $symbol = $this->currency === 'INR' ? '₹' : $this->currency . ' ';
 
         return $symbol . number_format((int) round($this->price_paise / 100));

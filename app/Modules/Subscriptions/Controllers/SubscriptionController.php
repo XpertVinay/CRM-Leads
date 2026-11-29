@@ -3,11 +3,16 @@
 namespace App\Modules\Subscriptions\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Compliance\Services\AuditService;
+use App\Modules\Growth\Services\GrowthEngagementService;
 use App\Modules\Subscriptions\Models\Coupon;
 use App\Modules\Subscriptions\Models\PaymentGatewayLog;
+use App\Modules\Subscriptions\Models\PlatformBillingSetting;
 use App\Modules\Subscriptions\Models\Subscription;
 use App\Modules\Subscriptions\Models\SubscriptionPlan;
+use App\Modules\Subscriptions\Services\BillingTaxService;
 use App\Modules\Subscriptions\Services\CouponService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Subscriptions\Services\SubscriptionService;
 use App\Modules\Tenancy\Context\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -20,8 +25,14 @@ use Throwable;
 
 class SubscriptionController extends Controller
 {
-    public function index(Request $request, TenantContext $tenantContext): View
-    {
+    public function index(
+        Request $request,
+        TenantContext $tenantContext,
+        BillingTaxService $billingTaxService,
+        CouponService $couponService,
+        PlanQuotaService $quotaService,
+        GrowthEngagementService $growthService,
+    ): View {
         $organization = $tenantContext->getTenant();
         $user = $request->user();
         $canManageBilling = $user->hasPermissionIn($organization, 'subscription.view');
@@ -33,16 +44,10 @@ class SubscriptionController extends Controller
             ->latest('id')
             ->first();
 
-        $leadsThisMonth = Schema::hasTable('leads')
-            ? DB::table('leads')
-                ->where('organization_id', $organization->id)
-                ->where('created_at', '>=', now()->startOfMonth())
-                ->count()
-            : 0;
-
-        $usersCount = DB::table('organization_user')
-            ->where('organization_id', $organization->id)
-            ->count();
+        $usageSummary = $quotaService->usageSummary($organization);
+        $growthSnapshot = $growthService->dashboardSnapshot($organization);
+        $leadsThisMonth = (int) ($usageSummary['leads_used'] ?? 0);
+        $usersCount = (int) ($usageSummary['users_used'] ?? 0);
 
         $orgLogs = $canManageBilling
             ? PaymentGatewayLog::query()
@@ -60,6 +65,12 @@ class SubscriptionController extends Controller
             ? PaymentGatewayLog::query()->with('organization')->latest('id')->limit(50)->get()
             : collect();
 
+        $billingSettings = $billingTaxService->settings();
+        $featuredCoupon = $couponService->formatPromotionalCoupon(
+            $couponService->nextRoundRobinPromotionalCoupon(),
+            $plans,
+        );
+
         return view('subscriptions.index', [
             'plans' => $plans,
             'subscription' => $subscription,
@@ -67,10 +78,15 @@ class SubscriptionController extends Controller
             'isSuperadmin' => $user->isSuperadmin(),
             'leadsThisMonth' => $leadsThisMonth,
             'usersCount' => $usersCount,
+            'usageSummary' => $usageSummary,
+            'growthSnapshot' => $growthSnapshot,
             'orgLogs' => $orgLogs,
             'coupons' => $coupons,
             'globalLogs' => $globalLogs,
             'autoOpenCheckout' => $request->boolean('checkout'),
+            'billingSettings' => $billingSettings,
+            'taxSummary' => $billingTaxService->summaryNote($billingSettings),
+            'featuredCoupon' => $featuredCoupon,
         ]);
     }
 
@@ -96,8 +112,14 @@ class SubscriptionController extends Controller
             'base_amount_paise' => $result['base_amount_paise'],
             'discount_paise' => $result['discount_paise'],
             'discounted_amount_paise' => $result['discounted_amount_paise'],
+            'gst_enabled' => $result['gst_enabled'],
+            'gst_number' => $result['gst_number'],
+            'tax_label' => $result['tax_label'],
+            'tax_rate_percent' => $result['tax_rate_percent'],
+            'tax_amount_paise' => $result['tax_amount_paise'],
             'initial_charge_paise' => $result['initial_charge_paise'],
             'is_mandate_only' => $result['is_mandate_only'],
+            'tax_note' => $result['tax_note'],
             'message' => $result['message'],
         ]);
     }
@@ -114,6 +136,30 @@ class SubscriptionController extends Controller
         ]);
 
         $plan = SubscriptionPlan::query()->where('is_active', true)->findOrFail($validated['subscription_plan_id']);
+
+        if ($plan->isFree()) {
+            $activePaid = Subscription::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('status', ['active', 'authenticated'])
+                ->where('base_amount_paise', '>', 0)
+                ->latest('id')
+                ->first();
+
+            if ($activePaid instanceof Subscription) {
+                return response()->json([
+                    'message' => 'Cancel your active paid subscription before switching to the Freemium plan.',
+                ], 422);
+            }
+
+            $subscriptionService->activateFreeSubscription($organization, $plan, $user);
+
+            return response()->json([
+                'free_activated' => true,
+                'message' => 'Freemium Plan activated! No payment or mandate required.',
+                'redirect_url' => route('dashboard'),
+            ]);
+        }
+
         $couponCode = isset($validated['coupon_code']) && trim((string) $validated['coupon_code']) !== ''
             ? trim((string) $validated['coupon_code'])
             : null;
@@ -239,7 +285,7 @@ class SubscriptionController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:120'],
-            'price_paise' => ['sometimes', 'integer', 'min:100'],
+            'price_paise' => ['sometimes', 'integer', 'min:0'],
             'lead_limit' => ['sometimes', 'integer', 'min:1'],
             'user_limit' => ['sometimes', 'integer', 'min:1'],
             'extra_user_price_paise' => ['sometimes', 'integer', 'min:0'],
@@ -256,6 +302,78 @@ class SubscriptionController extends Controller
         return response()->json([
             'message' => 'Plan updated and cache refreshed.',
             'plan' => $plan->fresh(),
+        ]);
+    }
+
+    public function updateTaxSettings(
+        Request $request,
+        BillingTaxService $billingTaxService,
+        AuditService $auditService,
+    ): JsonResponse {
+        abort_unless($request->user()->isSuperadmin(), 403);
+
+        $validated = $request->validate([
+            'gst_enabled' => ['required', 'boolean'],
+            'gst_number' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9-]*$/'],
+            'gst_rate_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'tax_label' => ['required', 'string', 'max:30'],
+            'tax_note' => ['nullable', 'string', 'max:255'],
+            'legal_entity_name' => ['nullable', 'string', 'max:191'],
+            'support_email' => ['nullable', 'email', 'max:191'],
+            'support_hours' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $settings = PlatformBillingSetting::current();
+        $oldValues = $settings->only([
+            'gst_enabled',
+            'gst_number',
+            'gst_rate_percent',
+            'tax_label',
+            'tax_note',
+            'legal_entity_name',
+            'support_email',
+            'support_hours',
+        ]);
+
+        $gstEnabled = (bool) $validated['gst_enabled'];
+        $gstNumber = isset($validated['gst_number']) && trim((string) $validated['gst_number']) !== ''
+            ? Str::upper(trim((string) $validated['gst_number']))
+            : null;
+        $gstRate = $gstEnabled ? round((float) $validated['gst_rate_percent'], 2) : 0.0;
+
+        $settings->fill([
+            'gst_enabled' => $gstEnabled,
+            'gst_number' => $gstNumber,
+            'gst_rate_percent' => $gstRate,
+            'tax_label' => trim((string) $validated['tax_label']) ?: 'GST',
+            'tax_note' => isset($validated['tax_note']) && trim((string) $validated['tax_note']) !== ''
+                ? trim((string) $validated['tax_note'])
+                : null,
+            'legal_entity_name' => isset($validated['legal_entity_name']) && trim((string) $validated['legal_entity_name']) !== ''
+                ? trim((string) $validated['legal_entity_name'])
+                : $settings->legal_entity_name,
+            'support_email' => isset($validated['support_email']) && trim((string) $validated['support_email']) !== ''
+                ? trim((string) $validated['support_email'])
+                : $settings->support_email,
+            'support_hours' => isset($validated['support_hours']) && trim((string) $validated['support_hours']) !== ''
+                ? trim((string) $validated['support_hours'])
+                : $settings->support_hours,
+            'updated_by' => $request->user()->id,
+        ]);
+        $settings->save();
+
+        $auditService->record(
+            action: 'platform_billing_settings.updated',
+            auditable: $settings,
+            oldValues: $oldValues,
+            newValues: $settings->only(array_keys($oldValues)),
+            userId: $request->user()->id,
+        );
+
+        return response()->json([
+            'message' => 'Back-office GST & billing settings updated.',
+            'settings' => $settings->fresh(),
+            'tax_summary' => $billingTaxService->summaryNote($settings->fresh()),
         ]);
     }
 

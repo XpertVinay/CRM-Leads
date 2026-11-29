@@ -270,4 +270,61 @@ class DatabaseRbacTest extends TestCase
             ->get('/campaigns')
             ->assertStatus(403);
     }
+
+    public function test_role_ui_presentation_is_deduplicated_and_uses_human_readable_labels(): void
+    {
+        RbacSeeder::seedDefaults();
+
+        ['organization' => $org, 'user' => $admin] = $this->createOrgWithUser(TenantRole::OrgAdmin->value, [], ['name' => 'Org Owner']);
+        $rep = User::factory()->create(['name' => 'Rep User']);
+        $this->addUserToOrg($org, $rep, TenantRole::SalesRep->value);
+
+        // Custom role label resolves dynamically through RbacService
+        $customRole = RbacRole::create([
+            'slug' => 'support_lead',
+            'name' => 'Support Lead',
+            'is_system' => false,
+        ]);
+        app(RbacService::class)->flushCache();
+
+        $rbacService = app(RbacService::class);
+        $this->assertSame('Organization Admin', $rbacService->getRoleLabel('org_admin'));
+        $this->assertSame('Sales Executive', $rbacService->getRoleLabel('sales_rep'));
+        $this->assertSame('Superadmin', $rbacService->getRoleLabel('superadmin'));
+        $this->assertSame('Support Lead', $rbacService->getRoleLabel($customRole->slug));
+        $this->assertSame('Custom Role', $rbacService->getRoleLabel('custom_role'));
+
+        // Dashboard renders the role badge once in the topbar (not duplicated in dashboard header or org switcher)
+        $dashboardResponse = $this->actingAsOrgMember($admin, $org)
+            ->get('/dashboard')
+            ->assertOk();
+
+        $html = $dashboardResponse->getContent();
+        $this->assertSame(1, substr_count($html, 'crm-badge-org_admin'));
+        $dashboardResponse
+            ->assertSee('<span class="crm-badge crm-badge-org_admin">Organization Admin</span>', false)
+            ->assertDontSee($org->name . ' (Organization Admin)')
+            ->assertDontSee($org->name . ' (org_admin)');
+
+        // Team settings renders human-readable role badge for non-editable members
+        $this->actingAsOrgMember($admin, $org)
+            ->get('/settings/team')
+            ->assertOk()
+            ->assertSee('<span class="crm-badge crm-badge-sales_rep">Sales Executive</span>', false);
+
+        // Organizations list renders human-readable role badge
+        $this->actingAsOrgMember($admin, $org)
+            ->get('/organizations')
+            ->assertOk()
+            ->assertSee('<span class="crm-badge crm-badge-org_admin">Organization Admin</span>', false);
+
+        // Superadmin RBAC page uses human-readable role label in user selector
+        $superadmin = User::factory()->create(['is_superadmin' => true]);
+        $this->actingAs($superadmin)
+            ->withSession(['active_organization_id' => $org->id])
+            ->get('/superadmin/rbac?organization_id=' . $org->id)
+            ->assertOk()
+            ->assertSee('Rep User (Sales Executive)')
+            ->assertDontSee('Rep User (sales_rep)');
+    }
 }

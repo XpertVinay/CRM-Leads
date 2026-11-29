@@ -1,0 +1,47 @@
+<footer class="lp-footer">
+    <div class="lp-container lp-footer-grid">
+        <div class="lp-footer-brand">
+            <strong>{{ $brandName }}</strong> &copy; {{ date('Y') }} · {{ __($legalEntity) }}.
+            <p class="lp-footer-desc">
+                {{ __('Simple WhatsApp & Sales CRM for Growing Indian Businesses (:domain).', ['domain' => $domain]) }}
+                @if(!empty($taxSummary))
+                    <span>{{ __($taxSummary) }}</span>
+                @endif
+            </p>
+        </div>
+
+        <div class="lp-footer-col">
+            <div class="lp-footer-heading">{{ __('Product') }}</div>
+            <div class="lp-footer-links">
+                <a href="{{ route('home') }}#why-us">{{ __('Why Us') }}</a>
+                <a href="{{ route('home') }}#features">{{ __('Features') }}</a>
+                <a href="{{ route('home') }}#plans">{{ __('Pricing') }}</a>
+                <a href="{{ route('home') }}#compare">{{ __('Compare') }}</a>
+                <a href="{{ route('home') }}#offers">{{ __('Offers') }}</a>
+            </div>
+        </div>
+
+        <div class="lp-footer-col">
+            <div class="lp-footer-heading">{{ __('Trust & Policies') }}</div>
+            <div class="lp-footer-links">
+                <a href="{{ route('legal.privacy') }}">{{ __('Privacy Policy') }}</a>
+                <a href="{{ route('legal.terms') }}">{{ __('Terms of Service') }}</a>
+                <a href="{{ route('legal.billing') }}">{{ __('Refund & Billing Policy') }}</a>
+                @auth
+                    <a href="{{ url('/dashboard') }}">{{ __('Dashboard') }}</a>
+                @else
+                    <a href="{{ route('login') }}">{{ __('Log In') }}</a>
+                    <a href="{{ route('register') }}">{{ __('Register') }}</a>
+                @endauth
+            </div>
+        </div>
+
+        <div class="lp-footer-col">
+            <div class="lp-footer-heading">{{ __('Support') }}</div>
+            <div class="lp-footer-support">
+                <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>
+                <span>{{ __($supportHours) }}</span>
+            </div>
+        </div>
+    </div>
+</footer>

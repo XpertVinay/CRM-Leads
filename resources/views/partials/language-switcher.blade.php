@@ -3,7 +3,7 @@
     $currentLocale = app()->getLocale();
 @endphp
 
-<form method="POST" action="{{ route('locale.update') }}" class="crm-lang-switcher-form" style="margin:0; display:inline-flex; align-items:center;">
+<form method="POST" action="{{ route('locale.update', [], false) }}" class="crm-lang-switcher-form" style="margin:0; display:inline-flex; align-items:center;">
     @csrf
     <label for="crm-lang-select-{{ $switcherId ?? 'default' }}" class="crm-sr-only">{{ __('Language') }}</label>
     <select

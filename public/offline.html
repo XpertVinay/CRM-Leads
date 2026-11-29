@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#3525cd">
+    <title>Offline — RELXCRM</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
+    <style>
+        :root {
+            --bg: #f8f9ff;
+            --surface: #ffffff;
+            --primary: #3525cd;
+            --primary-hover: #2d1fb5;
+            --primary-soft: #e2dfff;
+            --text: #0b1c30;
+            --muted: #515f74;
+            --border: rgba(100, 116, 139, 0.16);
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+        }
+        .offline-shell {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .offline-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 2rem 1.75rem;
+            text-align: center;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+        }
+        .offline-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1.25rem;
+            border-radius: 1rem;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        p {
+            margin: 0 0 1.5rem;
+            color: var(--muted);
+            font-size: 0.94rem;
+            line-height: 1.55;
+        }
+        .offline-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .offline-btn {
+            appearance: none;
+            border: none;
+            border-radius: 0.55rem;
+            padding: 0.7rem 1.25rem;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        .offline-btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+        }
+        .offline-btn-primary:hover {
+            background: var(--primary-hover);
+        }
+        .offline-btn-secondary {
+            background: #eff4ff;
+            color: var(--text);
+        }
+        .offline-status {
+            margin-top: 1.25rem;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <main class="offline-shell">
+        <section class="offline-card" aria-labelledby="offline-title">
+            <div class="offline-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                    <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+                    <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+                    <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+                    <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                    <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
+            </div>
+            <h1 id="offline-title">You're currently offline</h1>
+            <p>
+                Your CRM workspace needs an active internet connection to securely load live leads, deals, and organization data.
+            </p>
+            <div class="offline-actions">
+                <button type="button" class="offline-btn offline-btn-primary" id="offline-retry-btn">Try Again</button>
+                <a href="/dashboard?source=pwa" class="offline-btn offline-btn-secondary">Go to Dashboard</a>
+            </div>
+            <div class="offline-status" id="offline-status-text">Waiting for network connection...</div>
+        </section>
+    </main>
+    <script>
+        (function () {
+            var retryBtn = document.getElementById('offline-retry-btn');
+            var statusEl = document.getElementById('offline-status-text');
+
+            if (retryBtn) {
+                retryBtn.addEventListener('click', function () {
+                    window.location.reload();
+                });
+            }
+
+            window.addEventListener('online', function () {
+                if (statusEl) {
+                    statusEl.textContent = 'Connection restored. Reloading...';
+                }
+                window.location.reload();
+            });
+        })();
+    </script>
+</body>
+</html>

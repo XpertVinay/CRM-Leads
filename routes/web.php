@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
+use App\Support\MarketingCatalog;
 use App\Modules\Analytics\Controllers\AnalyticsDashboardController;
 use App\Modules\Analytics\Controllers\ReportController;
 use App\Modules\Campaigns\Controllers\CampaignController;
@@ -9,6 +11,7 @@ use App\Modules\Communications\WhatsApp\Controllers\WhatsAppSettingsController;
 use App\Modules\Compliance\Controllers\GdprController;
 use App\Modules\CustomFields\Controllers\CustomFieldController;
 use App\Modules\FollowUps\Controllers\FollowUpController;
+use App\Modules\Growth\Controllers\GrowthController;
 use App\Modules\Leads\Controllers\LeadController;
 use App\Modules\Notifications\Controllers\NotificationController;
 use App\Modules\Pipeline\Controllers\AccountController;
@@ -33,9 +36,15 @@ use App\Modules\Tracking\Controllers\RedirectTrackingLinkController;
 use App\Modules\Tracking\Controllers\TrackingLinkController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', function (MarketingCatalog $catalog) {
+    return view('welcome', [
+        'catalog' => $catalog->forLandingPage(),
+    ]);
 })->name('home');
+
+Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
+Route::get('/terms-of-service', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/refund-billing-policy', [LegalController::class, 'billing'])->name('legal.billing');
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
@@ -89,6 +98,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/superadmin/menus', [RbacMenuController::class, 'store'])->name('superadmin.menus.store');
         Route::patch('/superadmin/menus/{menu}', [RbacMenuController::class, 'update'])->name('superadmin.menus.update');
         Route::delete('/superadmin/menus/{menu}', [RbacMenuController::class, 'destroy'])->name('superadmin.menus.destroy');
+        Route::patch('/ajax/subscription/tax-settings', [SubscriptionController::class, 'updateTaxSettings'])->name('ajax.subscription.tax-settings');
     });
 });
 
@@ -105,6 +115,9 @@ Route::middleware(['auth', 'tenant', 'subscription.active'])->group(function ():
     Route::patch('/ajax/subscription/plans/{plan}', [SubscriptionController::class, 'updatePlan'])->middleware('superadmin')->name('ajax.subscription.plans.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('tenant.permission:dashboard.view')->name('dashboard');
     Route::get('/ajax/dashboard/metrics', [DashboardController::class, 'metricsJson'])->middleware('tenant.permission:dashboard.view')->name('ajax.dashboard.metrics');
+    Route::get('/ajax/growth/snapshot', [GrowthController::class, 'snapshot'])->middleware('tenant.permission:dashboard.view')->name('ajax.growth.snapshot');
+    Route::post('/ajax/growth/enrich', [GrowthController::class, 'enrich'])->middleware('tenant.permission:organization.settings')->name('ajax.growth.enrich');
+    Route::post('/ajax/growth/feedback', [GrowthController::class, 'feedback'])->middleware('tenant.permission:dashboard.view')->name('ajax.growth.feedback');
     Route::get('/ajax/search', GlobalSearchController::class)->name('ajax.search');
 
     Route::get('/campaigns', [CampaignController::class, 'index'])->middleware('tenant.permission:campaigns.view')->name('campaigns.index');
@@ -138,6 +151,9 @@ Route::middleware(['auth', 'tenant', 'subscription.active'])->group(function ():
     Route::post('/ajax/leads', [LeadController::class, 'store'])->middleware('tenant.permission:leads.create')->name('ajax.leads.store');
     Route::post('/ajax/leads/bulk', [LeadController::class, 'bulkAction'])->middleware('tenant.permission:leads.update,leads.delete,leads.assign')->name('ajax.leads.bulk');
     Route::get('/ajax/leads/{lead}', [LeadController::class, 'showJson'])->middleware('tenant.permission:leads.view')->name('ajax.leads.show');
+    Route::get('/ajax/leads/{lead}/messages', [LeadController::class, 'messages'])->middleware('tenant.permission:leads.view')->name('ajax.leads.messages.index');
+    Route::post('/ajax/leads/{lead}/messages', [LeadController::class, 'storeMessage'])->middleware('tenant.permission:leads.update')->name('ajax.leads.messages.store');
+    Route::delete('/ajax/leads/{lead}/messages/{message}', [LeadController::class, 'destroyMessage'])->middleware('tenant.permission:leads.update')->name('ajax.leads.messages.destroy');
     Route::match(['put', 'patch'], '/ajax/leads/{lead}', [LeadController::class, 'update'])->middleware('tenant.permission:leads.update')->name('ajax.leads.update');
     Route::delete('/ajax/leads/{lead}', [LeadController::class, 'destroy'])->middleware('tenant.permission:leads.delete')->name('ajax.leads.destroy');
     Route::patch('/ajax/leads/{lead}/assign', [LeadController::class, 'assign'])->middleware('tenant.permission:leads.assign')->name('ajax.leads.assign');

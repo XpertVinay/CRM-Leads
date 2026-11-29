@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'failed' => 'These credentials do not match our records.',
-    'password' => 'The provided password is incorrect.',
-    'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
+    'failed' => 'That email or password doesn’t match our records. Please check and try again.',
+    'password' => 'That password isn’t right. Please try again.',
+    'throttle' => 'Too many login attempts. Please wait :seconds seconds and try again.',
 ];

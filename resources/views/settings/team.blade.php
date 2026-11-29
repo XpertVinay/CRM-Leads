@@ -78,7 +78,7 @@
                                         @endforeach
                                     </select>
                                 @else
-                                    <span class="crm-badge crm-badge-{{ $member->pivot->role }}">{{ $member->pivot->role }}</span>
+                                    <x-role-badge :role="$member->pivot->role" />
                                     <div class="crm-muted" style="font-size:0.75rem;">Managed by inviter / Superadmin</div>
                                 @endif
                             </td>

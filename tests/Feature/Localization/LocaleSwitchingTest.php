@@ -97,13 +97,13 @@ class LocaleSwitchingTest extends TestCase
             ->assertOk()
             ->assertSee('<html lang="hi">', false)
             ->assertSee('पूरा नाम')
-            ->assertSee('व्हाट्सएप पर जारी रखें');
+            ->assertSee('व्हाट्सएप पर जाएं');
 
         $this->get('/go/'.$link->slug.'?lang=hi_Latn')
             ->assertOk()
             ->assertSee('<html lang="hi-Latn">', false)
             ->assertSee('Poora Naam')
-            ->assertSee('WhatsApp par Jaari Rakhein');
+            ->assertSee('WhatsApp par Jaayein');
     }
 
     public function test_translation_json_files_have_identical_keys_and_non_empty_values(): void
@@ -145,12 +145,12 @@ class LocaleSwitchingTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('<html lang="en-IN">', false)
-            ->assertSee('Built for growing Indian SMBs')
+            ->assertSee('Built for Indian sales &amp; business teams', false)
             ->assertSee('Up to 25 leads/month')
             ->assertSee('Up to 75 leads/month')
             ->assertSee('₹300 / extra lead')
             ->assertSee('₹220 / extra lead')
-            ->assertSee('Everything You Might Be Wondering');
+            ->assertSee('Questions Business Owners Ask Us Most');
 
         $this->post('/locale', ['locale' => 'hi_Latn'])
             ->assertRedirect();
@@ -158,10 +158,10 @@ class LocaleSwitchingTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('<html lang="hi-Latn">', false)
-            ->assertSee('Badhte Indian SMBs ke liye bana')
+            ->assertSee('Indian business aur sales teams ke liye')
             ->assertSee('25 leads/mahina tak')
             ->assertSee('75 leads/mahina tak')
-            ->assertSee('Har Woh Sawaal Jo Aapke Mann Mein Ho Sakta Hai')
+            ->assertSee('Aksar Poochhe Jaane Wale Sawaal')
             ->assertSee('Software aur IT Services');
 
         $this->post('/locale', ['locale' => 'hi'])
@@ -170,10 +170,10 @@ class LocaleSwitchingTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('<html lang="hi">', false)
-            ->assertSee('बढ़ते भारतीय SMBs के लिए निर्मित')
+            ->assertSee('भारतीय बिज़नेस और सेल्स टीमों के लिए')
             ->assertSee('प्रति माह 25 लीड्स तक')
             ->assertSee('प्रति माह 75 लीड्स तक')
-            ->assertSee('वह सब कुछ जो आप जानना चाहेंगे')
+            ->assertSee('अक्सर पूछे जाने वाले सवाल')
             ->assertSee('सॉफ्टवेयर और IT सेवाएं');
     }
 }

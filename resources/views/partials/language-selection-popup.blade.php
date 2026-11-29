@@ -1,7 +1,7 @@
 @if(\App\Support\LocaleHelper::shouldShowSelectionPopup(request()))
     @php
         $supportedLocales = config('localization.supported', []);
-        $fallbackLocale = config('localization.fallback', 'hi_Latn');
+        $fallbackLocale = \App\Support\LocaleHelper::normalize(config('localization.fallback')) ?? 'hi_Latn';
     @endphp
     <div id="crm-lang-modal" class="crm-lang-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="crm-lang-modal-title">
         <div class="crm-lang-modal-card">
@@ -14,7 +14,7 @@
                         {{ __('Select a language to continue. If you skip, Hinglish will be used as the default fallback.') }}
                     </p>
                 </div>
-                <form method="POST" action="{{ route('locale.update') }}" style="margin:0;">
+                <form method="POST" action="{{ route('locale.update', [], false) }}" style="margin:0;">
                     @csrf
                     <input type="hidden" name="locale" value="{{ $fallbackLocale }}">
                     <button type="submit" class="crm-lang-modal-close" aria-label="{{ __('Close') }}" title="{{ __('Continue in Hinglish') }}">&times;</button>
@@ -23,7 +23,7 @@
 
             <div class="crm-lang-option-grid">
                 @foreach($supportedLocales as $code => $meta)
-                    <form method="POST" action="{{ route('locale.update') }}" style="margin:0;">
+                    <form method="POST" action="{{ route('locale.update', [], false) }}" style="margin:0;">
                         @csrf
                         <input type="hidden" name="locale" value="{{ $code }}">
                         <button type="submit" class="crm-lang-option-btn {{ $code === $fallbackLocale ? 'is-recommended' : '' }}">
@@ -33,7 +33,7 @@
                                 <small>{{ $meta['description'] ?? $meta['label'] }}</small>
                             </span>
                             @if($code === $fallbackLocale)
-                                <span class="crm-lang-fallback-tag">Fallback</span>
+                                <span class="crm-lang-fallback-tag">{{ __('Default') }}</span>
                             @endif
                         </button>
                     </form>
@@ -41,7 +41,7 @@
             </div>
 
             <div class="crm-lang-modal-footer">
-                <form method="POST" action="{{ route('locale.update') }}" style="margin:0; width:100%;">
+                <form method="POST" action="{{ route('locale.update', [], false) }}" style="margin:0; width:100%;">
                     @csrf
                     <input type="hidden" name="locale" value="{{ $fallbackLocale }}">
                     <button type="submit" class="crm-btn crm-btn-secondary crm-btn-block">

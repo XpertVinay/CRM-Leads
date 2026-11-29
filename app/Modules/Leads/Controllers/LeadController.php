@@ -15,6 +15,8 @@ use App\Modules\Leads\Services\LeadIngestionService;
 use App\Modules\Pipeline\Models\Account;
 use App\Modules\Pipeline\Models\Activity;
 use App\Modules\Pipeline\Models\Pipeline;
+use App\Modules\Pipeline\Services\ActivityTimelineService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,7 +53,7 @@ class LeadController extends Controller
         ]);
     }
 
-    public function show(Lead $lead): View
+    public function show(Lead $lead, ActivityTimelineService $activityService): View
     {
         Gate::authorize('view', $lead);
 
@@ -79,6 +81,9 @@ class LeadController extends Controller
             'lead' => $lead,
             'pipelines' => $pipelines,
             'accounts' => $accounts,
+            'messages' => $activityService->getLeadMessages($lead),
+            'messageChannels' => Activity::MESSAGE_CHANNELS,
+            'briefTypes' => Activity::BRIEF_TYPES,
         ]);
     }
 
@@ -217,12 +222,79 @@ class LeadController extends Controller
         ]);
     }
 
+    public function messages(Lead $lead, ActivityTimelineService $activityService): JsonResponse
+    {
+        Gate::authorize('view', $lead);
+
+        return response()->json([
+            'data' => $activityService->getLeadMessages($lead),
+        ]);
+    }
+
+    public function storeMessage(
+        Request $request,
+        Lead $lead,
+        ActivityTimelineService $activityService,
+    ): JsonResponse {
+        Gate::authorize('update', $lead);
+
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:5000'],
+            'channel' => ['sometimes', 'string', Rule::in(array_keys(Activity::MESSAGE_CHANNELS))],
+            'brief_type' => ['sometimes', 'string', Rule::in(array_keys(Activity::BRIEF_TYPES))],
+        ]);
+
+        $activity = $activityService->logLeadMessage(
+            $lead,
+            $validated['message'],
+            $request->user(),
+            $validated['channel'] ?? 'whatsapp',
+            $validated['brief_type'] ?? 'lead_progress',
+        );
+
+        return response()->json([
+            'message' => 'Lead message note saved.',
+            'data' => $activity,
+        ], 201);
+    }
+
+    public function destroyMessage(
+        Lead $lead,
+        Activity $message,
+        ActivityTimelineService $activityService,
+    ): JsonResponse {
+        Gate::authorize('update', $lead);
+
+        $activityService->deleteLeadMessage($lead, $message);
+
+        return response()->json([
+            'message' => 'Lead message note deleted.',
+        ]);
+    }
+
     public function store(
         Request $request,
         LeadIngestionService $ingestion,
         TenantContext $tenantContext,
+        PlanQuotaService $quotaService,
     ): JsonResponse {
         Gate::authorize('create', Lead::class);
+
+        $organization = $tenantContext->getTenant();
+        if (! $quotaService->canCreateLead($organization)) {
+            $usage = $quotaService->usageSummary($organization);
+
+            return response()->json([
+                'message' => sprintf(
+                    'Monthly lead quota reached (%d/%d on %s). Upgrade your plan or earn bonus lead credits to continue.',
+                    $usage['leads_used'],
+                    $usage['effective_lead_limit'],
+                    $usage['plan_name'] ?? 'your plan',
+                ),
+                'quota_reached' => true,
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
 
         $validated = $request->validate([
             'type' => ['required', 'string', Rule::in(Lead::TYPES)],
@@ -251,9 +323,11 @@ class LeadController extends Controller
         }
 
         $lead = $ingestion->ingest(
-            $tenantContext->getTenant(),
+            $organization,
             LeadIngestionData::fromArray($validated),
         );
+
+        $quotaService->dispatchQuotaAlertsIfNeeded($organization);
 
         return response()->json([
             'message' => 'Lead created.',
@@ -463,9 +537,17 @@ class LeadController extends Controller
         ]);
     }
 
-    public function exportCsv(Request $request): StreamedResponse|JsonResponse
+    public function exportCsv(Request $request, TenantContext $tenantContext, PlanQuotaService $quotaService): StreamedResponse|JsonResponse
     {
         Gate::authorize('viewAny', Lead::class);
+
+        $organization = $tenantContext->getTenant();
+        if (! $quotaService->canExportCsv($organization)) {
+            return response()->json([
+                'message' => 'CSV exports are available on Starter and Gold plans. Upgrade to unlock bulk exports.',
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
 
         $query = $this->buildFilteredQuery($request);
         if ($query instanceof JsonResponse) {

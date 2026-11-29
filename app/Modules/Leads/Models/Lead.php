@@ -176,6 +176,14 @@ class Lead extends Model
         return $this->morphMany(Activity::class, 'activitable')->orderByDesc('created_at');
     }
 
+    public function messages(): MorphMany
+    {
+        return $this->morphMany(Activity::class, 'activitable')
+            ->whereIn('action', Activity::MESSAGE_ACTIONS)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
     public function convertedContact(): BelongsTo
     {
         return $this->belongsTo(Contact::class, 'converted_contact_id');

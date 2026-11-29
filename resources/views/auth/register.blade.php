@@ -1,11 +1,13 @@
 @extends('layouts.crm')
 
-@section('title', __('Create Account & Organization') . ' — CRM')
+@section('title', __('Create Account & Organization') . ' — ' . config('app.name', 'RELXCRM'))
 @section('auth_width_class', 'crm-auth-wide')
 
 @section('content')
     @php
         $hasPlans = isset($plans) && $plans->isNotEmpty();
+        $hasFreePlan = $hasPlans && $plans->contains(fn ($p) => $p->isFree());
+        $selectedPlanMatches = $hasPlans && ! empty($selectedPlanCode) && $plans->contains('code', $selectedPlanCode);
         $step2Fields = ['subscription_plan_id', 'coupon_code'];
         $hasStep1Errors = collect($errors->keys())->diff($step2Fields)->isNotEmpty();
         $hasStep2Errors = collect($errors->keys())->intersect($step2Fields)->isNotEmpty();
@@ -65,7 +67,7 @@
                         <div class="crm-input-wrap">
                             <span class="material-symbols-outlined crm-input-icon">person</span>
                             <input id="name" class="crm-input" type="text" name="name" value="{{ old('name') }}"
-                                placeholder="Alex Morgan" required>
+                                placeholder="{{ __('e.g. Rahul Sharma') }}" required>
                         </div>
                     </div>
 
@@ -74,7 +76,7 @@
                         <div class="crm-input-wrap">
                             <span class="material-symbols-outlined crm-input-icon">mail</span>
                             <input id="email" class="crm-input" type="email" name="email" value="{{ old('email') }}"
-                                placeholder="alex@example.com" required>
+                                placeholder="rahul@sharmatraders.in" required>
                         </div>
                     </div>
 
@@ -83,7 +85,7 @@
                         <div class="crm-input-wrap">
                             <span class="material-symbols-outlined crm-input-icon">call</span>
                             <input id="phone" class="crm-input" type="text" name="phone" value="{{ old('phone') }}"
-                                placeholder="+1 555 0100">
+                                placeholder="+91 98765 43210">
                         </div>
                     </div>
                 </div>
@@ -94,7 +96,7 @@
                         <div class="crm-input-wrap">
                             <span class="material-symbols-outlined crm-input-icon">corporate_fare</span>
                             <input id="organization_name" class="crm-input" type="text" name="organization_name"
-                                value="{{ old('organization_name') }}" placeholder="Acme Corp" required>
+                                value="{{ old('organization_name') }}" placeholder="{{ __('e.g. Sharma Traders Pvt Ltd') }}" required>
                         </div>
                     </div>
 
@@ -103,7 +105,7 @@
                         <div class="crm-input-wrap">
                             <span class="material-symbols-outlined crm-input-icon">link</span>
                             <input id="organization_slug" class="crm-input" type="text" name="organization_slug"
-                                value="{{ old('organization_slug') }}" placeholder="e.g. acme-corp">
+                                value="{{ old('organization_slug') }}" placeholder="e.g. sharma-traders">
                         </div>
                     </div>
                 </div>
@@ -111,22 +113,22 @@
                 @if(config('app.organization_type'))
                     <div class="reg-grid-2" style="margin-top:0.85rem;">
                         <div class="crm-form-group" style="margin-bottom:0;">
-                            <label class="crm-label" for="registration_identifier">{{ __('Registration Identifier (Optional)') }}</label>
+                            <label class="crm-label" for="registration_identifier">{{ __('GSTIN / Business ID (Optional)') }}</label>
                             <input id="registration_identifier" class="crm-input" type="text" name="registration_identifier"
-                                value="{{ old('registration_identifier') }}">
+                                value="{{ old('registration_identifier') }}" placeholder="e.g. 27AABCS1429B1ZS">
                         </div>
                         <div class="crm-form-group" style="margin-bottom:0;">
                             <label class="crm-label" for="primary_contact_email">{{ __('Primary Contact Email (Optional)') }}</label>
                             <input id="primary_contact_email" class="crm-input" type="email" name="primary_contact_email"
-                                value="{{ old('primary_contact_email') }}">
+                                value="{{ old('primary_contact_email') }}" placeholder="accounts@sharmatraders.in">
                         </div>
                         <div class="crm-form-group" style="margin-bottom:0;">
                             <label class="crm-label" for="timezone">{{ __('Timezone (Optional)') }}</label>
-                            <input id="timezone" class="crm-input" type="text" name="timezone" value="{{ old('timezone') }}" placeholder="UTC">
+                            <input id="timezone" class="crm-input" type="text" name="timezone" value="{{ old('timezone') }}" placeholder="Asia/Kolkata">
                         </div>
                         <div class="crm-form-group" style="margin-bottom:0;">
                             <label class="crm-label" for="currency">{{ __('Currency (Optional)') }}</label>
-                            <input id="currency" class="crm-input" type="text" name="currency" value="{{ old('currency') }}" placeholder="USD" maxlength="3">
+                            <input id="currency" class="crm-input" type="text" name="currency" value="{{ old('currency') }}" placeholder="INR" maxlength="3">
                         </div>
                     </div>
                 @endif
@@ -171,10 +173,16 @@
             </div>
 
             @if($hasPlans)
-                <button type="button" id="reg-next-step-btn" class="crm-btn crm-btn-primary crm-btn-lg crm-btn-block">
-                    <span>{{ __('Continue to Subscription') }}</span>
-                    <span class="material-symbols-outlined" style="font-size: 19px;">arrow_forward</span>
-                </button>
+                <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+                    <button type="button" id="reg-next-step-btn" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:210px;">
+                        <span>{{ __('Continue to Subscription') }}</span>
+                        <span class="material-symbols-outlined" style="font-size: 19px;">arrow_forward</span>
+                    </button>
+                    <button type="button" id="reg-register-free-btn" class="crm-btn crm-btn-secondary crm-btn-lg" style="flex:1; min-width:210px;">
+                        <span>{{ __('Register Free (Skip Paid Plans)') }}</span>
+                        <span class="material-symbols-outlined" style="font-size: 19px;">bolt</span>
+                    </button>
+                </div>
             @else
                 <button type="submit" class="crm-btn crm-btn-primary crm-btn-lg crm-btn-block">
                     <span>{{ __('Register & Provision') }}</span>
@@ -194,15 +202,48 @@
                         </div>
 
                         <div style="display:grid; gap:0.75rem;">
+                            @if(! $hasFreePlan)
+                                @php
+                                    $freeFallbackSelected = old('subscription_plan_id') === null && ! $selectedPlanMatches;
+                                @endphp
+                                <label class="reg-plan-card">
+                                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                                        <div>
+                                            <span style="font-weight:700; font-size:0.98rem;">{{ __('Freemium / Free Workspace') }}</span>
+                                            <span class="crm-badge crm-badge-won" style="font-size:0.68rem; margin-left:0.35rem;">{{ __('No Card Needed') }}</span>
+                                            <div class="crm-muted" style="font-size:0.78rem; margin-top:0.15rem;">
+                                                {{ __('Start without selecting any paid plan — upgrade anytime.') }}
+                                            </div>
+                                        </div>
+                                        <div style="display:flex; align-items:center; gap:0.65rem;">
+                                            <div style="text-align:right;">
+                                                <strong style="font-size:1.15rem;">₹0</strong>
+                                                <span class="crm-muted" style="font-size:0.76rem; display:block;">/ {{ __('month') }}</span>
+                                            </div>
+                                            <input type="radio" name="subscription_plan_id" value=""
+                                                data-plan-price="0"
+                                                data-plan-name="{{ __('Free Workspace') }}"
+                                                data-plan-free="1"
+                                                {{ $freeFallbackSelected ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                </label>
+                            @endif
                             @foreach($plans as $plan)
                                 @php
                                     $isSelected = (string) old('subscription_plan_id') === (string) $plan->id
-                                        || (old('subscription_plan_id') === null && (($selectedPlanCode ?? null) === $plan->code || ($loop->first && empty($selectedPlanCode))));
+                                        || (old('subscription_plan_id') === null && (
+                                            ($selectedPlanMatches && ($selectedPlanCode ?? null) === $plan->code)
+                                            || (! $selectedPlanMatches && $hasFreePlan && $plan->isFree())
+                                        ));
                                 @endphp
                                 <label class="reg-plan-card">
                                     <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
                                         <div>
                                             <span style="font-weight:700; font-size:0.98rem;">{{ $plan->name }}</span>
+                                            @if($plan->isFree())
+                                                <span class="crm-badge crm-badge-won" style="font-size:0.68rem; margin-left:0.35rem;">{{ __('No Card Needed') }}</span>
+                                            @endif
                                             <div class="crm-muted" style="font-size:0.78rem; margin-top:0.15rem;">
                                                 {{ $plan->lead_limit }} {{ __('leads/mo') }} · {{ $plan->user_limit }} {{ __('users included') }}
                                             </div>
@@ -215,7 +256,8 @@
                                             <input type="radio" name="subscription_plan_id" value="{{ $plan->id }}"
                                                 data-plan-price="{{ $plan->price_paise }}"
                                                 data-plan-name="{{ $plan->name }}"
-                                                {{ $isSelected ? 'checked' : '' }} required>
+                                                data-plan-free="{{ $plan->isFree() ? '1' : '0' }}"
+                                                {{ $isSelected ? 'checked' : '' }}>
                                         </div>
                                     </div>
                                 </label>
@@ -229,19 +271,43 @@
                             <span>{{ __('Coupon & Summary') }}</span>
                         </div>
 
+                        @php
+                            $couponPlaceholder = !empty($featuredCoupon['code'])
+                                ? __('e.g. :code', ['code' => $featuredCoupon['code']])
+                                : __('Enter promo code');
+                            $gstActive = isset($billingSettings) && $billingSettings->gst_enabled && $billingSettings->effectiveTaxRate() > 0;
+                            $gstRate = isset($billingSettings) ? $billingSettings->effectiveTaxRate() : 0;
+                            $taxLabel = $billingSettings->tax_label ?? 'GST';
+                        @endphp
+
                         <div class="crm-form-group" style="margin-bottom:0.85rem;">
+                            <label class="crm-label" for="referral_code">{{ __('Partner Referral Code (Optional · +5 Bonus Leads)') }}</label>
+                            <input id="referral_code" class="crm-input" type="text" name="referral_code"
+                                value="{{ old('referral_code', $referralCode ?? '') }}" placeholder="e.g. RELXAB12CD" style="text-transform:uppercase;">
+                        </div>
+
+                        <div id="reg-coupon-block" class="crm-form-group" style="margin-bottom:0.85rem;">
                             <label class="crm-label" for="coupon_code">{{ __('Coupon Code (Optional)') }}</label>
                             <div style="display:flex; gap:0.5rem;">
                                 <input id="coupon_code" class="crm-input" type="text" name="coupon_code"
-                                    value="{{ old('coupon_code') }}" placeholder="e.g. WELCOME20" style="text-transform:uppercase;">
+                                    value="{{ old('coupon_code') }}" placeholder="{{ $couponPlaceholder }}" style="text-transform:uppercase;">
                                 <button type="button" id="reg-apply-coupon-btn" class="crm-btn crm-btn-secondary">
                                     {{ __('Apply') }}
                                 </button>
                             </div>
+                            @if(!empty($featuredCoupon['code']))
+                                <div class="crm-muted" style="font-size:0.76rem; margin-top:0.35rem;">
+                                    {{ __('Active owner promo:') }} <strong>{{ $featuredCoupon['code'] }}</strong> ({{ __($featuredCoupon['discount_label']) }})
+                                </div>
+                            @endif
                             <div id="reg-coupon-feedback" class="crm-muted" style="font-size:0.8rem; margin-top:0.35rem;"></div>
                         </div>
 
-                        <div id="reg-pricing-summary" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.85rem 0.95rem; font-size:0.85rem;">
+                        <div id="reg-pricing-summary"
+                            data-gst-enabled="{{ $gstActive ? '1' : '0' }}"
+                            data-gst-rate="{{ $gstRate }}"
+                            data-tax-label="{{ $taxLabel }}"
+                            style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.85rem 0.95rem; font-size:0.85rem;">
                             <div style="display:flex; justify-content:space-between; gap:0.5rem;">
                                 <span>{{ __('Selected Plan') }}</span>
                                 <strong id="reg-summary-plan">-</strong>
@@ -250,12 +316,16 @@
                                 <span>{{ __('Discount') }}</span>
                                 <strong id="reg-summary-discount" style="color:#15803d;">₹0</strong>
                             </div>
+                            <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:0.3rem;">
+                                <span id="reg-summary-tax-label">{{ $gstActive ? "{$taxLabel} ({$gstRate}%)" : __('Tax / GST') }}</span>
+                                <strong id="reg-summary-tax">{{ $gstActive ? '₹0' : __('₹0 (Not applicable)') }}</strong>
+                            </div>
                             <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:0.45rem; padding-top:0.45rem; border-top:1px dashed #cbd5e1; font-size:0.95rem;">
-                                <span>{{ __('Due Today (Razorpay Mandate)') }}</span>
+                                <span id="reg-summary-total-label">{{ __('Due Today') }}</span>
                                 <strong id="reg-summary-total">-</strong>
                             </div>
-                            <div class="crm-muted" style="font-size:0.74rem; margin-top:0.45rem; line-height:1.35;">
-                                {{ __('Recurring autopay via Razorpay Subscriptions. You can cancel your subscription anytime.') }}
+                            <div id="reg-summary-billing-note" class="crm-muted" style="font-size:0.74rem; margin-top:0.45rem; line-height:1.35;">
+                                {{ __('No payment card or Razorpay mandate required. Upgrade to a paid plan anytime from Billing.') }}
                             </div>
                         </div>
                     </div>
@@ -266,8 +336,8 @@
                         <span class="material-symbols-outlined" style="font-size: 19px;">arrow_back</span>
                         <span>{{ __('Back') }}</span>
                     </button>
-                    <button type="submit" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:220px;">
-                        <span>{{ __('Register & Proceed to Payment') }}</span>
+                    <button type="submit" id="reg-submit-btn" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:220px;">
+                        <span id="reg-submit-label">{{ __('Register & Proceed to Payment') }}</span>
                         <span class="material-symbols-outlined" style="font-size: 19px;">arrow_forward</span>
                     </button>
                 </div>
@@ -305,21 +375,31 @@
         <script>
             (function () {
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const regForm = document.getElementById('reg-form');
                 const step1El = document.getElementById('reg-step-1');
                 const step2El = document.getElementById('reg-step-2');
                 const tab1El = document.getElementById('reg-step-tab-1');
                 const tab2El = document.getElementById('reg-step-tab-2');
                 const step1Error = document.getElementById('reg-step1-error');
                 const nextBtn = document.getElementById('reg-next-step-btn');
+                const skipPricingBtn = document.getElementById('reg-register-free-btn');
                 const prevBtn = document.getElementById('reg-prev-step-btn');
 
                 const planRadios = document.querySelectorAll('input[name="subscription_plan_id"]');
                 const couponInput = document.getElementById('coupon_code');
                 const applyBtn = document.getElementById('reg-apply-coupon-btn');
                 const feedback = document.getElementById('reg-coupon-feedback');
+                const summaryEl = document.getElementById('reg-pricing-summary');
                 const summaryPlan = document.getElementById('reg-summary-plan');
                 const summaryDiscount = document.getElementById('reg-summary-discount');
+                const summaryTax = document.getElementById('reg-summary-tax');
+                const summaryTotalLabel = document.getElementById('reg-summary-total-label');
                 const summaryTotal = document.getElementById('reg-summary-total');
+                const summaryBillingNote = document.getElementById('reg-summary-billing-note');
+                const gstEnabled = summaryEl?.dataset.gstEnabled === '1';
+                const gstRate = parseFloat(summaryEl?.dataset.gstRate || '0') || 0;
+                const paidBillingNote = @json(($taxSummary ?? __('No GST charged currently.')) . ' ' . __('Recurring autopay via Razorpay Subscriptions. You can cancel your subscription anytime.'));
+                const freeBillingNote = @json(__('No payment card or Razorpay mandate required. Upgrade to a paid plan anytime from Billing.'));
 
                 let currentStep = {{ $initialStep }};
 
@@ -383,6 +463,31 @@
                     }
                 });
 
+                skipPricingBtn?.addEventListener('click', () => {
+                    if (!validateStep1()) {
+                        return;
+                    }
+                    const freeRadio = document.querySelector('input[name="subscription_plan_id"][data-plan-free="1"]');
+                    if (freeRadio) {
+                        freeRadio.checked = true;
+                    } else {
+                        planRadios.forEach((r) => {
+                            r.checked = false;
+                        });
+                    }
+                    if (couponInput) {
+                        couponInput.value = '';
+                        couponInput.disabled = true;
+                    }
+                    regForm?.submit();
+                });
+
+                regForm?.addEventListener('submit', (e) => {
+                    if (currentStep === 1 && !validateStep1()) {
+                        e.preventDefault();
+                    }
+                });
+
                 prevBtn?.addEventListener('click', () => goToStep(1));
                 tab1El?.addEventListener('click', () => goToStep(1));
                 tab2El?.addEventListener('click', () => {
@@ -397,16 +502,51 @@
 
                 function updateBaseSummary() {
                     const checked = document.querySelector('input[name="subscription_plan_id"]:checked');
-                    if (!checked) return;
-                    const price = parseInt(checked.dataset.planPrice || '0', 10);
-                    summaryPlan.textContent = `${checked.dataset.planName} (${formatRupees(price)}/mo)`;
+                    const isFree = !checked || checked.dataset.planFree === '1';
+                    const price = checked ? parseInt(checked.dataset.planPrice || '0', 10) : 0;
+                    const planName = checked?.dataset.planName || '{{ __('Freemium Plan') }}';
+                    const taxPaise = (!isFree && gstEnabled && gstRate > 0) ? Math.round((price * gstRate) / 100) : 0;
+                    const submitLabel = document.getElementById('reg-submit-label');
+                    const couponBlock = document.getElementById('reg-coupon-block');
+
+                    summaryPlan.textContent = isFree
+                        ? `${planName} (₹0/mo — Free Forever)`
+                        : `${planName} (${formatRupees(price)}/mo)`;
                     summaryDiscount.textContent = '₹0';
-                    summaryTotal.textContent = formatRupees(price);
+                    if (summaryTax) {
+                        summaryTax.textContent = taxPaise > 0 ? formatRupees(taxPaise) : '{{ __('₹0 (Not applicable)') }}';
+                    }
+                    if (summaryTotalLabel) {
+                        summaryTotalLabel.textContent = isFree
+                            ? '{{ __('Due Today') }}'
+                            : '{{ __('Due Today (Razorpay Mandate)') }}';
+                    }
+                    summaryTotal.textContent = isFree
+                        ? '₹0 ({{ __('No card / Razorpay mandate required') }})'
+                        : formatRupees(price + taxPaise);
+                    if (summaryBillingNote) {
+                        summaryBillingNote.textContent = isFree ? freeBillingNote : paidBillingNote;
+                    }
+
+                    if (couponBlock) {
+                        couponBlock.style.opacity = isFree ? '0.6' : '1';
+                    }
+                    if (couponInput) {
+                        couponInput.disabled = isFree;
+                    }
+                    if (applyBtn) {
+                        applyBtn.disabled = isFree;
+                    }
+                    if (submitLabel) {
+                        submitLabel.textContent = isFree
+                            ? '{{ __('Create Free Workspace') }}'
+                            : '{{ __('Register & Proceed to Payment') }}';
+                    }
                 }
 
                 async function applyCoupon() {
                     const checked = document.querySelector('input[name="subscription_plan_id"]:checked');
-                    if (!checked || !couponInput.value.trim()) {
+                    if (!checked || checked.dataset.planFree === '1' || !checked.value || !couponInput.value.trim()) {
                         updateBaseSummary();
                         feedback.textContent = '';
                         return;
@@ -425,10 +565,15 @@
                         feedback.style.color = '#15803d';
                         feedback.textContent = data.message;
                         summaryDiscount.textContent = '-' + formatRupees(data.discount_paise);
+                        if (summaryTax) {
+                            summaryTax.textContent = data.tax_amount_paise > 0
+                                ? formatRupees(data.tax_amount_paise)
+                                : '{{ __('₹0 (Not applicable)') }}';
+                        }
                         summaryTotal.textContent = formatRupees(data.initial_charge_paise) + (data.is_mandate_only ? ' (₹1 Mandate)' : '');
                     } else {
                         feedback.style.color = '#b91c1c';
-                        feedback.textContent = data.errors?.coupon_code?.[0] || data.message || 'Invalid coupon.';
+                        feedback.textContent = data.errors?.coupon_code?.[0] || data.message || '{{ __('Invalid coupon.') }}';
                         updateBaseSummary();
                     }
                 }

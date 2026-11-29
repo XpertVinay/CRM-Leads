@@ -8,11 +8,8 @@
             aria-label="Switch Organization"
         >
             @foreach($organizations as $org)
-                @php
-                    $roleLabel = $org->pivot?->role ?? ($user?->roleIn($org) ?? 'superadmin');
-                @endphp
                 <option value="{{ $org->id }}" {{ (int) $activeOrganizationId === (int) $org->id ? 'selected' : '' }}>
-                    {{ $org->name }} ({{ $roleLabel }})
+                    {{ $org->name }}
                 </option>
             @endforeach
         </select>

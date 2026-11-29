@@ -9,10 +9,24 @@
             $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
         });
 
-        // Close mobile nav when clicking an anchor link
-        $('.lp-nav-links a').on('click', function () {
+        function closeMobileNav() {
             $('.lp-nav').removeClass('is-open');
             $('[data-lp-nav-toggle]').attr('aria-expanded', 'false');
+        }
+
+        // Close mobile nav when clicking an anchor link, pressing Escape, or clicking outside
+        $('.lp-nav-links a').on('click', closeMobileNav);
+
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeMobileNav();
+            }
+        });
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('.lp-nav').length) {
+                closeMobileNav();
+            }
         });
 
         // Smooth scrolling for in-page anchor links
@@ -30,84 +44,110 @@
             }
         });
 
-        // B2B / B2C interactive workflow mode switcher
-        $('[data-lp-mode-btn]').on('click', function () {
-            var mode = $(this).data('lp-mode-btn');
-            $('[data-lp-mode-btn]').removeClass('is-active').attr('aria-selected', 'false');
-            $(this).addClass('is-active').attr('aria-selected', 'true');
+        // B2B / B2C interactive workflow mode switcher with deterministic state & keyboard navigation
+        function activateModeTab(mode) {
+            var $tabs = $('[data-lp-mode-btn]');
+            var $panels = $('[data-lp-mode-panel]');
+            if (!$tabs.length || !$panels.filter('[data-lp-mode-panel="' + mode + '"]').length) {
+                return;
+            }
 
-            $('[data-lp-mode-panel]').removeClass('is-active');
-            $('[data-lp-mode-panel="' + mode + '"]').addClass('is-active');
+            $tabs.removeClass('is-active').attr({ 'aria-selected': 'false', tabindex: '-1' });
+            $tabs.filter('[data-lp-mode-btn="' + mode + '"]')
+                .addClass('is-active')
+                .attr({ 'aria-selected': 'true', tabindex: '0' });
+
+            $panels.removeClass('is-active').attr('hidden', true);
+            $panels.filter('[data-lp-mode-panel="' + mode + '"]')
+                .addClass('is-active')
+                .removeAttr('hidden');
+        }
+
+        $('[data-lp-mode-btn]').on('click', function () {
+            activateModeTab($(this).data('lp-mode-btn'));
         });
 
-        // Interactive industry pills: distinct Starter vs. Gold rates by industry
+        $('[data-lp-mode-btn]').on('keydown', function (e) {
+            var $tabs = $('[data-lp-mode-btn]');
+            var idx = $tabs.index(this);
+            var nextIdx = null;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % $tabs.length;
+            if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + $tabs.length) % $tabs.length;
+            if (e.key === 'Home') nextIdx = 0;
+            if (e.key === 'End') nextIdx = $tabs.length - 1;
+            if (nextIdx !== null) {
+                e.preventDefault();
+                var $next = $tabs.eq(nextIdx);
+                activateModeTab($next.data('lp-mode-btn'));
+                $next.trigger('focus');
+            }
+        });
+
+        // Interactive industry pills: single source of truth from window.landingI18n
         var i18n = window.landingI18n || {};
-        var industryLabels = i18n.industries || {};
+        var industryProfiles = i18n.industries || {};
+        var defaultIndustry = i18n.defaultIndustry || Object.keys(industryProfiles)[0] || 'saas';
         var extraLeadSuffix = i18n.extraLeadSuffix || ' / extra lead';
         var extraUserSuffix = i18n.extraUserSuffix || ' / extra user / mo';
-
-        var industryProfiles = {
-            'saas': {
-                label: industryLabels.saas || 'Software & IT Services',
-                starterLead: 300,
-                goldLead: 220,
-                starterSeat: 900,
-                goldSeat: 700
-            },
-            'realestate': {
-                label: industryLabels.realestate || 'Real Estate & Property',
-                starterLead: 400,
-                goldLead: 300,
-                starterSeat: 1100,
-                goldSeat: 850
-            },
-            'education': {
-                label: industryLabels.education || 'Coaching, Courses & Schools',
-                starterLead: 225,
-                goldLead: 165,
-                starterSeat: 750,
-                goldSeat: 575
-            },
-            'ecommerce': {
-                label: industryLabels.ecommerce || 'Online Store & Retail',
-                starterLead: 200,
-                goldLead: 150,
-                starterSeat: 700,
-                goldSeat: 550
-            },
-            'healthcare': {
-                label: industryLabels.healthcare || 'Clinics & Healthcare',
-                starterLead: 350,
-                goldLead: 260,
-                starterSeat: 1000,
-                goldSeat: 750
-            },
-            'finance': {
-                label: industryLabels.finance || 'Loans, Insurance & Finance',
-                starterLead: 450,
-                goldLead: 330,
-                starterSeat: 1200,
-                goldSeat: 900
-            }
-        };
 
         function formatInr(amount) {
             return '₹' + Number(amount).toLocaleString('en-IN');
         }
 
-        $('[data-lp-industry]').on('click', function () {
-            var key = $(this).data('lp-industry');
-            var profile = industryProfiles[key] || industryProfiles['saas'];
+        function activateIndustry(key) {
+            var profile = industryProfiles[key] || industryProfiles[defaultIndustry];
+            if (!profile) {
+                return;
+            }
 
-            $('[data-lp-industry]').removeClass('is-active').attr('aria-selected', 'false');
-            $(this).addClass('is-active').attr('aria-selected', 'true');
+            var $pills = $('[data-lp-industry]');
+            $pills.removeClass('is-active').attr({ 'aria-selected': 'false', tabindex: '-1' });
+            $pills.filter('[data-lp-industry="' + key + '"]')
+                .addClass('is-active')
+                .attr({ 'aria-selected': 'true', tabindex: '0' });
 
             $('[data-lp-industry-label]').text(profile.label);
             $('[data-lp-rate-starter]').text(formatInr(profile.starterLead) + extraLeadSuffix);
             $('[data-lp-rate-gold]').text(formatInr(profile.goldLead) + extraLeadSuffix);
             $('[data-lp-seat-starter]').text(formatInr(profile.starterSeat) + extraUserSuffix);
             $('[data-lp-seat-gold]').text(formatInr(profile.goldSeat) + extraUserSuffix);
+
+            if (profile.fieldsHint) {
+                $('[data-lp-industry-fields]').text(profile.fieldsHint);
+            }
+            if (profile.sampleStage) {
+                $('[data-lp-industry-stage]').text(profile.sampleStage);
+            }
+            if (profile.fitNote) {
+                $('[data-lp-industry-fit]').text(profile.fitNote);
+            }
+        }
+
+        $('[data-lp-industry]').on('click', function () {
+            activateIndustry($(this).data('lp-industry'));
         });
+
+        $('[data-lp-industry]').on('keydown', function (e) {
+            var $pills = $('[data-lp-industry]');
+            var idx = $pills.index(this);
+            var nextIdx = null;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % $pills.length;
+            if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + $pills.length) % $pills.length;
+            if (e.key === 'Home') nextIdx = 0;
+            if (e.key === 'End') nextIdx = $pills.length - 1;
+            if (nextIdx !== null) {
+                e.preventDefault();
+                var $next = $pills.eq(nextIdx);
+                activateIndustry($next.data('lp-industry'));
+                $next.trigger('focus');
+            }
+        });
+
+        // Synchronize initial tab & industry states on load
+        var initialMode = $('[data-lp-mode-btn].is-active').data('lp-mode-btn') || 'b2b';
+        activateModeTab(initialMode);
+        var initialIndustry = $('[data-lp-industry].is-active').data('lp-industry') || defaultIndustry;
+        activateIndustry(initialIndustry);
 
         // FAQ Accordion
         $('[data-lp-faq-btn]').on('click', function () {

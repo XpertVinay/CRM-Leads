@@ -2,8 +2,11 @@
 <html lang="{{ config('localization.supported.'.app()->getLocale().'.html_lang', 'en-IN') }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#3525cd">
     <title>{{ __('Connect With Us') }} — {{ $organization?->name ?? config('app.name') }}</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192x192.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -89,7 +92,7 @@
                     <div class="crm-alert crm-alert-error" style="margin-bottom: 0.85rem;">{{ $errors->first() }}</div>
                 @endif
 
-                <form method="POST" action="{{ route('tracking-links.capture.submit', ['slug' => $link->slug ?: $link->code]) }}" class="crm-capture-form" id="crm-capture-form">
+                <form method="POST" action="{{ route('tracking-links.capture.submit', ['slug' => $link->slug ?: $link->code], false) }}" class="crm-capture-form" id="crm-capture-form">
                     @csrf
                     <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $idempotencyKey) }}">
                     @foreach(($socialParams ?? []) as $paramKey => $paramVal)
@@ -99,7 +102,7 @@
                     <div class="crm-capture-grid">
                         <div class="crm-field">
                             <label for="full_name">{{ __('Full Name') }} <span class="crm-required">*</span></label>
-                            <input id="full_name" name="full_name" type="text" value="{{ old('full_name') }}" required autocomplete="name" placeholder="e.g. Priya Sharma">
+                            <input id="full_name" name="full_name" type="text" value="{{ old('full_name') }}" required autocomplete="name" placeholder="{{ __('e.g. Priya Sharma') }}">
                         </div>
 
                         <div class="crm-field">
@@ -109,12 +112,12 @@
 
                         <div class="crm-field">
                             <label for="email">{{ __('Work Email') }} @if($settings->require_email)<span class="crm-required">*</span>@else<span class="crm-muted">({{ __('Optional') }})</span>@endif</label>
-                            <input id="email" name="email" type="email" value="{{ old('email') }}" @if($settings->require_email) required @endif autocomplete="email" placeholder="you@company.com">
+                            <input id="email" name="email" type="email" value="{{ old('email') }}" @if($settings->require_email) required @endif autocomplete="email" placeholder="rahul@sharmaenterprises.in">
                         </div>
 
                         <div class="crm-field">
                             <label for="company_name">{{ __('Company Name') }} @if($settings->require_company)<span class="crm-required">*</span>@else<span class="crm-muted">({{ __('Optional') }})</span>@endif</label>
-                            <input id="company_name" name="company_name" type="text" value="{{ old('company_name') }}" @if($settings->require_company) required @endif autocomplete="organization" placeholder="Acme Pvt Ltd">
+                            <input id="company_name" name="company_name" type="text" value="{{ old('company_name') }}" @if($settings->require_company) required @endif autocomplete="organization" placeholder="{{ __('e.g. Sharma Enterprises Pvt Ltd') }}">
                         </div>
 
                         <div class="crm-field crm-field-full">

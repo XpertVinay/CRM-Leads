@@ -8,6 +8,7 @@ use App\Modules\Analytics\Services\ProductivityMetricsService;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Services\CampaignMetricsService;
 use App\Modules\FollowUps\Models\FollowUp;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -72,8 +73,17 @@ class ReportController extends Controller
         TenantContext $tenantContext,
         CampaignMetricsService $campaignMetrics,
         ProductivityMetricsService $productivity,
-    ): StreamedResponse {
+        PlanQuotaService $quotaService,
+    ): StreamedResponse|JsonResponse {
         Gate::authorize('reports.view');
+
+        $organization = $tenantContext->getTenant();
+        if (! $quotaService->canExportCsv($organization)) {
+            return response()->json([
+                'message' => 'CSV exports are available on Starter and Gold plans. Upgrade to unlock bulk exports.',
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
 
         $requestedType = (string) $request->query('type', 'campaigns');
         $type = in_array($requestedType, ['campaigns', 'employees'], true) ? $requestedType : 'campaigns';

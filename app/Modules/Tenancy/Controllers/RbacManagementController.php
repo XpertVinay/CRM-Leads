@@ -63,6 +63,7 @@ class RbacManagementController extends Controller
 
         return view('superadmin.rbac', [
             'roles' => $roles,
+            'roleLabels' => $this->rbacService->getRoleLabels(),
             'permissionsByModule' => $permissionsByModule,
             'organizations' => $organizations,
             'selectedOrg' => $selectedOrg,

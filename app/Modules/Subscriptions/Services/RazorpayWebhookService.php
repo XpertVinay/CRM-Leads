@@ -3,6 +3,7 @@
 namespace App\Modules\Subscriptions\Services;
 
 use App\Modules\Compliance\Services\AuditService;
+use App\Modules\Growth\Services\GrowthEngagementService;
 use App\Modules\Subscriptions\Models\PaymentGatewayLog;
 use App\Modules\Subscriptions\Models\Subscription;
 use Carbon\Carbon;
@@ -119,6 +120,10 @@ class RazorpayWebhookService
                         newValues: $updates,
                         organizationId: $subscription->organization_id,
                     );
+
+                    if (in_array($eventName, ['subscription.activated', 'subscription.charged'], true)) {
+                        app(GrowthEngagementService::class)->rewardPaidReferralIfEligible($subscription->fresh());
+                    }
                 }
 
                 if ($subscription->organization !== null && in_array($eventName, ['subscription.halted', 'payment.failed', 'subscription.cancelled'], true)) {

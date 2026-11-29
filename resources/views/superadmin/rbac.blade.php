@@ -91,7 +91,7 @@
                             <div class="crm-muted" style="font-size:0.8rem;">{{ $role->slug }} @if($role->is_system) · System @endif</div>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.5rem;">
-                            <span class="crm-badge crm-badge-{{ $role->slug }}">{{ count($assignedIds) }} permissions</span>
+                            <x-role-badge :role="$role->slug" :label="count($assignedIds) . ' permissions'" />
                             @if(! $role->is_system)
                                 <form method="POST" action="{{ route('superadmin.rbac.roles.destroy', $role) }}" style="margin:0;" onsubmit="return confirm('Delete role {{ $role->name }}?')">
                                     @csrf
@@ -181,7 +181,7 @@
                 <select id="rbac-user-select" name="user_id" class="crm-input" onchange="this.form.submit()">
                     @forelse($orgUsers as $orgUser)
                         <option value="{{ $orgUser->id }}" {{ $selectedUserId === $orgUser->id ? 'selected' : '' }}>
-                            {{ $orgUser->name }} ({{ $orgUser->pivot?->role }})
+                            {{ $orgUser->name }} ({{ $roleLabels[$orgUser->pivot?->role] ?? $orgUser->pivot?->role }})
                         </option>
                     @empty
                         <option value="">No users in organization</option>

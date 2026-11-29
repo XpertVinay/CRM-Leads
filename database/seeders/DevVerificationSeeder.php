@@ -308,7 +308,7 @@ class DevVerificationSeeder extends Seeder
         Coupon::query()->updateOrCreate(
             ['code' => 'FESTIVE500'],
             [
-                'description' => 'Flat ₹500 off any subscription plan.',
+                'description' => 'Flat ₹500 off Cycle 1 on Starter or Gold for new Org Admin company registrations.',
                 'discount_type' => 'fixed',
                 'discount_value' => 50000,
                 'max_discount_paise' => null,

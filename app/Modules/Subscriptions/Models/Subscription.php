@@ -19,6 +19,8 @@ class Subscription extends Model
         'razorpay_customer_id',
         'base_amount_paise',
         'discount_paise',
+        'tax_rate_percent',
+        'tax_amount_paise',
         'initial_charge_paise',
         'is_mandate_only',
         'currency',
@@ -34,6 +36,8 @@ class Subscription extends Model
         return [
             'base_amount_paise' => 'integer',
             'discount_paise' => 'integer',
+            'tax_rate_percent' => 'float',
+            'tax_amount_paise' => 'integer',
             'initial_charge_paise' => 'integer',
             'is_mandate_only' => 'boolean',
             'current_period_start' => 'datetime',

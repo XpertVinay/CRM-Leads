@@ -9,6 +9,7 @@ use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadStatusHistory;
 use App\Modules\Leads\Services\LeadAssignmentService;
 use App\Modules\Pipeline\Models\Activity;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Models\OrganizationSetting;
 use App\Modules\Tenancy\Scopes\OrganizationScope;
 use App\Modules\Tracking\Events\TouchpointCreatedEvent;
@@ -43,6 +44,7 @@ class PublicLeadCaptureController extends Controller
         Request $request,
         string $slug,
         LinkShortenerService $shortener,
+        PlanQuotaService $quotaService,
     ): Response {
         $trackingLink = $this->resolveLink($slug);
 
@@ -50,39 +52,33 @@ class PublicLeadCaptureController extends Controller
             abort(404);
         }
 
-        if (! $trackingLink->isUsable()) {
+        if (! $trackingLink->isUsable() || ! $quotaService->canCreateLead((int) $trackingLink->organization_id)) {
             return response()->view('tracking.unavailable', [
                 'link' => $trackingLink,
             ], 410);
         }
 
-        $click = $shortener->recordClick($trackingLink, $request);
+        $click = $shortener->shouldSkipClickRecording($request)
+            ? $shortener->resolveSessionClick($trackingLink, $request)
+            : $shortener->recordClick($trackingLink, $request);
         $organization = Organization::query()->find($trackingLink->organization_id);
         $settings = OrganizationSetting::forOrganization((int) $trackingLink->organization_id);
         $idempotencyKey = (string) Str::uuid();
         $customFields = $trackingLink->selectedLeadCustomFields();
         $socialParams = $this->extractSocialParams($request);
 
-        return response()
-            ->view('tracking.capture', [
-                'link' => $trackingLink->load('campaign:id,name'),
-                'organization' => $organization,
-                'settings' => $settings,
-                'idempotencyKey' => $idempotencyKey,
-                'customFields' => $customFields,
-                'socialParams' => $socialParams,
-            ])
-            ->withCookie(cookie(
-                name: 'click_token',
-                value: $click->click_token,
-                minutes: 60 * 24 * 30,
-                path: '/',
-                domain: null,
-                secure: $request->isSecure(),
-                httpOnly: true,
-                raw: false,
-                sameSite: 'lax',
-            ));
+        $response = response()->view('tracking.capture', [
+            'link' => $trackingLink->load('campaign:id,name'),
+            'organization' => $organization,
+            'settings' => $settings,
+            'idempotencyKey' => $idempotencyKey,
+            'customFields' => $customFields,
+            'socialParams' => $socialParams,
+        ]);
+
+        return $click !== null
+            ? $shortener->attachClickCookies($response, $trackingLink, $click, $request)
+            : $response;
     }
 
     public function submit(
@@ -90,6 +86,8 @@ class PublicLeadCaptureController extends Controller
         string $slug,
         CustomFieldValidationService $customFieldValidator,
         LeadAssignmentService $assignmentService,
+        LinkShortenerService $shortener,
+        PlanQuotaService $quotaService,
     ): RedirectResponse|Response {
         $trackingLink = $this->resolveLink($slug);
 
@@ -97,7 +95,7 @@ class PublicLeadCaptureController extends Controller
             abort(404);
         }
 
-        if (! $trackingLink->isUsable()) {
+        if (! $trackingLink->isUsable() || ! $quotaService->canCreateLead((int) $trackingLink->organization_id)) {
             return response()->view('tracking.unavailable', [
                 'link' => $trackingLink,
             ], 410);
@@ -146,13 +144,16 @@ class PublicLeadCaptureController extends Controller
             }
         }
 
-        $clickToken = is_string($request->cookie('click_token')) ? $request->cookie('click_token') : null;
-        $click = $clickToken !== null
-            ? LinkClick::withoutGlobalScope(OrganizationScope::class)
-                ->where('organization_id', $trackingLink->organization_id)
-                ->where('click_token', $clickToken)
-                ->first()
-            : null;
+        $click = $shortener->resolveSessionClick($trackingLink, $request);
+        if ($click === null) {
+            $clickToken = is_string($request->cookie('click_token')) ? $request->cookie('click_token') : null;
+            $click = $clickToken !== null
+                ? LinkClick::withoutGlobalScope(OrganizationScope::class)
+                    ->where('organization_id', $trackingLink->organization_id)
+                    ->where('click_token', $clickToken)
+                    ->first()
+                : null;
+        }
 
         [$firstName, $lastName] = $this->splitFullName($validated['full_name']);
         $normalizedPhone = $this->normalizePhone($validated['phone']);
@@ -338,6 +339,10 @@ class PublicLeadCaptureController extends Controller
             (int) $result['touchpoint']->id,
             'whatsapp_redirect',
         );
+
+        if (! $result['is_duplicate']) {
+            $quotaService->dispatchQuotaAlertsIfNeeded((int) $trackingLink->organization_id);
+        }
 
         $template = $trackingLink->whatsapp_message
             ?: $settings->whatsapp_default_message

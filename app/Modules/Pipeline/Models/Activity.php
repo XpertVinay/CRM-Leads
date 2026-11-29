@@ -13,8 +13,33 @@ class Activity extends Model
     use BelongsToOrganization;
 
     public const ACTIONS = [
-        'note', 'call', 'email', 'meeting',
+        'note', 'call', 'email', 'meeting', 'whatsapp', 'message',
         'status_change', 'stage_change', 'assignment',
+    ];
+
+    public const MESSAGE_ACTIONS = [
+        'message', 'whatsapp', 'note',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    public const MESSAGE_CHANNELS = [
+        'whatsapp' => 'WhatsApp',
+        'call' => 'Phone Call',
+        'email' => 'Email',
+        'meeting' => 'Meeting',
+        'other' => 'Other',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    public const BRIEF_TYPES = [
+        'lead_progress' => 'Lead Progress',
+        'deal_closure' => 'Deal Closure',
+        'whatsapp_discussion' => 'WhatsApp Discussion',
+        'general' => 'General Note',
     ];
 
     protected $fillable = [

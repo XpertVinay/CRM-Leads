@@ -28,7 +28,7 @@
                                     <strong>{{ $org->name }}</strong>
                                     <div class="crm-muted">{{ $org->slug }}</div>
                                 </td>
-                                <td><span class="crm-badge crm-badge-{{ $org->pivot?->role ?? 'superadmin' }}">{{ $org->pivot?->role ?? 'superadmin' }}</span></td>
+                                <td><x-role-badge :role="$org->pivot?->role ?? 'superadmin'" /></td>
                                 <td><span class="crm-badge crm-badge-{{ $org->status }}">{{ $org->status }}</span></td>
                                 <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                                     @if($activeOrganization && $activeOrganization->id === $org->id)

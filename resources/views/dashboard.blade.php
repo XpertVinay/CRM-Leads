@@ -9,7 +9,6 @@
                 <span class="crm-muted" style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;">
                     {{ now()->timezone($organization->timezone)->format('l, M j') }}
                 </span>
-                <span class="crm-badge crm-badge-{{ $role }}">{{ $role }}</span>
             </div>
             <h1 class="crm-page-title">{{ __('WhatsApp B2B CRM Dashboard') }}</h1>
             <p class="crm-muted" style="margin: 0;">
@@ -27,6 +26,140 @@
             </a>
         </div>
     </div>
+
+    @php
+        $canManageOrgGrowth = auth()->user()?->isSuperadmin()
+            || auth()->user()?->hasPermissionIn($organization, 'organization.settings');
+    @endphp
+    @if(isset($growth) && $canManageOrgGrowth)
+        @php
+            $gUsage = $growth['usage'] ?? [];
+            $gReferral = $growth['referral'] ?? [];
+            $gChecklist = $growth['checklist'] ?? [];
+            $gEnrich = $growth['enrichment'] ?? [];
+            $isFreemium = !empty($gUsage['is_freemium']);
+            $leadPct = (int) ($gUsage['lead_usage_percent'] ?? 0);
+        @endphp
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+            {{-- Plan & Quota Guardrails Card --}}
+            @if(!empty($gUsage['has_plan']))
+                <div class="crm-card" style="padding:1.15rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.65rem;">
+                        <div>
+                            <div class="crm-muted" style="font-size:0.74rem; text-transform:uppercase; font-weight:700;">{{ __('Active Workspace Plan') }}</div>
+                            <strong style="font-size:1.08rem;">{{ $gUsage['plan_name'] }}</strong>
+                        </div>
+                        <span class="crm-badge {{ $isFreemium ? 'crm-badge-warning' : 'crm-badge-active' }}">
+                            {{ $isFreemium ? __('Limited Freemium') : __('Paid Plan') }}
+                        </span>
+                    </div>
+
+                    <div style="margin-bottom:0.75rem;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.25rem;">
+                            <span>{{ __('Monthly Leads') }}</span>
+                            <strong>
+                                {{ $gUsage['leads_used'] }} / {{ $gUsage['effective_lead_limit'] }}
+                                @if(($gUsage['bonus_lead_credits'] ?? 0) > 0)
+                                    <span class="crm-muted" style="font-weight:500;">(+{{ $gUsage['bonus_lead_credits'] }} {{ __('bonus') }})</span>
+                                @endif
+                            </strong>
+                        </div>
+                        <div style="height:8px; border-radius:999px; background:#e2e8f0; overflow:hidden;">
+                            <div style="height:100%; width:{{ $leadPct }}%; background:{{ $leadPct >= 100 ? '#dc2626' : ($leadPct >= 80 ? '#d97706' : '#4f46e5') }};"></div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:0.65rem; font-size:0.78rem; color:#475569; margin-bottom:0.85rem;">
+                        <span>{{ __('Seats') }}: <strong>{{ $gUsage['users_used'] }}/{{ $gUsage['user_limit'] }}</strong></span>
+                        <span>·</span>
+                        <span>{{ __('Campaigns') }}: <strong>{{ $gUsage['campaigns_used'] }}/{{ $gUsage['campaign_limit'] ?? '∞' }}</strong></span>
+                        <span>·</span>
+                        <span>{{ __('Links') }}: <strong>{{ $gUsage['tracking_links_used'] }}/{{ $gUsage['tracking_link_limit'] ?? '∞' }}</strong></span>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                        @if($isFreemium || $leadPct >= 80)
+                            <a href="{{ route('subscription.index') }}" class="crm-btn crm-btn-primary crm-btn-sm">
+                                {{ $leadPct >= 100 ? __('Quota Full — Upgrade Now') : __('Upgrade to Starter / Gold') }}
+                            </a>
+                        @else
+                            <a href="{{ route('subscription.index') }}" class="crm-btn crm-btn-secondary crm-btn-sm">
+                                {{ __('Manage Billing') }}
+                            </a>
+                        @endif
+                        <button type="button" id="open-feedback-modal-btn" class="crm-btn crm-btn-secondary crm-btn-sm">
+                            {{ __('Request Integration') }}
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Onboarding & Engagement Checklist --}}
+            <div class="crm-card" style="padding:1.15rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.65rem;">
+                    <div>
+                        <div class="crm-muted" style="font-size:0.74rem; text-transform:uppercase; font-weight:700;">{{ __('Engagement & Product Enrichment') }}</div>
+                        <strong style="font-size:1.05rem;">{{ __('Quick-Start Activation') }} ({{ $gChecklist['completed_count'] ?? 0 }}/{{ $gChecklist['total_count'] ?? 5 }})</strong>
+                    </div>
+                    <span class="crm-badge crm-badge-open">{{ $gChecklist['percent'] ?? 0 }}%</span>
+                </div>
+
+                <div style="display:grid; gap:0.42rem; font-size:0.82rem;">
+                    @foreach(($gChecklist['steps'] ?? []) as $step)
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                            <span style="display:flex; align-items:center; gap:0.4rem; {{ $step['completed'] ? 'text-decoration:line-through; color:#64748b;' : '' }}">
+                                <span class="material-symbols-outlined" style="font-size:16px; color:{{ $step['completed'] ? '#16a34a' : '#94a3b8' }};">
+                                    {{ $step['completed'] ? 'check_circle' : 'radio_button_unchecked' }}
+                                </span>
+                                <span>{{ __($step['title']) }}</span>
+                            </span>
+                            @if(!$step['completed'])
+                                @if(($step['action_type'] ?? '') === 'modal')
+                                    <button type="button" id="open-enrich-modal-btn" class="crm-btn crm-btn-secondary crm-btn-sm" style="padding:0.2rem 0.55rem; font-size:0.74rem;">
+                                        {{ __($step['action_label']) }}
+                                    </button>
+                                @elseif(!empty($step['action_url']))
+                                    <a href="{{ $step['action_url'] }}" class="crm-btn crm-btn-secondary crm-btn-sm" style="padding:0.2rem 0.55rem; font-size:0.74rem;">
+                                        {{ __($step['action_label']) }}
+                                    </a>
+                                @endif
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- B2B Referral & Organization Attraction Loop --}}
+            <div class="crm-card" style="padding:1.15rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+                    <div>
+                        <div class="crm-muted" style="font-size:0.74rem; text-transform:uppercase; font-weight:700;">{{ __('B2B Referral & Rewards') }}</div>
+                        <strong style="font-size:1.05rem;">{{ __('Invite Partner Businesses') }}</strong>
+                    </div>
+                    <span class="crm-badge crm-badge-won">{{ $gReferral['code'] ?? '' }}</span>
+                </div>
+                <p class="crm-muted" style="font-size:0.8rem; margin:0 0 0.6rem;">
+                    {{ __('Both orgs get +5 bonus leads at signup; earn +10 leads & ₹500 credit when they upgrade to Starter or Gold.') }}
+                </p>
+                <div style="display:flex; gap:0.4rem; margin-bottom:0.65rem;">
+                    <input id="dashboard-referral-url" type="text" class="crm-input" readonly
+                        value="{{ $gReferral['url'] ?? '' }}" style="font-size:0.76rem; padding:0.4rem 0.55rem;">
+                    <button type="button" id="copy-referral-link-btn" class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Copy') }}</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem;">
+                    <span>
+                        {{ __('Referred') }}: <strong>{{ $gReferral['referred_count'] ?? 0 }}</strong> ·
+                        {{ __('Bonus Leads') }}: <strong>+{{ $gReferral['bonus_leads_earned'] ?? 0 }}</strong>
+                    </span>
+                    <a target="_blank" rel="noopener"
+                        href="https://wa.me/?text={{ rawurlencode('Try RELXCRM free for WhatsApp & Ad Lead CRM (₹0 forever, 10 leads/mo + 5 bonus leads via my invite): ' . ($gReferral['url'] ?? '')) }}"
+                        class="crm-btn crm-btn-secondary crm-btn-sm" style="padding:0.25rem 0.6rem; font-size:0.75rem;">
+                        {{ __('Share on WhatsApp') }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <div class="crm-card crm-mb-2">
         <form id="dashboard-filter-form" class="crm-toolbar">
@@ -227,6 +360,100 @@
             </table>
         </div>
     </div>
+    {{-- Enrich Business Profile Modal --}}
+    <div id="enrich-profile-modal" class="crm-modal-backdrop" aria-hidden="true">
+        <div class="crm-modal">
+            <div class="crm-modal-header">
+                <h3>{{ __('Enrich Business Profile (+3 Bonus Leads)') }}</h3>
+                <button type="button" class="crm-modal-close" data-close-modal="#enrich-profile-modal">&times;</button>
+            </div>
+            <form id="enrich-profile-form">
+                <div class="crm-form-group">
+                    <label class="crm-label">{{ __('Industry Vertical') }}</label>
+                    <select name="industry_vertical" class="crm-input" required>
+                        @foreach(($industries ?? []) as $indKey => $ind)
+                            <option value="{{ $indKey }}" @selected(($growth['enrichment']['industry_vertical'] ?? '') === $indKey)>
+                                {{ __($ind['label']) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="crm-form-row">
+                    <div class="crm-form-group">
+                        <label class="crm-label">{{ __('Sales Team Size') }}</label>
+                        <select name="team_size_band" class="crm-input" required>
+                            <option value="solo">{{ __('Solo Founder (1)') }}</option>
+                            <option value="2-5">{{ __('Small Team (2–5)') }}</option>
+                            <option value="6-15">{{ __('Growing Team (6–15)') }}</option>
+                            <option value="16+">{{ __('Larger Team (16+)') }}</option>
+                        </select>
+                    </div>
+                    <div class="crm-form-group">
+                        <label class="crm-label">{{ __('Monthly Enquiry Goal') }}</label>
+                        <input type="number" name="monthly_lead_goal" class="crm-input" min="1" max="100000" value="{{ $growth['enrichment']['monthly_lead_goal'] ?? 25 }}">
+                    </div>
+                </div>
+                <div class="crm-form-group">
+                    <label class="crm-label">{{ __('Primary Lead Channels') }}</label>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.65rem; font-size:0.84rem;">
+                        @foreach(['WhatsApp', 'Instagram Ads', 'Google Search', 'Justdial', 'IndiaMART', 'Website'] as $ch)
+                            <label style="display:inline-flex; align-items:center; gap:0.3rem;">
+                                <input type="checkbox" name="primary_channels[]" value="{{ $ch }}" @checked($ch === 'WhatsApp')>
+                                <span>{{ __($ch) }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="crm-form-group">
+                    <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.84rem;">
+                        <input type="checkbox" name="apply_industry_template" value="1" checked>
+                        <span>{{ __('Auto-add recommended custom fields for my industry vertical') }}</span>
+                    </label>
+                </div>
+                <div id="enrich-profile-feedback" class="crm-muted" style="font-size:0.82rem; margin-bottom:0.65rem;"></div>
+                <div class="crm-modal-footer">
+                    <button type="button" class="crm-btn crm-btn-secondary" data-close-modal="#enrich-profile-modal">{{ __('Cancel') }}</button>
+                    <button type="submit" class="crm-btn crm-btn-primary">{{ __('Save & Unlock Bonus Leads') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Product Enrichment / Integration Request Modal --}}
+    <div id="product-feedback-modal" class="crm-modal-backdrop" aria-hidden="true">
+        <div class="crm-modal">
+            <div class="crm-modal-header">
+                <h3>{{ __('Request Integration or Suggest Improvement') }}</h3>
+                <button type="button" class="crm-modal-close" data-close-modal="#product-feedback-modal">&times;</button>
+            </div>
+            <form id="product-feedback-form">
+                <div class="crm-form-row">
+                    <div class="crm-form-group">
+                        <label class="crm-label">{{ __('Category') }}</label>
+                        <select name="category" class="crm-input" required>
+                            <option value="integration">{{ __('Channel / Integration') }}</option>
+                            <option value="feature_request">{{ __('Feature Request') }}</option>
+                            <option value="workflow">{{ __('Pipeline / Workflow') }}</option>
+                            <option value="ux">{{ __('UI / Ease of Use') }}</option>
+                        </select>
+                    </div>
+                    <div class="crm-form-group">
+                        <label class="crm-label">{{ __('Requested Tool / Channel (Optional)') }}</label>
+                        <input type="text" name="requested_channel" class="crm-input" placeholder="{{ __('e.g. IndiaMART API, Tally, Google Sheets') }}">
+                    </div>
+                </div>
+                <div class="crm-form-group">
+                    <label class="crm-label">{{ __('What would help your team close faster?') }}</label>
+                    <textarea name="message" class="crm-input" rows="3" required placeholder="{{ __('Describe your workflow or integration need...') }}"></textarea>
+                </div>
+                <div id="product-feedback-status" class="crm-muted" style="font-size:0.82rem; margin-bottom:0.65rem;"></div>
+                <div class="crm-modal-footer">
+                    <button type="button" class="crm-btn crm-btn-secondary" data-close-modal="#product-feedback-modal">{{ __('Close') }}</button>
+                    <button type="submit" class="crm-btn crm-btn-primary">{{ __('Submit Feedback') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -257,6 +484,71 @@ $(function () {
     $('#dashboard-filter-reset').on('click', function () {
         $('#dashboard-filter-form')[0].reset();
         $('#dashboard-filter-form').trigger('submit');
+    });
+
+    $('#copy-referral-link-btn').on('click', function () {
+        var input = document.getElementById('dashboard-referral-url');
+        if (!input) return;
+        navigator.clipboard?.writeText(input.value);
+        $(this).text('{{ __('Copied!') }}');
+        setTimeout(() => $(this).text('{{ __('Copy') }}'), 1800);
+    });
+
+    $('#open-enrich-modal-btn').on('click', function () {
+        $('#enrich-profile-modal').addClass('open');
+    });
+    $('#open-feedback-modal-btn').on('click', function () {
+        $('#product-feedback-modal').addClass('open');
+    });
+    $('[data-close-modal]').on('click', function () {
+        $($(this).data('close-modal')).removeClass('open');
+    });
+
+    $('#enrich-profile-form').on('submit', function (e) {
+        e.preventDefault();
+        var channels = [];
+        $(this).find('input[name="primary_channels[]"]:checked').each(function () {
+            channels.push($(this).val());
+        });
+        $.ajax({
+            url: '{{ route('ajax.growth.enrich') }}',
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+            contentType: 'application/json',
+            data: JSON.stringify({
+                industry_vertical: $(this).find('[name="industry_vertical"]').val(),
+                team_size_band: $(this).find('[name="team_size_band"]').val(),
+                monthly_lead_goal: parseInt($(this).find('[name="monthly_lead_goal"]').val() || '25', 10),
+                primary_channels: channels.length ? channels : ['WhatsApp'],
+                apply_industry_template: $(this).find('[name="apply_industry_template"]').is(':checked')
+            })
+        }).done(function (resp) {
+            $('#enrich-profile-feedback').css('color', '#15803d').text(resp.message || 'Saved!');
+            setTimeout(() => window.location.reload(), 900);
+        }).fail(function (xhr) {
+            $('#enrich-profile-feedback').css('color', '#b91c1c').text(xhr.responseJSON?.message || 'Unable to save profile.');
+        });
+    });
+
+    $('#product-feedback-form').on('submit', function (e) {
+        e.preventDefault();
+        $.ajax({
+            url: '{{ route('ajax.growth.feedback') }}',
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+            contentType: 'application/json',
+            data: JSON.stringify({
+                category: $(this).find('[name="category"]').val(),
+                requested_channel: $(this).find('[name="requested_channel"]').val(),
+                message: $(this).find('[name="message"]').val()
+            })
+        }).done(function (resp) {
+            $('#product-feedback-status').css('color', '#15803d').text(resp.message || 'Feedback saved!');
+            $('#product-feedback-form')[0].reset();
+            setTimeout(() => $('#product-feedback-modal').removeClass('open'), 1000);
+        }).fail(function (xhr) {
+            $('#product-feedback-status').css('color', '#b91c1c').text(xhr.responseJSON?.message || 'Unable to submit feedback.');
+        });
     });
 });
 </script>

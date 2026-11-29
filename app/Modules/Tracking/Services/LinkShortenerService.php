@@ -14,12 +14,24 @@ use App\Modules\Tracking\Models\Touchpoint;
 use App\Modules\Tracking\Models\TrackingLink;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class LinkShortenerService
 {
+    public const CLICK_TOKEN_COOKIE = 'click_token';
+
+    public const CLICK_SESSION_COOKIE = 'click_session';
+
+    private const SESSION_CLICKS_KEY = 'tracking_link_clicks';
+
+    private const SESSION_ID_KEY = '_sid';
+
+    private const MAX_SESSION_COOKIE_LINKS = 20;
+
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -164,7 +176,167 @@ class LinkShortenerService
         return hash_hmac('sha256', $ip, $secret);
     }
 
+    public function shouldSkipClickRecording(Request $request): bool
+    {
+        if ($request->isMethod('HEAD')) {
+            return true;
+        }
+
+        $prefetchHeaders = [
+            'Purpose' => 'prefetch',
+            'Sec-Purpose' => 'prefetch',
+            'X-Purpose' => 'preview',
+            'X-Moz' => 'prefetch',
+        ];
+
+        foreach ($prefetchHeaders as $header => $expected) {
+            $value = strtolower(trim((string) $request->headers->get($header, '')));
+            if ($value === $expected) {
+                return true;
+            }
+        }
+
+        $ua = strtolower(trim((string) ($request->userAgent() ?? '')));
+        if ($ua === '') {
+            return false;
+        }
+
+        $previewBots = [
+            'facebookexternalhit',
+            'facebot',
+            'twitterbot',
+            'linkedinbot',
+            'slackbot',
+            'telegrambot',
+            'discordbot',
+            'applebot',
+        ];
+
+        foreach ($previewBots as $bot) {
+            if (str_contains($ua, $bot)) {
+                return true;
+            }
+        }
+
+        return ! str_contains($ua, 'mozilla/') && str_starts_with($ua, 'whatsapp/');
+    }
+
+    public function resolveSessionClick(TrackingLink $link, Request $request): ?LinkClick
+    {
+        $linkKey = (string) $link->id;
+
+        if ($request->hasSession()) {
+            $session = $request->session();
+            $sessionId = $session->getId();
+            $sessionClicks = $session->get(self::SESSION_CLICKS_KEY);
+
+            if (is_array($sessionClicks) && ($sessionClicks[self::SESSION_ID_KEY] ?? null) === $sessionId) {
+                $token = $sessionClicks[$linkKey] ?? $sessionClicks[(int) $link->id] ?? null;
+                $existing = $this->findExistingClick($link, is_string($token) ? $token : null);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+        }
+
+        $cookieMap = $this->readSessionCookieMap($request);
+        $cookieToken = $cookieMap[$linkKey] ?? null;
+        if (is_string($cookieToken) && $cookieToken !== '') {
+            $existing = $this->findExistingClick($link, $cookieToken);
+            if ($existing !== null) {
+                $this->storeSessionClick($link, $existing, $request);
+
+                return $existing;
+            }
+        }
+
+        if ($this->hasActiveSessionCookie($request)) {
+            $sessionId = $request->session()->getId();
+            $cachedToken = Cache::get($this->sessionClickCacheKey($sessionId, (int) $link->id));
+            if (is_string($cachedToken) && $cachedToken !== '') {
+                $existing = $this->findExistingClick($link, $cachedToken);
+                if ($existing !== null) {
+                    $this->storeSessionClick($link, $existing, $request);
+
+                    return $existing;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @template TResponse of SymfonyResponse
+     *
+     * @param  TResponse  $response
+     * @return TResponse
+     */
+    public function attachClickCookies(
+        SymfonyResponse $response,
+        TrackingLink $link,
+        LinkClick $click,
+        Request $request,
+    ): SymfonyResponse {
+        $secure = $request->isSecure();
+
+        $response->headers->setCookie(cookie(
+            name: self::CLICK_TOKEN_COOKIE,
+            value: $click->click_token,
+            minutes: 60 * 24 * 30,
+            path: '/',
+            domain: null,
+            secure: $secure,
+            httpOnly: true,
+            raw: false,
+            sameSite: 'lax',
+        ));
+
+        $sessionMap = $this->readSessionCookieMap($request);
+        $sessionMap[(string) $link->id] = $click->click_token;
+        if (count($sessionMap) > self::MAX_SESSION_COOKIE_LINKS) {
+            $sessionMap = array_slice($sessionMap, -self::MAX_SESSION_COOKIE_LINKS, self::MAX_SESSION_COOKIE_LINKS, true);
+        }
+
+        $response->headers->setCookie(cookie(
+            name: self::CLICK_SESSION_COOKIE,
+            value: (string) json_encode($sessionMap),
+            minutes: 0,
+            path: '/',
+            domain: null,
+            secure: $secure,
+            httpOnly: true,
+            raw: false,
+            sameSite: 'lax',
+        ));
+
+        return $response;
+    }
+
     public function recordClick(TrackingLink $link, Request $request): LinkClick
+    {
+        $existingClick = $this->resolveSessionClick($link, $request);
+        if ($existingClick !== null) {
+            return $existingClick;
+        }
+
+        if ($this->hasActiveSessionCookie($request)) {
+            $lockKey = 'click_session_lock:'.sha1($request->session()->getId()).':'.$link->id;
+
+            return Cache::lock($lockKey, 5)->block(2, function () use ($link, $request): LinkClick {
+                $lockedExisting = $this->resolveSessionClick($link, $request);
+                if ($lockedExisting !== null) {
+                    return $lockedExisting;
+                }
+
+                return $this->createClickRecord($link, $request);
+            });
+        }
+
+        return $this->createClickRecord($link, $request);
+    }
+
+    private function createClickRecord(TrackingLink $link, Request $request): LinkClick
     {
         $clickedAt = now();
         $clickToken = (string) Str::uuid();
@@ -214,6 +386,8 @@ class LinkShortenerService
             ];
         });
 
+        $this->storeSessionClick($link, $result['click'], $request);
+
         LinkClickedEvent::dispatch(
             (int) $link->organization_id,
             (int) $link->id,
@@ -228,6 +402,85 @@ class LinkShortenerService
         );
 
         return $result['click'];
+    }
+
+    private function findExistingClick(TrackingLink $link, ?string $clickToken): ?LinkClick
+    {
+        if (! is_string($clickToken) || $clickToken === '') {
+            return null;
+        }
+
+        return LinkClick::withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', (int) $link->organization_id)
+            ->where('tracking_link_id', (int) $link->id)
+            ->where('click_token', $clickToken)
+            ->first();
+    }
+
+    private function storeSessionClick(TrackingLink $link, LinkClick $click, Request $request): void
+    {
+        if (! $request->hasSession()) {
+            return;
+        }
+
+        $session = $request->session();
+        $sessionId = $session->getId();
+        $sessionClicks = $session->get(self::SESSION_CLICKS_KEY);
+
+        if (! is_array($sessionClicks) || ($sessionClicks[self::SESSION_ID_KEY] ?? null) !== $sessionId) {
+            $sessionClicks = [self::SESSION_ID_KEY => $sessionId];
+        }
+
+        $sessionClicks[(string) $link->id] = $click->click_token;
+        $session->put(self::SESSION_CLICKS_KEY, $sessionClicks);
+
+        $ttlMinutes = max(1, (int) config('session.lifetime', 120));
+        Cache::put(
+            $this->sessionClickCacheKey($sessionId, (int) $link->id),
+            $click->click_token,
+            now()->addMinutes($ttlMinutes),
+        );
+    }
+
+    private function hasActiveSessionCookie(Request $request): bool
+    {
+        if (! $request->hasSession()) {
+            return false;
+        }
+
+        $cookieName = (string) config('session.cookie');
+
+        return $cookieName !== '' && $request->cookies->has($cookieName);
+    }
+
+    private function sessionClickCacheKey(string $sessionId, int $linkId): string
+    {
+        return 'tracking_click_session:'.sha1($sessionId).':'.$linkId;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function readSessionCookieMap(Request $request): array
+    {
+        $raw = $request->cookie(self::CLICK_SESSION_COOKIE);
+        if (! is_string($raw) || $raw === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $map = [];
+        foreach ($decoded as $key => $value) {
+            if (is_scalar($key) && is_string($value) && $value !== '') {
+                $map[(string) $key] = $value;
+            }
+        }
+
+        return $map;
     }
 
     private function nullableTrim(mixed $value): ?string

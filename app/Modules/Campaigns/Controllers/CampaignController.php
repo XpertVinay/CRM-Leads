@@ -5,6 +5,7 @@ namespace App\Modules\Campaigns\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Services\CampaignMetricsService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,9 +66,24 @@ class CampaignController extends Controller
         return response()->json(['data' => $campaigns]);
     }
 
-    public function store(Request $request, TenantContext $tenantContext, CampaignMetricsService $metrics): JsonResponse
+    public function store(Request $request, TenantContext $tenantContext, CampaignMetricsService $metrics, PlanQuotaService $quotaService): JsonResponse
     {
         Gate::authorize('create', Campaign::class);
+
+        $organization = $tenantContext->getTenant();
+        if (! $quotaService->canCreateCampaign($organization)) {
+            $usage = $quotaService->usageSummary($organization);
+
+            return response()->json([
+                'message' => sprintf(
+                    'Campaign limit reached (%d/%d on %s). Upgrade to Starter or Gold for unlimited campaigns.',
+                    $usage['campaigns_used'],
+                    $usage['campaign_limit'],
+                    $usage['plan_name'] ?? 'Freemium Plan',
+                ),
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:191'],

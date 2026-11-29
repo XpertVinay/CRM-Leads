@@ -33,9 +33,7 @@ class OrganizationController extends Controller
             $request->session()->put('active_organization_id', (int) $activeOrganization->id);
         }
 
-        $activeRole = $activeOrganization
-            ? ($user->roleIn($activeOrganization) ?? ($user->isSuperadmin() ? 'superadmin' : null))
-            : null;
+        $activeRole = $user->effectiveRoleIn($activeOrganization);
         $activePermissions = $activeOrganization
             ? app(RbacService::class)->getEffectivePermissions($user, $activeOrganization)
             : [];

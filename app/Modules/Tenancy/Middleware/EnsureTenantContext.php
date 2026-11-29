@@ -39,7 +39,7 @@ class EnsureTenantContext
 
         $rbacService = app(\App\Modules\Tenancy\Services\RbacService::class);
         View::share('activeOrganization', $organization);
-        View::share('activeRole', $user->roleIn($organization) ?? ($user->isSuperadmin() ? 'superadmin' : null));
+        View::share('activeRole', $user->effectiveRoleIn($organization));
         View::share('activePermissions', $rbacService->getEffectivePermissions($user, $organization));
         View::share('sidebarMenus', $rbacService->getSidebarMenus($user, $organization));
         View::share('whatsappConfigured', WhatsAppAccount::isConfiguredForOrganization((int) $organization->id));

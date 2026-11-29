@@ -5,7 +5,9 @@ namespace App\Modules\Tenancy\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\User;
+use App\Modules\Growth\Services\GrowthEngagementService;
 use App\Modules\Subscriptions\Models\SubscriptionPlan;
+use App\Modules\Subscriptions\Services\BillingTaxService;
 use App\Modules\Subscriptions\Services\CouponService;
 use App\Modules\Subscriptions\Services\SubscriptionService;
 use App\Modules\Tenancy\Context\TenantContext;
@@ -78,11 +80,39 @@ class AuthController extends Controller
         return redirect()->intended(route('organizations.index'));
     }
 
-    public function showRegister(Request $request): View
-    {
+    public function showRegister(
+        Request $request,
+        BillingTaxService $billingTaxService,
+        CouponService $couponService,
+    ): View {
+        $plans = SubscriptionPlan::activeCached();
+        $billingSettings = $billingTaxService->settings();
+        $featuredCoupon = $couponService->formatPromotionalCoupon(
+            $couponService->nextRoundRobinPromotionalCoupon(),
+            $plans,
+        );
+
+        $referralCode = $request->query('ref');
+        if (is_string($referralCode) && trim($referralCode) !== '') {
+            $referralCode = Str::upper(trim($referralCode));
+            $request->session()->put('pending_referral_code', $referralCode);
+        } else {
+            $referralCode = $request->session()->get('pending_referral_code');
+        }
+
+        $requestedPlan = $request->query('plan');
+        $defaultFreePlanCode = $plans->first(fn (SubscriptionPlan $plan): bool => $plan->isFree())?->code;
+        $selectedPlanCode = (is_string($requestedPlan) && trim($requestedPlan) !== '')
+            ? trim($requestedPlan)
+            : $defaultFreePlanCode;
+
         return view('auth.register', [
-            'plans' => SubscriptionPlan::activeCached(),
-            'selectedPlanCode' => $request->query('plan'),
+            'plans' => $plans,
+            'selectedPlanCode' => $selectedPlanCode,
+            'referralCode' => is_string($referralCode) ? $referralCode : '',
+            'billingSettings' => $billingSettings,
+            'taxSummary' => $billingTaxService->summaryNote($billingSettings),
+            'featuredCoupon' => $featuredCoupon,
         ]);
     }
 
@@ -91,6 +121,7 @@ class AuthController extends Controller
         TenantProvisioningService $provisioning,
         SubscriptionService $subscriptionService,
         CouponService $couponService,
+        GrowthEngagementService $growthService,
     ): RedirectResponse {
         if (is_string($request->input('email'))) {
             $request->merge([
@@ -112,11 +143,12 @@ class AuthController extends Controller
         );
         $input['timezone'] = OrganizationInputNormalizer::normalizeNullableString($input['timezone'] ?? null);
         $input['currency'] = OrganizationInputNormalizer::normalizeNullableString($input['currency'] ?? null);
+        $input['subscription_plan_id'] = OrganizationInputNormalizer::normalizeNullableString(
+            $input['subscription_plan_id'] ?? null,
+        );
 
         $activePlans = SubscriptionPlan::activeCached();
-        $planRule = $activePlans->isNotEmpty()
-            ? ['required', 'integer', 'exists:subscription_plans,id']
-            : ['nullable', 'integer', 'exists:subscription_plans,id'];
+        $planRule = ['nullable', 'integer', 'exists:subscription_plans,id'];
 
         $encrypter = DataEncrypter::instance();
         $validator = Validator::make($input, [
@@ -153,6 +185,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'subscription_plan_id' => $planRule,
             'coupon_code' => ['nullable', 'string', 'max:64'],
+            'referral_code' => ['nullable', 'string', 'max:24'],
         ]);
 
         $validator->after(function (\Illuminate\Validation\Validator $validator) use ($slugNormalizedToEmpty): void {
@@ -166,18 +199,21 @@ class AuthController extends Controller
 
         $validated = $validator->validate();
 
-        $selectedPlan = isset($validated['subscription_plan_id'])
+        $selectedPlan = ! empty($validated['subscription_plan_id'])
             ? SubscriptionPlan::query()->where('is_active', true)->find($validated['subscription_plan_id'])
-            : null;
+            : $activePlans->first(fn (SubscriptionPlan $plan): bool => $plan->isFree());
         $couponCode = isset($validated['coupon_code']) && trim((string) $validated['coupon_code']) !== ''
             ? trim((string) $validated['coupon_code'])
             : null;
+        $referralCode = isset($validated['referral_code']) && trim((string) $validated['referral_code']) !== ''
+            ? Str::upper(trim((string) $validated['referral_code']))
+            : ($request->hasSession() ? $request->session()->get('pending_referral_code') : null);
 
-        if ($selectedPlan !== null && $couponCode !== null) {
+        if ($selectedPlan !== null && ! $selectedPlan->isFree() && $couponCode !== null) {
             $couponService->validateAndCalculate($couponCode, $selectedPlan);
         }
 
-        [$user, $organization, $subscription] = DB::transaction(function () use ($validated, $provisioning, $selectedPlan, $couponCode, $subscriptionService): array {
+        [$user, $organization, $subscription] = DB::transaction(function () use ($validated, $provisioning, $selectedPlan, $couponCode, $referralCode, $subscriptionService, $growthService): array {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -203,16 +239,30 @@ class AuthController extends Controller
                 'currency' => $validated['currency'] ?? ($selectedPlan?->currency ?? 'USD'),
             ]);
 
-            $subscription = $selectedPlan !== null
-                ? $subscriptionService->createPendingSubscription($organization, $selectedPlan, $couponCode, $user)
-                : null;
+            if (is_string($referralCode) && trim($referralCode) !== '') {
+                $growthService->recordReferralRegistration($organization, $referralCode, $user);
+            }
+
+            if ($selectedPlan !== null && $selectedPlan->isFree()) {
+                $subscription = $subscriptionService->activateFreeSubscription($organization, $selectedPlan, $user);
+            } elseif ($selectedPlan !== null) {
+                $subscription = $subscriptionService->createPendingSubscription($organization, $selectedPlan, $couponCode, $user);
+            } else {
+                $subscription = null;
+            }
 
             return [$user, $organization, $subscription];
         });
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->forget('pending_referral_code');
         $request->session()->put('active_organization_id', (int) $organization->id);
+
+        if ($selectedPlan !== null && $selectedPlan->isFree()) {
+            return redirect()->route('dashboard')
+                ->with('status', 'Welcome to RELXCRM! Your Freemium workspace is active — no card required.');
+        }
 
         if ($subscription !== null) {
             return redirect()->route('subscription.index', ['checkout' => 1]);

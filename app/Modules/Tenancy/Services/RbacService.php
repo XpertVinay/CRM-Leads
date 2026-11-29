@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class RbacService
 {
@@ -331,6 +332,45 @@ class RbacService
         }
 
         return $query->get();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getRoleLabels(): array
+    {
+        $labels = ['superadmin' => 'Superadmin'];
+        foreach (TenantRole::cases() as $role) {
+            $labels[$role->value] = $role->label();
+        }
+
+        if (! Schema::hasTable('rbac_roles')) {
+            return $labels;
+        }
+
+        $this->ensureSeeded();
+        $version = $this->getCacheVersion();
+
+        /** @var array<string, string> $dbLabels */
+        $dbLabels = Cache::remember("rbac:v{$version}:role_labels", self::CACHE_TTL_SECONDS, static function (): array {
+            return RbacRole::query()
+                ->pluck('name', 'slug')
+                ->map(static fn ($name): string => (string) $name)
+                ->all();
+        });
+
+        return array_merge($labels, $dbLabels);
+    }
+
+    public function getRoleLabel(?string $roleSlug): string
+    {
+        if ($roleSlug === null || $roleSlug === '') {
+            return '';
+        }
+
+        $labels = $this->getRoleLabels();
+
+        return $labels[$roleSlug] ?? Str::headline($roleSlug);
     }
 
     /**

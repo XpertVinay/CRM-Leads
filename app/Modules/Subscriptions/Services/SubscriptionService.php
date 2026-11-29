@@ -5,6 +5,7 @@ namespace App\Modules\Subscriptions\Services;
 use App\Models\Organization;
 use App\Models\User;
 use App\Modules\Compliance\Services\AuditService;
+use App\Modules\Growth\Services\GrowthEngagementService;
 use App\Modules\Subscriptions\Models\Coupon;
 use App\Modules\Subscriptions\Models\CouponRedemption;
 use App\Modules\Subscriptions\Models\PaymentGatewayLog;
@@ -19,9 +20,84 @@ class SubscriptionService
 {
     public function __construct(
         private readonly CouponService $couponService,
+        private readonly BillingTaxService $billingTaxService,
         private readonly RazorpayGatewayClient $razorpayClient,
         private readonly AuditService $auditService,
     ) {}
+
+    public function activateFreeSubscription(
+        Organization $organization,
+        SubscriptionPlan $plan,
+        User $actor,
+    ): Subscription {
+        $subscription = DB::transaction(function () use ($organization, $plan, $actor): Subscription {
+            Subscription::query()
+                ->where('organization_id', $organization->id)
+                ->where('status', 'pending_payment')
+                ->update([
+                    'status' => 'cancelled',
+                    'cancelled_at' => now(),
+                ]);
+
+            $sub = Subscription::query()->create([
+                'organization_id' => $organization->id,
+                'subscription_plan_id' => $plan->id,
+                'coupon_id' => null,
+                'status' => 'active',
+                'base_amount_paise' => 0,
+                'discount_paise' => 0,
+                'tax_rate_percent' => 0,
+                'tax_amount_paise' => 0,
+                'initial_charge_paise' => 0,
+                'is_mandate_only' => false,
+                'currency' => $plan->currency ?: 'INR',
+                'current_period_start' => now(),
+                'current_period_end' => now()->addMonth(),
+                'cancel_at_period_end' => false,
+                'metadata' => [
+                    'plan_code' => $plan->code,
+                    'plan_name' => $plan->name,
+                    'lead_limit' => $plan->lead_limit,
+                    'user_limit' => $plan->user_limit,
+                    'campaign_limit' => $plan->campaign_limit,
+                    'tracking_link_limit' => $plan->tracking_link_limit,
+                    'is_free' => true,
+                ],
+            ]);
+
+            $this->auditService->record(
+                action: 'subscription.freemium_activated',
+                auditable: $sub,
+                newValues: [
+                    'plan_code' => $plan->code,
+                    'status' => 'active',
+                    'lead_limit' => $plan->lead_limit,
+                    'user_limit' => $plan->user_limit,
+                ],
+                organizationId: $organization->id,
+                userId: $actor->id,
+            );
+
+            return $sub;
+        });
+
+        $this->notifyOrgAdmins(
+            $organization,
+            $subscription,
+            'subscription_freemium_activated',
+            'Freemium Plan Activated — Workspace Ready!',
+            sprintf(
+                'Organization %s is live on %s (%d leads/month, %d seat, ₹0 forever). Complete your business profile enrichment to unlock bonus leads or upgrade anytime.',
+                $organization->name,
+                $plan->name,
+                $plan->lead_limit,
+                $plan->user_limit,
+            ),
+            $actor,
+        );
+
+        return $subscription;
+    }
 
     public function createPendingSubscription(
         Organization $organization,
@@ -32,15 +108,25 @@ class SubscriptionService
         $coupon = null;
         $baseAmount = (int) $plan->price_paise;
         $discountPaise = 0;
-        $initialChargePaise = $baseAmount;
         $isMandateOnly = false;
 
         if ($couponCode !== null && trim($couponCode) !== '') {
             $calc = $this->couponService->validateAndCalculate($couponCode, $plan, $organization->id);
             $coupon = $calc['coupon'];
             $discountPaise = $calc['discount_paise'];
-            $initialChargePaise = $calc['initial_charge_paise'];
             $isMandateOnly = $calc['is_mandate_only'];
+            $taxRatePercent = $calc['tax_rate_percent'];
+            $taxAmountPaise = $calc['tax_amount_paise'];
+            $initialChargePaise = $calc['initial_charge_paise'];
+            $taxLabel = $calc['tax_label'];
+            $gstNumber = $calc['gst_number'];
+        } else {
+            $taxBreakdown = $this->billingTaxService->calculateFromSubtotal($baseAmount, false);
+            $taxRatePercent = $taxBreakdown['tax_rate_percent'];
+            $taxAmountPaise = $taxBreakdown['tax_amount_paise'];
+            $initialChargePaise = $taxBreakdown['total_paise'];
+            $taxLabel = $taxBreakdown['tax_label'];
+            $gstNumber = $taxBreakdown['gst_number'];
         }
 
         $subscription = Subscription::query()->create([
@@ -50,6 +136,8 @@ class SubscriptionService
             'status' => 'pending_payment',
             'base_amount_paise' => $baseAmount,
             'discount_paise' => $discountPaise,
+            'tax_rate_percent' => $taxRatePercent,
+            'tax_amount_paise' => $taxAmountPaise,
             'initial_charge_paise' => $initialChargePaise,
             'is_mandate_only' => $isMandateOnly,
             'currency' => $plan->currency ?: 'INR',
@@ -59,6 +147,10 @@ class SubscriptionService
                 'lead_limit' => $plan->lead_limit,
                 'user_limit' => $plan->user_limit,
                 'coupon_code' => $coupon?->code,
+                'tax_label' => $taxLabel,
+                'tax_rate_percent' => $taxRatePercent,
+                'tax_amount_paise' => $taxAmountPaise,
+                'gst_number' => $gstNumber,
             ],
         ]);
 
@@ -122,16 +214,18 @@ class SubscriptionService
                 ],
             ];
 
-            // When discounted (including 100% discount -> Rs 1 mandate), charge initial_charge_paise upfront
+            // When discounted (including 100% discount -> Rs 1 mandate) or tax applies, charge initial_charge_paise upfront
             // via addon and defer full-plan recurring billing to +1 month.
-            if ($subscription->discount_paise > 0) {
+            if ($subscription->discount_paise > 0 || $subscription->tax_amount_paise > 0) {
                 $payload['start_at'] = now()->addMonth()->timestamp;
                 $payload['addons'] = [
                     [
                         'item' => [
                             'name' => $subscription->is_mandate_only
                                 ? "{$plan->name} — ₹1 Mandate Authorization"
-                                : "{$plan->name} — Discounted First Month",
+                                : ($subscription->tax_amount_paise > 0
+                                    ? "{$plan->name} — First Cycle (incl. tax)"
+                                    : "{$plan->name} — Discounted First Month"),
                             'amount' => (int) $subscription->initial_charge_paise,
                             'currency' => $subscription->currency ?: 'INR',
                         ],
@@ -258,6 +352,8 @@ class SubscriptionService
             });
 
             $subscription->refresh()->loadMissing(['plan', 'coupon', 'organization']);
+
+            app(GrowthEngagementService::class)->rewardPaidReferralIfEligible($subscription);
 
             $this->notifyOrgAdmins(
                 $subscription->organization,

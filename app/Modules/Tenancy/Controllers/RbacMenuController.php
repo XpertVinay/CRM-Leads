@@ -14,7 +14,8 @@ class RbacMenuController extends Controller
 {
     public function __construct(
         private readonly RbacService $rbacService,
-    ) {}
+    ) {
+    }
 
     public function index(): View
     {

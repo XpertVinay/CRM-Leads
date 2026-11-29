@@ -3,7 +3,10 @@
 namespace App\Modules\Leads\Livewire;
 
 use App\Modules\Leads\Models\Lead;
+use App\Modules\Pipeline\Models\Activity;
+use App\Modules\Pipeline\Services\ActivityTimelineService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\On;
@@ -35,6 +38,14 @@ class LeadDetailModal extends Component
 
     public ?string $statusMessage = null;
 
+    public string $messageChannel = 'whatsapp';
+
+    public string $messageBriefType = 'lead_progress';
+
+    public string $messageBody = '';
+
+    public ?string $messageStatus = null;
+
     #[On('open-lead-detail')]
     public function loadLead(int $leadId): void
     {
@@ -52,6 +63,10 @@ class LeadDetailModal extends Component
         $this->jobTitle = $lead->job_title ?? '';
         $this->location = $lead->location ?? '';
         $this->statusMessage = null;
+        $this->messageChannel = 'whatsapp';
+        $this->messageBriefType = 'lead_progress';
+        $this->messageBody = '';
+        $this->messageStatus = null;
     }
 
     public function saveLead(): void
@@ -94,9 +109,53 @@ class LeadDetailModal extends Component
         $this->dispatch('lead-updated');
     }
 
+    public function addMessage(): void
+    {
+        if ($this->leadId === null) {
+            return;
+        }
+
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $this->authorize('update', $lead);
+
+        $validated = $this->validate([
+            'messageChannel' => ['required', 'string', Rule::in(array_keys(Activity::MESSAGE_CHANNELS))],
+            'messageBriefType' => ['required', 'string', Rule::in(array_keys(Activity::BRIEF_TYPES))],
+            'messageBody' => ['required', 'string', 'max:5000'],
+        ]);
+
+        app(ActivityTimelineService::class)->logLeadMessage(
+            $lead,
+            $validated['messageBody'],
+            Auth::user(),
+            $validated['messageChannel'],
+            $validated['messageBriefType'],
+        );
+
+        $this->messageBody = '';
+        $this->messageStatus = 'Message note saved.';
+    }
+
+    public function deleteMessage(int $messageId): void
+    {
+        if ($this->leadId === null) {
+            return;
+        }
+
+        $lead = Lead::query()->findOrFail($this->leadId);
+        $this->authorize('update', $lead);
+
+        $activity = Activity::query()->findOrFail($messageId);
+        app(ActivityTimelineService::class)->deleteLeadMessage($lead, $activity);
+
+        $this->messageStatus = 'Message note deleted.';
+    }
+
     public function closeModal(): void
     {
-        $this->reset(['leadId', 'statusMessage']);
+        $this->reset(['leadId', 'statusMessage', 'messageBody', 'messageStatus']);
+        $this->messageChannel = 'whatsapp';
+        $this->messageBriefType = 'lead_progress';
     }
 
     public function render(): View
@@ -105,8 +164,15 @@ class LeadDetailModal extends Component
             ? Lead::query()->with(['assignedUser', 'touchpoints.trackingLink'])->find($this->leadId)
             : null;
 
+        $messages = $lead !== null
+            ? app(ActivityTimelineService::class)->getLeadMessages($lead)
+            : collect();
+
         return view('livewire.leads.lead-detail-modal', [
             'lead' => $lead,
+            'messages' => $messages,
+            'messageChannels' => Activity::MESSAGE_CHANNELS,
+            'briefTypes' => Activity::BRIEF_TYPES,
         ]);
     }
 }
