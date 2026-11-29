@@ -36,6 +36,14 @@ class LandingPageTest extends TestCase
             ->assertSee(route('legal.privacy'), false)
             ->assertSee(route('legal.terms'), false)
             ->assertSee(route('legal.billing'), false)
+            ->assertSee(route('legal.verification'), false)
+            ->assertSee(route('guide.workflow'), false)
+            ->assertSee(route('guide.faq'), false)
+            ->assertSee('data-lp-flow-step', false)
+            ->assertSee('data-lp-quota-sim', false)
+            ->assertSee('data-lp-wa-mode', false)
+            ->assertSee('data-lp-stage-board', false)
+            ->assertSee('data-lp-reveal', false)
             ->assertSee('Freemium Plan')
             ->assertSee('Free Forever')
             ->assertSee('Starter Plan')
@@ -149,5 +157,69 @@ class LandingPageTest extends TestCase
             ->assertOk()
             ->assertSee(url('/dashboard'), false)
             ->assertSee(route('organizations.index'), false);
+    }
+
+    public function test_business_verification_and_guide_pages_render_moved_formal_content_without_vite(): void
+    {
+        $this->seed(SubscriptionPlanSeeder::class);
+
+        $this->get(route('legal.verification'))
+            ->assertOk()
+            ->assertDontSee('@vite', false)
+            ->assertDontSee('/build/assets/', false)
+            ->assertSee('Business, Billing &amp; Security Verification', false)
+            ->assertSee('Businzo Technologies (Partnership)')
+            ->assertSee('support@relxcrm.com')
+            ->assertSee('No GST charged currently')
+            ->assertSee('Razorpay')
+            ->assertSee('Meta WhatsApp Cloud API')
+            ->assertSee('Tally')
+            ->assertSee(route('legal.privacy'), false)
+            ->assertSee(route('legal.terms'), false)
+            ->assertSee(route('legal.billing'), false);
+
+        $this->get(route('guide.workflow'))
+            ->assertOk()
+            ->assertDontSee('@vite', false)
+            ->assertDontSee('/build/assets/', false)
+            ->assertSee('How Ad-to-Revenue Attribution Works (Zero False Conversions)')
+            ->assertSee('Clear Boundaries: What RELXCRM Handles vs. Keeps Lightweight')
+            ->assertSee('Choosing Between RELXCRM, Broader Suites &amp; Telecallers', false)
+            ->assertSee('Zoho CRM / Bigin')
+            ->assertSee('TeleCRM')
+            ->assertSee('Freshsales / HubSpot')
+            ->assertSee('Zero-Card Freemium Entry &amp; Industry Templates', false);
+
+        $this->get(route('guide.faq'))
+            ->assertOk()
+            ->assertDontSee('@vite', false)
+            ->assertDontSee('/build/assets/', false)
+            ->assertSee('Questions Business Owners Ask Us Most')
+            ->assertSee('Does RELXCRM include built-in cloud calling or GST invoicing?')
+            ->assertSee('Who can use promotional coupons like FESTIVE500 and B2B referral rewards?')
+            ->assertSee('Official Meta WhatsApp Cloud API &amp; Coexistence', false);
+    }
+
+    public function test_landing_and_public_nav_menus_render_grouped_dropdown_structure(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-lp-nav-group', false)
+            ->assertSee('data-lp-nav-group-btn', false)
+            ->assertSee('lp-nav-dropdown', false)
+            ->assertSee('Product')
+            ->assertSee('Pricing')
+            ->assertSee('Resources')
+            ->assertSee('#who-it-helps', false)
+            ->assertSee('#features', false)
+            ->assertSee('#plans', false)
+            ->assertSee('#compare', false);
+
+        $this->get(route('legal.privacy'))
+            ->assertOk()
+            ->assertSee('data-lp-nav-group', false)
+            ->assertSee('Resources')
+            ->assertSee('Trust &amp; Legal', false)
+            ->assertSee('lp-nav-dropdown', false);
     }
 }

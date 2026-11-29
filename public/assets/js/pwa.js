@@ -198,13 +198,13 @@
                 }
             }
             if (bannerShownManually && subtitle) {
-                subtitle.textContent = t(
+                subtitle.textContent = subtitle.getAttribute('data-ios-prompt-manual') || t(
                     'Tap the Share icon and choose "Add to Home Screen" to install.',
                     'Tap the Share icon and choose "Add to Home Screen" to install.'
                 );
                 banner.style.display = 'flex';
             } else if (!wasRecentlyDismissed() && subtitle) {
-                subtitle.textContent = t(
+                subtitle.textContent = subtitle.getAttribute('data-ios-prompt-auto') || t(
                     'Tap Share then "Add to Home Screen" for quick app access.',
                     'Tap Share then "Add to Home Screen" for quick app access.'
                 );

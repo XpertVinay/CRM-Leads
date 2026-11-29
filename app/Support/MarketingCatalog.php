@@ -56,8 +56,11 @@ class MarketingCatalog
                 'tax_rate_percent' => $billingSettings->effectiveTaxRate(),
                 'summary_note' => $this->billingTaxService->summaryNote($billingSettings),
                 'short_badge' => ($billingSettings->gst_enabled && $billingSettings->effectiveTaxRate() > 0)
-                    ? '+ ' . rtrim(rtrim(number_format($billingSettings->effectiveTaxRate(), 2), '0'), '.') . '% ' . ($billingSettings->tax_label ?: 'GST')
-                    : 'Flat pricing · ₹0 GST extra',
+                    ? __('+:rate% :label', [
+                        'rate' => rtrim(rtrim(number_format($billingSettings->effectiveTaxRate(), 2), '0'), '.'),
+                        'label' => $billingSettings->tax_label ?: 'GST',
+                    ])
+                    : __('Flat pricing · ₹0 GST extra'),
             ],
             'plans' => $plans->values()->all(),
             'freemium' => $freemium,
@@ -213,53 +216,70 @@ class MarketingCatalog
         $goldExtraSeat = $gold['extra_user_formatted'] ?? '₹700';
 
         $taxAnswer = ($billingSettings->gst_enabled && $billingSettings->effectiveTaxRate() > 0)
-            ? sprintf(
-                'Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. %s You can also save your company GSTIN during sign-up or in Organization Settings.',
-                $this->billingTaxService->summaryNote($billingSettings),
-            )
-            : 'Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. Currently, no GST is charged on plans or top-ups as Businzo Technologies (Partnership) is a GST-unregistered partnership firm below the GST registration threshold. If GST becomes applicable later, any tax rate and GSTIN updates are managed centrally from our billing panel and shown transparently before checkout.';
+            ? __('Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. :tax_note You can also save your company GSTIN during sign-up or in Organization Settings.', [
+                'tax_note' => $this->billingTaxService->summaryNote($billingSettings),
+            ])
+            : __('Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. Currently, no GST is charged on plans or top-ups as Businzo Technologies (Partnership) is a GST-unregistered partnership firm below the GST registration threshold. If GST becomes applicable later, any tax rate and GSTIN updates are managed centrally from our billing panel and shown transparently before checkout.');
 
         $couponAnswer = $featuredCoupon !== null
-            ? sprintf(
-                'Promotional coupons (such as active code %s for %s on Cycle 1%s) and B2B referral credits are strictly for Organization Admins (Business Owners) registering or referring a company—invited staff seats are not eligible. Enter your uppercase promo code during Step 2 of company sign-up or on the Billing page; 100%% discount coupons authorize a ₹1 Razorpay mandate for Cycle 1 before standard Cycle 2 renewal. For B2B referrals, once the referred organization completes its first paid billing cycle, your referral credit applies automatically toward your upcoming renewal.',
-                $featuredCoupon['code'],
-                $featuredCoupon['discount_label'],
-                $featuredCoupon['code'] === 'FESTIVE500' ? '' : ', or FESTIVE500 for ₹500 off Cycle 1 when active',
-            )
-            : 'Promotional coupons (such as FESTIVE500 for ₹500 off Cycle 1 when active) and B2B referral credits are strictly for Organization Admins (Business Owners) registering or referring a company—invited staff seats are not eligible. Active promo codes can be applied during Step 2 of company sign-up or on your Billing page, and B2B referral credits apply toward your next renewal once the referred business completes its first paid billing cycle.';
+            ? __('Promotional coupons (such as active code :code for :discount on Cycle 1:festive_clause) and B2B referral credits are strictly for Organization Admins (Business Owners) registering or referring a company—invited staff seats are not eligible. Enter your uppercase promo code during Step 2 of company sign-up or on the Billing page; 100% discount coupons authorize a ₹1 Razorpay mandate for Cycle 1 before standard Cycle 2 renewal. For B2B referrals, once the referred organization completes its first paid billing cycle, your referral credit applies automatically toward your upcoming renewal.', [
+                'code' => $featuredCoupon['code'],
+                'discount' => $featuredCoupon['discount_label'],
+                'festive_clause' => $featuredCoupon['code'] === 'FESTIVE500' ? '' : __(', or FESTIVE500 for ₹500 off Cycle 1 when active'),
+            ])
+            : __('Promotional coupons (such as FESTIVE500 for ₹500 off Cycle 1 when active) and B2B referral credits are strictly for Organization Admins (Business Owners) registering or referring a company—invited staff seats are not eligible. Active promo codes can be applied during Step 2 of company sign-up or on your Billing page, and B2B referral credits apply toward your next renewal once the referred business completes its first paid billing cycle.');
 
         return [
             [
-                'q' => 'What is included in the ₹0 Freemium Plan, and is a payment card required?',
-                'a' => "No payment card or Razorpay mandate is required to start on Freemium. You get {$freemiumLeads} qualified leads/month, {$freemiumSeats} Org Admin seat, 1 active campaign, 2 tracking links, full B2B & B2C pipeline stages, follow-ups, and Day-1 WhatsApp handoff. You can also unlock bonus lead credits by enriching your business profile (+3 leads) and referring partner organizations (+5 leads on signup, +10 leads & ₹500 credit when they go paid), or upgrade to Starter ({$starterPrice}/mo) or Gold ({$goldPrice}/mo) anytime.",
+                'q' => __('What is included in the ₹0 Freemium Plan, and is a payment card required?'),
+                'a' => __('No payment card or Razorpay mandate is required to start on Freemium. You get :freemium_leads qualified leads/month, :freemium_seats Org Admin seat, 1 active campaign, 2 tracking links, full B2B & B2C pipeline stages, follow-ups, and Day-1 WhatsApp handoff. You can also unlock bonus lead credits by enriching your business profile (+3 leads) and referring partner organizations (+5 leads on signup, +10 leads & ₹500 credit when they go paid), or upgrade to Starter (:starter_price/mo) or Gold (:gold_price/mo) anytime.', [
+                    'freemium_leads' => $freemiumLeads,
+                    'freemium_seats' => $freemiumSeats,
+                    'starter_price' => $starterPrice,
+                    'gold_price' => $goldPrice,
+                ]),
             ],
             [
-                'q' => 'Why are monthly caps set at 10 leads (Freemium), 25 leads (Starter), and 75 leads (Gold)?',
-                'a' => "RELXCRM only counts intent-screened, qualified enquiries submitted via /go/slug—raw ad clicks on /l/code links never count toward your cap. For B2B services, builders, clinics, loan advisors, and wholesale teams, {$freemiumLeads}–{$goldLeads} serious buyer enquiries per month from Instagram, Google, Justdial, and IndiaMART represents a focused pipeline where one closed deal covers months of CRM cost. Start free on Freemium ({$freemiumLeads} leads/mo), then upgrade to Starter ({$starterLeads} leads/mo) or Gold ({$goldLeads} leads/mo at {$goldPrice}/mo) as volume grows.",
+                'q' => __('Why are monthly caps set at 10 leads (Freemium), 25 leads (Starter), and 75 leads (Gold)?'),
+                'a' => __('RELXCRM only counts intent-screened, qualified enquiries submitted via /go/slug—raw ad clicks on /l/code links never count toward your cap. For B2B services, builders, clinics, loan advisors, and wholesale teams, :freemium_leads–:gold_leads serious buyer enquiries per month from Instagram, Google, Justdial, and IndiaMART represents a focused pipeline where one closed deal covers months of CRM cost. Start free on Freemium (:freemium_leads leads/mo), then upgrade to Starter (:starter_leads leads/mo) or Gold (:gold_leads leads/mo at :gold_price/mo) as volume grows.', [
+                    'freemium_leads' => $freemiumLeads,
+                    'starter_leads' => $starterLeads,
+                    'gold_leads' => $goldLeads,
+                    'gold_price' => $goldPrice,
+                ]),
             ],
             [
-                'q' => 'What happens when my monthly lead limit is reached?',
-                'a' => "Metered lead capture pauses automatically at 100% so you never get an unapproved overage bill. The Business Owner (Org Admin) receives alerts at 80% and again at 100% via Email, SMS, WhatsApp, and Push Notification—with one-tap access to approve pay-per-lead top-ups or upgrade to Gold ({$goldPrice}/mo) during weekend or festive spikes.",
+                'q' => __('What happens when my monthly lead limit is reached?'),
+                'a' => __('Metered lead capture pauses automatically at 100% so you never get an unapproved overage bill. The Business Owner (Org Admin) receives alerts at 80% and again at 100% via Email, SMS, WhatsApp, and Push Notification—with one-tap access to approve pay-per-lead top-ups or upgrade to Gold (:gold_price/mo) during weekend or festive spikes.', [
+                    'gold_price' => $goldPrice,
+                ]),
             ],
             [
-                'q' => 'How do team seats and extra user charges work?',
-                'a' => "Starter ({$starterPrice}/mo) includes {$starterSeats} users and Gold ({$goldPrice}/mo) includes {$goldSeats} users. When your team grows, you can add extra staff anytime starting at {$starterExtraSeat}/user/mo on Starter and {$goldExtraSeat}/user/mo on Gold (rates vary by industry).",
+                'q' => __('How do team seats and extra user charges work?'),
+                'a' => __('Starter (:starter_price/mo) includes :starter_seats users and Gold (:gold_price/mo) includes :gold_seats users. When your team grows, you can add extra staff anytime starting at :starter_extra/user/mo on Starter and :gold_extra/user/mo on Gold (rates vary by industry).', [
+                    'starter_price' => $starterPrice,
+                    'gold_price' => $goldPrice,
+                    'starter_seats' => $starterSeats,
+                    'gold_seats' => $goldSeats,
+                    'starter_extra' => $starterExtraSeat,
+                    'gold_extra' => $goldExtraSeat,
+                ]),
             ],
             [
-                'q' => 'How do Razorpay payments, UPI Autopay, and GST billing work?',
+                'q' => __('How do Razorpay payments, UPI Autopay, and GST billing work?'),
                 'a' => $taxAnswer,
             ],
             [
-                'q' => 'Who can use promotional coupons like FESTIVE500 and B2B referral rewards?',
+                'q' => __('Who can use promotional coupons like FESTIVE500 and B2B referral rewards?'),
                 'a' => $couponAnswer,
             ],
             [
-                'q' => 'Do I need an official WhatsApp API before I start, and are Meta fees included?',
-                'a' => 'No. You can start on Day 1 with your existing business WhatsApp number (₹0 extra API fee) for instant lead alerts and one-tap replies, alongside Call and Email logging. Whenever you are ready, you can connect official Meta WhatsApp Cloud API (WABA) templates and Coexistence mode. RELXCRM plan and top-up fees cover CRM software usage only—any official Meta WhatsApp Business API conversation charges (outside Meta’s free 24-hour customer reply window) are billed separately by Meta.',
+                'q' => __('Do I need an official WhatsApp API before I start, and are Meta fees included?'),
+                'a' => __('No. You can start on Day 1 with your existing business WhatsApp number (₹0 extra API fee) for instant lead alerts and one-tap replies, alongside Call and Email logging. Whenever you are ready, you can connect official Meta WhatsApp Cloud API (WABA) templates and Coexistence mode. RELXCRM plan and top-up fees cover CRM software usage only—any official Meta WhatsApp Business API conversation charges (outside Meta’s free 24-hour customer reply window) are billed separately by Meta.'),
             ],
             [
-                'q' => 'Does RELXCRM include built-in cloud calling or GST invoicing?',
-                'a' => 'RELXCRM keeps your team fast by focusing on enquiry capture, ad ROI, follow-up reminders, pipeline stages through payment closure, click-to-call with manual call logging, and one-click CSV/Excel exports. Heavy SIM/cloud auto-dialers (like TeleCRM) and statutory GST tax invoicing or accounting (such as Tally or Zoho Books) are intentionally out of scope.',
+                'q' => __('Does RELXCRM include built-in cloud calling or GST invoicing?'),
+                'a' => __('RELXCRM keeps your team fast by focusing on enquiry capture, ad ROI, follow-up reminders, pipeline stages through payment closure, click-to-call with manual call logging, and one-click CSV/Excel exports. Heavy SIM/cloud auto-dialers (like TeleCRM) and statutory GST tax invoicing or accounting (such as Tally or Zoho Books) are intentionally out of scope.'),
             ],
         ];
     }

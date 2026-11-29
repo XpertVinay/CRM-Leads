@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PublicGuideController;
 use App\Support\MarketingCatalog;
 use App\Modules\Analytics\Controllers\AnalyticsDashboardController;
 use App\Modules\Analytics\Controllers\ReportController;
@@ -47,6 +48,9 @@ Route::get('/', function (MarketingCatalog $catalog) {
 Route::get('/sitemap.xml', function () {
     $urls = [
         ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'weekly'],
+        ['loc' => route('guide.workflow'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+        ['loc' => route('guide.faq'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+        ['loc' => route('legal.verification'), 'priority' => '0.6', 'changefreq' => 'monthly'],
         ['loc' => route('legal.privacy'), 'priority' => '0.4', 'changefreq' => 'monthly'],
         ['loc' => route('legal.terms'), 'priority' => '0.4', 'changefreq' => 'monthly'],
         ['loc' => route('legal.billing'), 'priority' => '0.5', 'changefreq' => 'monthly'],
@@ -68,6 +72,9 @@ Route::get('/sitemap.xml', function () {
     return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
 })->name('sitemap');
 
+Route::get('/how-it-works', [PublicGuideController::class, 'workflow'])->name('guide.workflow');
+Route::get('/faq', [PublicGuideController::class, 'faq'])->name('guide.faq');
+Route::get('/business-verification', [LegalController::class, 'verification'])->name('legal.verification');
 Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms-of-service', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/refund-billing-policy', [LegalController::class, 'billing'])->name('legal.billing');

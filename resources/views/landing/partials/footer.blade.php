@@ -19,19 +19,20 @@
         </div>
 
         <div class="lp-footer-col">
-            <div class="lp-footer-heading">{{ __('Product') }}</div>
+            <div class="lp-footer-heading">{{ __('Product & Guides') }}</div>
             <div class="lp-footer-links">
-                <a href="{{ route('home') }}#why-us">{{ __('Why Us') }}</a>
+                <a href="{{ route('home') }}#who-it-helps">{{ __('Workflows') }}</a>
                 <a href="{{ route('home') }}#features">{{ __('Features') }}</a>
                 <a href="{{ route('home') }}#plans">{{ __('Pricing') }}</a>
-                <a href="{{ route('home') }}#compare">{{ __('Compare') }}</a>
-                <a href="{{ route('home') }}#offers">{{ __('Offers') }}</a>
+                <a href="{{ route('guide.workflow') }}">{{ __('How It Works Guide') }}</a>
+                <a href="{{ route('guide.faq') }}">{{ __('Complete FAQ') }}</a>
             </div>
         </div>
 
         <div class="lp-footer-col">
             <div class="lp-footer-heading">{{ __('Trust & Policies') }}</div>
             <div class="lp-footer-links">
+                <a href="{{ route('legal.verification') }}">{{ __('Business Verification') }}</a>
                 <a href="{{ route('legal.privacy') }}">{{ __('Privacy Policy') }}</a>
                 <a href="{{ route('legal.terms') }}">{{ __('Terms of Service') }}</a>
                 <a href="{{ route('legal.billing') }}">{{ __('Refund & Billing Policy') }}</a>

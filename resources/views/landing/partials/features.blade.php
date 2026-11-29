@@ -1,102 +1,144 @@
 <section id="features" class="lp-section lp-section-alt">
     <div class="lp-container">
-        <div class="lp-section-head">
-            <div class="lp-eyebrow">{{ __('Built for Daily Sales') }}</div>
-            <h2>{{ __('Focused on Qualified Follow-Ups, Without Suite Bloat') }}</h2>
-            <p>{{ __('Qualify enquiries at capture, follow up on time across WhatsApp and calls, and get your team productive on Day 1.') }}</p>
+        <div class="lp-section-head lp-reveal" data-lp-reveal>
+            <div class="lp-eyebrow">{{ __('Visual Task Workspace') }}</div>
+            <h2>{{ __('Built for Daily Speed—Zero Suite Bloat') }}</h2>
+            <p>{{ __('Every screen maps to one job: capture, reply on WhatsApp, follow up, and close.') }}</p>
         </div>
 
+        {{-- Interactive Animated 4-Stage Attribution Flow --}}
+        <div id="attribution-flow" class="lp-flow-gui lp-reveal" data-lp-reveal>
+            <div class="lp-flow-head">
+                <div>
+                    <h3>{{ __('How Ad-to-Revenue Attribution Works') }}</h3>
+                    <span class="crm-muted">{{ __('Click any stage below to preview how zero-junk attribution works.') }}</span>
+                </div>
+                <a href="{{ route('guide.workflow') }}#attribution" class="lp-inline-guide-link">
+                    <span>{{ __('Full Attribution Guide') }}</span>
+                    <span class="material-symbols-outlined" style="font-size:17px;">arrow_forward</span>
+                </a>
+            </div>
+
+            <div class="lp-flow-nodes" role="tablist" aria-label="{{ __('4-Stage Lead Flow') }}">
+                <button type="button" class="lp-flow-node is-active" data-lp-flow-step="0" role="tab" aria-selected="true"
+                    data-flow-detail="{{ __('Visitor taps /l/code from Instagram, Google, Justdial, or IndiaMART. Logged as a visit—₹0 billed.') }}">
+                    <span class="lp-flow-step-num">1</span>
+                    <span class="lp-flow-icon"><span class="material-symbols-outlined">ads_click</span></span>
+                    <strong>{{ __('Ad Click') }}</strong>
+                    <span class="lp-scope-badge is-optional">{{ __('₹0 · Not Billed') }}</span>
+                </button>
+                <span class="lp-flow-connector" aria-hidden="true"><i></i></span>
+
+                <button type="button" class="lp-flow-node" data-lp-flow-step="1" role="tab" aria-selected="false"
+                    data-flow-detail="{{ __('Buyer submits budget or requirement on /go/slug before WhatsApp—filtering out junk taps.') }}">
+                    <span class="lp-flow-step-num">2</span>
+                    <span class="lp-flow-icon"><span class="material-symbols-outlined">assignment_turned_in</span></span>
+                    <strong>{{ __('Intent Form') }}</strong>
+                    <span class="lp-scope-badge is-included">{{ __('Counts as 1 Lead') }}</span>
+                </button>
+                <span class="lp-flow-connector" aria-hidden="true"><i></i></span>
+
+                <button type="button" class="lp-flow-node" data-lp-flow-step="2" role="tab" aria-selected="false"
+                    data-flow-detail="{{ __('Rep replies in 1 tap on WhatsApp or Click-to-Call and schedules a due-today reminder.') }}">
+                    <span class="lp-flow-step-num">3</span>
+                    <span class="lp-flow-icon"><span class="material-symbols-outlined">forum</span></span>
+                    <strong>{{ __('WhatsApp / Call') }}</strong>
+                    <span class="lp-scope-badge is-included">{{ __('2-Way Follow-Up') }}</span>
+                </button>
+                <span class="lp-flow-connector" aria-hidden="true"><i></i></span>
+
+                <button type="button" class="lp-flow-node" data-lp-flow-step="3" role="tab" aria-selected="false"
+                    data-flow-detail="{{ __('Revenue credits back to the originating ad campaign only when the deal moves to Won.') }}">
+                    <span class="lp-flow-step-num">4</span>
+                    <span class="lp-flow-icon"><span class="material-symbols-outlined">paid</span></span>
+                    <strong>{{ __('Deal Won') }}</strong>
+                    <span class="lp-scope-badge is-included">{{ __('Verified ROAS') }}</span>
+                </button>
+            </div>
+
+            <div class="lp-flow-inspector" aria-live="polite">
+                <span class="material-symbols-outlined">tips_and_updates</span>
+                <span data-lp-flow-detail>{{ __('Visitor taps /l/code from Instagram, Google, Justdial, or IndiaMART. Logged as a visit—₹0 billed.') }}</span>
+            </div>
+        </div>
+
+        {{-- 6 Compact Visual Bento Cards --}}
         <div class="lp-bento">
-            <article class="lp-feature-card">
-                <div class="lp-feature-icon"><span class="material-symbols-outlined">link</span></div>
-                <h3>{{ __('Ad Tracking Links & Qualification Forms') }}</h3>
-                <p>{{ __('Create UTM-tagged enquiry links and intent forms (with budget, locality, or requirement fields) for Instagram, Google, Justdial, or IndiaMART.') }}</p>
+            <article class="lp-feature-card lp-reveal" data-lp-reveal>
+                <div class="lp-feature-top">
+                    <div class="lp-feature-icon"><span class="material-symbols-outlined">link</span></div>
+                    <div class="lp-mini-ui-pills"><span>/l/code</span><span>/go/slug</span></div>
+                </div>
+                <h3>{{ __('UTM Links & Intent Forms') }}</h3>
+                <p>{{ __('Filter out junk taps with quick budget & locality forms.') }}</p>
             </article>
 
-            <article class="lp-feature-card">
-                <div class="lp-feature-icon"><span class="material-symbols-outlined">forum</span></div>
-                <h3>{{ __('WhatsApp: Existing Number or Official API') }}</h3>
-                <p>{{ __('Start on Day 1 with your existing business WhatsApp number (₹0 extra API fee), or connect Meta WhatsApp Cloud API & Coexistence anytime.') }}</p>
+            <article class="lp-feature-card lp-reveal" data-lp-reveal>
+                <div class="lp-feature-top">
+                    <div class="lp-feature-icon"><span class="material-symbols-outlined">forum</span></div>
+                    <div class="lp-mini-ui-pills"><span class="is-green">{{ __('₹0 Day-1') }}</span><span>{{ __('Cloud API') }}</span></div>
+                </div>
+                <h3>{{ __('Flexible WhatsApp Handoff') }}</h3>
+                <p>{{ __('Start with your existing number or connect Meta Cloud API anytime.') }}</p>
             </article>
 
-            <article class="lp-feature-card">
-                <div class="lp-feature-icon"><span class="material-symbols-outlined">view_kanban</span></div>
-                <h3>{{ __('Visual Sales Pipeline & Follow-Ups') }}</h3>
-                <p>{{ __('Track overdue, today, and upcoming follow-up reminders, move deals through Quote Sent and Payment Pending to closure, and flag stale deals automatically.') }}</p>
+            <article class="lp-feature-card lp-reveal" data-lp-reveal>
+                <div class="lp-feature-top">
+                    <div class="lp-feature-icon"><span class="material-symbols-outlined">view_kanban</span></div>
+                    <div class="lp-mini-ui-pills"><span>{{ __('Quote') }}</span><span class="is-amber">{{ __('Due Today') }}</span></div>
+                </div>
+                <h3>{{ __('Visual Kanban & Reminders') }}</h3>
+                <p>{{ __('Spot overdue follow-ups and stalled deals at a glance.') }}</p>
             </article>
 
-            <article class="lp-feature-card">
-                <div class="lp-feature-icon"><span class="material-symbols-outlined">tune</span></div>
-                <h3>{{ __('Custom Fields for Your Vertical') }}</h3>
-                <p>{{ __('Add fields like Retainer Budget, Property Type, Treatment, Loan Ticket Size, or GSTIN in seconds without needing a developer.') }}</p>
+            <article class="lp-feature-card lp-reveal" data-lp-reveal>
+                <div class="lp-feature-top">
+                    <div class="lp-feature-icon"><span class="material-symbols-outlined">tune</span></div>
+                    <div class="lp-mini-ui-pills"><span>{{ __('Budget') }}</span><span>{{ __('GSTIN') }}</span></div>
+                </div>
+                <h3>{{ __('1-Click Industry Fields') }}</h3>
+                <p>{{ __('Auto-load fields for Builders, Clinics, IT, Loans, or Wholesale.') }}</p>
             </article>
 
-            <article class="lp-feature-card">
-                <div class="lp-feature-icon"><span class="material-symbols-outlined">monitoring</span></div>
-                <h3>{{ __('Team Speed, ROI & CSV Exports') }}</h3>
-                <p>{{ __('Monitor response speed, campaign-to-revenue ROI, and rep productivity, with sanitized one-click CSV/Excel exports for leads and reports.') }}</p>
+            <article class="lp-feature-card lp-reveal" data-lp-reveal>
+                <div class="lp-feature-top">
+                    <div class="lp-feature-icon"><span class="material-symbols-outlined">monitoring</span></div>
+                    <div class="lp-mini-spark" aria-hidden="true"><i style="height:40%;"></i><i style="height:68%;"></i><i style="height:95%;"></i></div>
+                </div>
+                <h3>{{ __('Ad ROAS & CSV Export') }}</h3>
+                <p>{{ __('Compare closed revenue per campaign and export clean CSVs.') }}</p>
             </article>
 
-            <article class="lp-feature-card">
-                <div class="lp-feature-icon"><span class="material-symbols-outlined">group</span></div>
-                <h3>{{ __('Role-Based Team Access') }}</h3>
-                <p>{{ __('Add sales reps and managers in a few clicks, and control who can view, edit, or export your customer database.') }}</p>
+            <article class="lp-feature-card lp-reveal" data-lp-reveal>
+                <div class="lp-feature-top">
+                    <div class="lp-feature-icon"><span class="material-symbols-outlined">group</span></div>
+                    <div class="lp-mini-ui-pills"><span>{{ __('Admin') }}</span><span>{{ __('Rep') }}</span></div>
+                </div>
+                <h3>{{ __('Role-Based Team Privacy') }}</h3>
+                <p>{{ __('Control who can view, edit, or export customer numbers.') }}</p>
             </article>
         </div>
 
-        {{-- 4-Milestone Anti-False-Conversion Attribution Flow --}}
-        <div id="attribution-flow" class="lp-scope-panel" style="margin-bottom:1.5rem;">
-            <div class="lp-scope-header">
-                <h3>{{ __('How Ad-to-Revenue Attribution Works (Zero False Conversions)') }}</h3>
-                <p class="crm-muted">{{ __('Drop your /l/code link or /go/slug form into Instagram, Google Ads, Justdial, or IndiaMART auto-replies—zero complex API setup needed. A link click is never counted against your lead cap.') }}</p>
+        {{-- Compact Visual Scope Pill Strip (Full details moved to /how-it-works#scope) --}}
+        <div class="lp-scope-strip lp-reveal" data-lp-reveal>
+            <div class="lp-scope-strip-items">
+                <span class="lp-scope-chip is-included">
+                    <span class="material-symbols-outlined">check_circle</span>
+                    <span>{{ __('Included: Pipeline, Follow-Ups & CSV') }}</span>
+                </span>
+                <span class="lp-scope-chip is-optional">
+                    <span class="material-symbols-outlined">call</span>
+                    <span>{{ __('Included: Click-to-Call + Manual Logs') }}</span>
+                </span>
+                <span class="lp-scope-chip is-boundary">
+                    <span class="material-symbols-outlined">block</span>
+                    <span>{{ __('Out of Scope: Auto-Dialer & Tally GST Invoicing') }}</span>
+                </span>
             </div>
-            <div class="lp-scope-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));">
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-optional">1. {{ __('Click / Visit (Not Billed)') }}</span>
-                    <strong>{{ __('Ad or Listing Click') }}</strong>
-                    <p>{{ __('Visitor taps your short tracking link (/l/code) from Instagram, Google, Justdial, or IndiaMART. Logged as a visit—never counted toward your monthly cap.') }}</p>
-                </div>
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-included">2. {{ __('Qualified Lead (Counts)') }}</span>
-                    <strong>{{ __('Intent Capture Form') }}</strong>
-                    <p>{{ __('Buyer fills budget, locality, or requirement fields on /go/slug before jumping to WhatsApp, filtering out accidental taps.') }}</p>
-                </div>
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-included">3. {{ __('2-Way Follow-Up') }}</span>
-                    <strong>{{ __('WhatsApp & Call Notes') }}</strong>
-                    <p>{{ __('Sales reps reply on WhatsApp or click-to-call, log call outcomes manually, and schedule due-today reminders.') }}</p>
-                </div>
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-included">4. {{ __('Closed-Won Revenue') }}</span>
-                    <strong>{{ __('Deal Closure & ROAS') }}</strong>
-                    <p>{{ __('Revenue is attributed to the originating ad campaign only when a deal moves to a Won stage.') }}</p>
-                </div>
-            </div>
-        </div>
-
-        {{-- Post-Lead Workflow & Intentional Scope Clarity --}}
-        <div class="lp-scope-panel">
-            <div class="lp-scope-header">
-                <h3>{{ __('Clear Boundaries: What RELXCRM Handles vs. Keeps Lightweight') }}</h3>
-                <p class="crm-muted">{{ __('Designed to stay fast and affordable for Indian SMBs instead of forcing bloated dialer or accounting modules.') }}</p>
-            </div>
-            <div class="lp-scope-grid">
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-included">{{ __('Included') }}</span>
-                    <strong>{{ __('Follow-Ups & Deal Closure Tracking') }}</strong>
-                    <p>{{ __('Due-today & overdue reminders, customizable deal stages through Payment Pending / Won / Lost, activity timelines, and CSV exports.') }}</p>
-                </div>
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-optional">{{ __('Click-to-Call + Logs') }}</span>
-                    <strong>{{ __('Phone Calling & Activity Notes') }}</strong>
-                    <p>{{ __('One-tap tel: calling from mobile/desktop and manual call outcome logging. Built-in SIM/cloud auto-dialers and call recording are intentionally omitted.') }}</p>
-                </div>
-                <div class="lp-scope-item">
-                    <span class="lp-scope-badge is-boundary">{{ __('Out of Scope') }}</span>
-                    <strong>{{ __('Statutory GST Invoicing & Tally Accounting') }}</strong>
-                    <p>{{ __('Store buyer GSTIN and track deal values through payment closure; statutory GST tax invoicing, e-invoicing, and accounting stay in Tally, Zoho Books, or your billing tool.') }}</p>
-                </div>
-            </div>
+            <a href="{{ route('guide.workflow') }}#scope" class="lp-inline-guide-link">
+                <span>{{ __('Scope & Verification Details') }}</span>
+                <span class="material-symbols-outlined" style="font-size:17px;">arrow_forward</span>
+            </a>
         </div>
     </div>
 </section>

@@ -8,7 +8,9 @@
         <img src="{{ asset('icons/icon-192x192.png') }}" alt="{{ config('app.name', 'RELXCRM') }}" width="36" height="36" class="crm-pwa-install-icon">
         <div>
             <strong>{{ __('Install :app', ['app' => config('app.name', 'RELXCRM')]) }}</strong>
-            <div id="crm-pwa-install-subtitle" class="crm-pwa-install-sub">{{ __('Add to your home screen for fast, app-like access.') }}</div>
+            <div id="crm-pwa-install-subtitle" class="crm-pwa-install-sub"
+                data-ios-prompt-manual="{{ __('Tap the Share icon and choose "Add to Home Screen" to install.') }}"
+                data-ios-prompt-auto="{{ __('Tap Share then "Add to Home Screen" for quick app access.') }}">{{ __('Add to your home screen for fast, app-like access.') }}</div>
         </div>
     </div>
     <div class="crm-pwa-install-actions">

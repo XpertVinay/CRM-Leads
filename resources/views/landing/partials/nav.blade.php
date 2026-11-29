@@ -13,13 +13,61 @@
         </button>
 
         <ul class="lp-nav-links">
-            <li><a href="#why-us">{{ __('Why Us') }}</a></li>
-            <li><a href="#who-it-helps">{{ __('B2B & B2C') }}</a></li>
-            <li><a href="#features">{{ __('Features') }}</a></li>
-            <li><a href="#plans">{{ __('Pricing') }}</a></li>
-            <li><a href="#compare">{{ __('Compare') }}</a></li>
-            <li><a href="#offers">{{ __('Offers') }}</a></li>
-            <li><a href="#faq">{{ __('FAQ') }}</a></li>
+            <li class="lp-nav-group" data-lp-nav-group>
+                <button type="button" class="lp-nav-group-btn" data-lp-nav-group-btn aria-expanded="false" aria-haspopup="true">
+                    <span>{{ __('Product') }}</span>
+                    <span class="material-symbols-outlined lp-nav-caret" aria-hidden="true">expand_more</span>
+                </button>
+                <ul class="lp-nav-dropdown" role="menu">
+                    <li role="none">
+                        <a href="#who-it-helps" role="menuitem">
+                            <span class="material-symbols-outlined" aria-hidden="true">account_tree</span>
+                            <span>{{ __('Workflows') }}</span>
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="#features" role="menuitem">
+                            <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+                            <span>{{ __('Features') }}</span>
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="#compare" role="menuitem">
+                            <span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span>
+                            <span>{{ __('Compare') }}</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+            <li><a href="#plans" class="lp-nav-link">{{ __('Pricing') }}</a></li>
+
+            <li class="lp-nav-group" data-lp-nav-group>
+                <button type="button" class="lp-nav-group-btn" data-lp-nav-group-btn aria-expanded="false" aria-haspopup="true">
+                    <span>{{ __('Resources') }}</span>
+                    <span class="material-symbols-outlined lp-nav-caret" aria-hidden="true">expand_more</span>
+                </button>
+                <ul class="lp-nav-dropdown" role="menu">
+                    <li role="none">
+                        <a href="{{ route('guide.workflow') }}" role="menuitem">
+                            <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                            <span>{{ __('Guide') }}</span>
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="{{ route('guide.faq') }}" role="menuitem">
+                            <span class="material-symbols-outlined" aria-hidden="true">help</span>
+                            <span>{{ __('FAQ') }}</span>
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a href="{{ route('legal.verification') }}" role="menuitem">
+                            <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+                            <span>{{ __('Verification') }}</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
         </ul>
 
         <div class="lp-nav-actions">

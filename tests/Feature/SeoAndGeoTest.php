@@ -77,6 +77,9 @@ class SeoAndGeoTest extends TestCase
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
             ->assertSee('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', false)
             ->assertSee(route('home'), false)
+            ->assertSee(route('guide.workflow'), false)
+            ->assertSee(route('guide.faq'), false)
+            ->assertSee(route('legal.verification'), false)
             ->assertSee(route('legal.privacy'), false)
             ->assertSee(route('legal.terms'), false)
             ->assertSee(route('legal.billing'), false);

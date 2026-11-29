@@ -239,12 +239,12 @@ class CouponService
             : $plans->pluck('code')->values()->all();
 
         $discountLabel = $coupon->discount_type === 'percentage'
-            ? "{$coupon->discount_value}% off"
-            : '₹' . number_format((int) round($coupon->discount_value / 100)) . ' off';
+            ? __(':value% off', ['value' => $coupon->discount_value])
+            : __('₹:amount off', ['amount' => number_format((int) round($coupon->discount_value / 100))]);
 
         $maxCapNote = null;
         if ($coupon->max_discount_paise !== null) {
-            $maxCapNote = 'up to ₹' . number_format((int) round($coupon->max_discount_paise / 100));
+            $maxCapNote = __('up to ₹:amount', ['amount' => number_format((int) round($coupon->max_discount_paise / 100))]);
         }
 
         $planPreviews = [];
@@ -278,7 +278,7 @@ class CouponService
 
         return [
             'code' => $coupon->code,
-            'description' => $coupon->description ?: "{$discountLabel} your first billing cycle.",
+            'description' => $coupon->description ? __($coupon->description) : __(':discount your first billing cycle.', ['discount' => $discountLabel]),
             'discount_type' => $coupon->discount_type,
             'discount_value' => (int) $coupon->discount_value,
             'discount_label' => $discountLabel,

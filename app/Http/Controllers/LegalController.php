@@ -27,4 +27,12 @@ class LegalController extends Controller
             'legal' => $catalog->legalContext(),
         ]);
     }
+
+    public function verification(MarketingCatalog $catalog): View
+    {
+        return view('legal.verification', [
+            'legal' => $catalog->legalContext(),
+            'catalog' => $catalog->forLandingPage(),
+        ]);
+    }
 }

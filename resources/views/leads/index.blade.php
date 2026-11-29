@@ -1,16 +1,16 @@
 @extends('layouts.crm')
 
-@section('title', 'Leads — CRM')
+@section('title', __('Leads') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
     <div class="crm-flex crm-mb-2" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
         <div>
-            <h1 class="crm-page-title">Dual-Mode Lead Inbox (B2B &amp; B2C)</h1>
-            <p class="crm-muted" style="margin:0;">Capture, assign, and convert B2B company leads or B2C individual consumer leads.</p>
+            <h1 class="crm-page-title">{{ __('Dual-Mode Lead Inbox (B2B & B2C)') }}</h1>
+            <p class="crm-muted" style="margin:0;">{{ __('Capture, assign, and convert B2B company leads or B2C individual consumer leads.') }}</p>
         </div>
         @can('create', \App\Modules\Leads\Models\Lead::class)
             <button type="button" id="js-open-create-lead-modal" class="crm-btn crm-btn-primary">
-                + Create Lead
+                + {{ __('Create Lead') }}
             </button>
         @endcan
     </div>
@@ -23,13 +23,13 @@
         <div id="js-create-lead-modal" class="crm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="js-create-lead-modal-title">
             <div class="crm-modal" style="max-width:780px;">
                 <div class="crm-card-header">
-                    <h2 id="js-create-lead-modal-title" class="crm-card-title">Create Lead</h2>
-                    <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm js-close-create-lead-modal">Close</button>
+                    <h2 id="js-create-lead-modal-title" class="crm-card-title">{{ __('Create Lead') }}</h2>
+                    <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm js-close-create-lead-modal">{{ __('Close') }}</button>
                 </div>
                 <form id="js-create-lead-form">
                     <div class="crm-grid crm-grid-3">
                         <div class="crm-form-group">
-                            <label class="crm-label" for="lead_type">Lead Mode</label>
+                            <label class="crm-label" for="lead_type">{{ __('Lead Mode') }}</label>
                             <select id="lead_type" class="crm-select" name="type">
                                 @foreach($types as $type)
                                     <option value="{{ $type }}">{{ $type }}</option>
@@ -37,46 +37,46 @@
                             </select>
                         </div>
                         <div class="crm-form-group">
-                            <label class="crm-label" for="lead_first_name">First Name</label>
+                            <label class="crm-label" for="lead_first_name">{{ __('First Name') }}</label>
                             <input id="lead_first_name" class="crm-input" type="text" name="first_name" required>
                         </div>
                         <div class="crm-form-group">
-                            <label class="crm-label" for="lead_last_name">Last Name</label>
+                            <label class="crm-label" for="lead_last_name">{{ __('Last Name') }}</label>
                             <input id="lead_last_name" class="crm-input" type="text" name="last_name">
                         </div>
                         <div class="crm-form-group">
-                            <label class="crm-label" for="lead_email">Email</label>
+                            <label class="crm-label" for="lead_email">{{ __('Email') }}</label>
                             <input id="lead_email" class="crm-input" type="email" name="email">
                         </div>
                         <div class="crm-form-group">
-                            <label class="crm-label" for="lead_phone">Phone</label>
+                            <label class="crm-label" for="lead_phone">{{ __('Phone') }}</label>
                             <input id="lead_phone" class="crm-input" type="text" name="phone">
                         </div>
                         <div class="crm-form-group js-b2b-only">
-                            <label class="crm-label" for="lead_company">Company Name (B2B)</label>
+                            <label class="crm-label" for="lead_company">{{ __('Company Name (B2B)') }}</label>
                             <input id="lead_company" class="crm-input" type="text" name="company_name">
                         </div>
                         <div class="crm-form-group js-b2b-only">
-                            <label class="crm-label" for="lead_job_title">Job Title (B2B)</label>
+                            <label class="crm-label" for="lead_job_title">{{ __('Job Title (B2B)') }}</label>
                             <input id="lead_job_title" class="crm-input" type="text" name="job_title">
                         </div>
                         <div class="crm-form-group js-b2b-only">
-                            <label class="crm-label" for="lead_employee_count">Employee Count (B2B)</label>
+                            <label class="crm-label" for="lead_employee_count">{{ __('Employee Count (B2B)') }}</label>
                             <input id="lead_employee_count" class="crm-input" type="number" min="1" name="employee_count">
                         </div>
                         <div class="crm-form-group js-b2c-only">
-                            <label class="crm-label" for="lead_location">Location (B2C)</label>
+                            <label class="crm-label" for="lead_location">{{ __('Location (B2C)') }}</label>
                             <input id="lead_location" class="crm-input" type="text" name="location">
                         </div>
                         <div class="crm-form-group">
-                            <label class="crm-label" for="lead_source">Source</label>
+                            <label class="crm-label" for="lead_source">{{ __('Source') }}</label>
                             <input id="lead_source" class="crm-input" type="text" name="source" value="web">
                         </div>
                     </div>
                     <div id="js-lead-create-result" class="crm-mt-1"></div>
                     <div class="crm-flex crm-mt-1" style="justify-content:flex-end;gap:0.5rem;">
-                        <button type="button" class="crm-btn crm-btn-secondary js-close-create-lead-modal">Cancel</button>
-                        <button type="submit" class="crm-btn crm-btn-primary">Add Lead</button>
+                        <button type="button" class="crm-btn crm-btn-secondary js-close-create-lead-modal">{{ __('Cancel') }}</button>
+                        <button type="submit" class="crm-btn crm-btn-primary">{{ __('Add Lead') }}</button>
                     </div>
                 </form>
             </div>

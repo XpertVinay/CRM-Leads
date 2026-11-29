@@ -574,10 +574,10 @@
                                 apply_industry_template: $(this).find('[name="apply_industry_template"]').is(':checked')
                             })
                         }).done(function (resp) {
-                            $('#enrich-profile-feedback').css('color', '#15803d').text(resp.message || 'Saved!');
+                            $('#enrich-profile-feedback').css('color', '#15803d').text(resp.message || window.CRM.t('Saved!'));
                             setTimeout(() => window.location.reload(), 900);
                         }).fail(function (xhr) {
-                            $('#enrich-profile-feedback').css('color', '#b91c1c').text(xhr.responseJSON?.message || 'Unable to save profile.');
+                            $('#enrich-profile-feedback').css('color', '#b91c1c').text(xhr.responseJSON?.message || window.CRM.t('Unable to save profile.'));
                         });
                     });
 
@@ -594,11 +594,11 @@
                                 message: $(this).find('[name="message"]').val()
                             })
                         }).done(function (resp) {
-                            $('#product-feedback-status').css('color', '#15803d').text(resp.message || 'Feedback saved!');
+                            $('#product-feedback-status').css('color', '#15803d').text(resp.message || window.CRM.t('Feedback saved!'));
                             $('#product-feedback-form')[0].reset();
                             setTimeout(() => $('#product-feedback-modal').removeClass('open'), 1000);
                         }).fail(function (xhr) {
-                            $('#product-feedback-status').css('color', '#b91c1c').text(xhr.responseJSON?.message || 'Unable to submit feedback.');
+                            $('#product-feedback-status').css('color', '#b91c1c').text(xhr.responseJSON?.message || window.CRM.t('Unable to submit feedback.'));
                         });
                     });
                 });

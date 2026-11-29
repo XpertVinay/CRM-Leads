@@ -22,6 +22,9 @@
 
 ## Canonical Public URLs
 - Homepage & Pricing: https://relxcrm.com/
+- How It Works & Comparison Guide: https://relxcrm.com/how-it-works
+- Complete FAQ & Billing Guide: https://relxcrm.com/faq
+- Business & Legal Verification: https://relxcrm.com/business-verification
 - Privacy Policy: https://relxcrm.com/privacy-policy
 - Terms of Service: https://relxcrm.com/terms-of-service
 - Refund & Billing Policy: https://relxcrm.com/refund-billing-policy

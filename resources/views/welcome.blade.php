@@ -153,6 +153,23 @@
             'extraUserSuffix' => __(' / extra user / mo'),
             'defaultIndustry' => $catalog['default_industry_key'],
             'industries' => $industryPayload,
+            'quotaSim' => [
+                '50' => [
+                    'status' => __('50% Usage — Pipeline Running Smoothly'),
+                    'count' => __('13 / 25 leads'),
+                    'note' => __('Normal lead capture active. Raw ad clicks are never counted.'),
+                ],
+                '80' => [
+                    'status' => __('80% Early Warning Triggered'),
+                    'count' => __('20 / 25 leads'),
+                    'note' => __('Org Admin notified via Email, SMS, WhatsApp & Push. Capture stays active.'),
+                ],
+                '100' => [
+                    'status' => __('100% Cap Reached — Auto-Paused'),
+                    'count' => __('25 / 25 leads'),
+                    'note' => __('Capture auto-paused with ₹0 unapproved bill. Org Admin can approve a top-up in 1 tap.'),
+                ],
+            ],
         ]) }};
     </script>
     <script src="{{ asset('assets/js/jquery.min.js') }}"></script>

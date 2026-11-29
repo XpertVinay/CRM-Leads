@@ -94,11 +94,11 @@ CRM.submitDealForm = function(e) {
         success: function() {
             CRM.closeModal('create-deal-modal');
             form.reset();
-            CRM.flash('Deal created.', 'success');
+            CRM.flash(CRM.t('Deal created.'), 'success');
             if (typeof Livewire !== 'undefined') Livewire.dispatch('deal-created');
             else location.reload();
         },
-        error: function(xhr) { CRM.flash(xhr.responseJSON?.message || 'Error.', 'error'); }
+        error: function(xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Request failed.'), 'error'); }
     });
     return false;
 };

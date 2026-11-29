@@ -284,17 +284,17 @@
                     $('#kpi-tax').text((Number(k.tax_collected_paise || 0) / 100).toFixed(2));
 
                     if (!rows.length) {
-                        $('#invoices-tbody').html('<tr><td colspan="9" class="crm-muted">No invoices found.</td></tr>');
+                        $('#invoices-tbody').html('<tr><td colspan="9" class="crm-muted">' + CRM.escapeHtml(CRM.t('No invoices found.')) + '</td></tr>');
                         return;
                     }
 
                     var html = rows.map(function (inv) {
-                        var actions = '<a href="/invoices/' + inv.id + '" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">View</a>';
+                        var actions = '<a href="/invoices/' + inv.id + '" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">' + CRM.escapeHtml(CRM.t('View')) + '</a>';
                         if (inv.status !== 'paid' && inv.status !== 'void') {
-                            actions += '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm inv-mark-paid" data-id="' + inv.id + '" style="margin-right:0.25rem;">Mark Paid</button>';
+                            actions += '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm inv-mark-paid" data-id="' + inv.id + '" style="margin-right:0.25rem;">' + CRM.escapeHtml(CRM.t('Mark Paid')) + '</button>';
                         }
                         if (inv.status !== 'void') {
-                            actions += '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm inv-notify" data-id="' + inv.id + '">Notify</button>';
+                            actions += '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm inv-notify" data-id="' + inv.id + '">' + CRM.escapeHtml(CRM.t('Notify')) + '</button>';
                         }
                         return '<tr>' +
                             '<td><a href="/invoices/' + inv.id + '"><strong>' + CRM.escapeHtml(inv.invoice_number) + '</strong></a></td>' +
@@ -328,7 +328,7 @@
                     .done(function () {
                         CrmUi.closeModal('#invoice-create-modal');
                         $('#invoice-create-form')[0].reset();
-                        CrmUi.flash('Invoice created and notification queued.');
+                        CrmUi.flash(CRM.t('Invoice created and notification queued.'));
                         loadInvoices();
                     })
                     .fail(function (xhr) {
@@ -341,7 +341,7 @@
                 $.post('/ajax/invoices/from-subscription', $(this).serialize())
                     .done(function (resp) {
                         CrmUi.closeModal('#invoice-sub-modal');
-                        CrmUi.flash(resp.message || 'Subscription invoice generation queued.');
+                        CrmUi.flash(resp.message || CRM.t('Subscription invoice generation queued.'));
                         setTimeout(loadInvoices, 400);
                     })
                     .fail(function (xhr) {
@@ -352,7 +352,7 @@
             $('#inv-run-overdue-btn').on('click', function () {
                 $.post('/ajax/invoices/alerts/run')
                     .done(function (resp) {
-                        CrmUi.flash(resp.message || 'Overdue invoice alerts job queued.');
+                        CrmUi.flash(resp.message || CRM.t('Overdue invoice alerts job queued.'));
                         setTimeout(loadInvoices, 400);
                     })
                     .fail(function (xhr) {
@@ -366,7 +366,7 @@
                     url: '/ajax/invoices/' + id + '/mark-paid',
                     method: 'PATCH'
                 }).done(function () {
-                    CrmUi.flash('Invoice marked as paid.');
+                    CrmUi.flash(CRM.t('Invoice marked as paid.'));
                     loadInvoices();
                 });
             });
@@ -374,7 +374,7 @@
             $(document).on('click', '.inv-notify', function () {
                 var id = $(this).data('id');
                 $.post('/ajax/invoices/' + id + '/notify').done(function (resp) {
-                    CrmUi.flash(resp.message || 'Notification sent.');
+                    CrmUi.flash(resp.message || CRM.t('Notification sent.'));
                 });
             });
 

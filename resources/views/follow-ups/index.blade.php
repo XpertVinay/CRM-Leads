@@ -1,35 +1,34 @@
 @extends('layouts.crm')
 
-@section('title', 'Follow-ups — CRM')
+@section('title', __('Follow-ups') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
     <div class="crm-page-header">
         <div>
-            <h1 class="crm-page-title">Follow-ups</h1>
-            <p class="crm-muted">Manage overdue, today's, and upcoming lead follow-ups and background alert jobs.</p>
+            <h1 class="crm-page-title">{{ __('Follow-ups') }}</h1>
+            <p class="crm-muted">{{ __("Manage overdue, today's, and upcoming lead follow-ups and background alert jobs.") }}</p>
         </div>
         <div class="crm-toolbar">
-            <button type="button" id="fu-run-alerts-btn" class="crm-btn crm-btn-secondary">Run Alert Job Now</button>
-            <button type="button" class="crm-btn crm-btn-primary" onclick="CrmUi.openModal('#followup-modal')">+ Schedule
-                Follow-up</button>
+            <button type="button" id="fu-run-alerts-btn" class="crm-btn crm-btn-secondary">{{ __('Run Alert Job Now') }}</button>
+            <button type="button" class="crm-btn crm-btn-primary" onclick="CrmUi.openModal('#followup-modal')">+ {{ __('Schedule Follow-up') }}</button>
         </div>
     </div>
 
     <div class="crm-kpi-grid">
         <div class="crm-kpi-card">
-            <div class="crm-kpi-label">Overdue</div>
+            <div class="crm-kpi-label">{{ __('Overdue') }}</div>
             <div class="crm-kpi-value" id="fu-count-overdue">0</div>
         </div>
         <div class="crm-kpi-card">
-            <div class="crm-kpi-label">Due Today</div>
+            <div class="crm-kpi-label">{{ __('Due Today') }}</div>
             <div class="crm-kpi-value" id="fu-count-today">0</div>
         </div>
         <div class="crm-kpi-card">
-            <div class="crm-kpi-label">Upcoming</div>
+            <div class="crm-kpi-label">{{ __('Upcoming') }}</div>
             <div class="crm-kpi-value" id="fu-count-upcoming">0</div>
         </div>
         <div class="crm-kpi-card">
-            <div class="crm-kpi-label">Alerts Sent</div>
+            <div class="crm-kpi-label">{{ __('Alerts Sent') }}</div>
             <div class="crm-kpi-value" id="fu-count-alerted">0</div>
         </div>
     </div>
@@ -50,19 +49,19 @@
             <table class="crm-table">
                 <thead>
                     <tr>
-                        <th>Lead</th>
-                        <th>Type</th>
-                        <th>Due At</th>
-                        <th>Assigned To</th>
-                        <th>Status</th>
-                        <th>Alert Tracking</th>
-                        <th>Notes</th>
-                        <th>Actions</th>
+                        <th>{{ __('Lead') }}</th>
+                        <th>{{ __('Type') }}</th>
+                        <th>{{ __('Due At') }}</th>
+                        <th>{{ __('Assigned To') }}</th>
+                        <th>{{ __('Status') }}</th>
+                        <th>{{ __('Alert Tracking') }}</th>
+                        <th>{{ __('Notes') }}</th>
+                        <th>{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody id="followups-tbody">
                     <tr>
-                        <td colspan="8" class="crm-muted">Loading follow-ups...</td>
+                        <td colspan="8" class="crm-muted">{{ __('Loading follow-ups...') }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -70,23 +69,23 @@
     </div>
 
     <div class="crm-card">
-        <h2 class="crm-card-title">Background Follow-up Alert Job Runs</h2>
+        <h2 class="crm-card-title">{{ __('Background Follow-up Alert Job Runs') }}</h2>
         <div class="crm-table-wrap">
             <table class="crm-table">
                 <thead>
                     <tr>
-                        <th>Run #</th>
-                        <th>Job</th>
-                        <th>Status</th>
-                        <th>Processed</th>
-                        <th>Alerts Sent</th>
-                        <th>Duration</th>
-                        <th>Finished At</th>
+                        <th>{{ __('Run #') }}</th>
+                        <th>{{ __('Job') }}</th>
+                        <th>{{ __('Status') }}</th>
+                        <th>{{ __('Processed') }}</th>
+                        <th>{{ __('Alerts Sent') }}</th>
+                        <th>{{ __('Duration') }}</th>
+                        <th>{{ __('Finished At') }}</th>
                     </tr>
                 </thead>
                 <tbody id="fu-jobs-tbody">
                     <tr>
-                        <td colspan="7" class="crm-muted">Loading background job runs...</td>
+                        <td colspan="7" class="crm-muted">{{ __('Loading background job runs...') }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -96,13 +95,13 @@
     <div id="followup-modal" class="crm-modal-backdrop">
         <div class="crm-modal">
             <div class="crm-between crm-mb-2">
-                <h3>Schedule Follow-up</h3>
-                <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" data-crm-modal-close>Close</button>
+                <h3>{{ __('Schedule Follow-up') }}</h3>
+                <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" data-crm-modal-close>{{ __('Close') }}</button>
             </div>
             <div id="followup-form-errors"></div>
             <form id="followup-create-form">
                 <div class="crm-field">
-                    <label>Lead</label>
+                    <label>{{ __('Lead') }}</label>
                     <select name="lead_id" required>
                         @foreach($leads as $lead)
                             <option value="{{ $lead->id }}">{{ $lead->lead_reference }} — {{ $lead->fullName() }}
@@ -112,15 +111,15 @@
                 </div>
                 <div class="crm-form-row">
                     <div class="crm-field">
-                        <label>Type</label>
+                        <label>{{ __('Type') }}</label>
                         <select name="type">
                             @foreach($types as $t)
-                                <option value="{{ $t }}">{{ ucfirst($t) }}</option>
+                                <option value="{{ $t }}">{{ __(ucfirst($t)) }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="crm-field">
-                        <label>Assigned Employee</label>
+                        <label>{{ __('Assigned Employee') }}</label>
                         <select name="assigned_user_id">
                             @foreach($members as $m)
                                 <option value="{{ $m->id }}">{{ $m->name }}</option>
@@ -128,10 +127,10 @@
                         </select>
                     </div>
                 </div>
-                <div class="crm-field"><label>Due Date &amp; Time</label><input type="datetime-local" name="due_at"
+                <div class="crm-field"><label>{{ __('Due Date & Time') }}</label><input type="datetime-local" name="due_at"
                         required></div>
-                <div class="crm-field"><label>Notes</label><textarea name="notes" rows="2"></textarea></div>
-                <button type="submit" class="crm-btn crm-btn-primary">Save Follow-up</button>
+                <div class="crm-field"><label>{{ __('Notes') }}</label><textarea name="notes" rows="2"></textarea></div>
+                <button type="submit" class="crm-btn crm-btn-primary">{{ __('Save Follow-up') }}</button>
             </form>
         </div>
     </div>
@@ -152,11 +151,11 @@
 
                     var rows = resp.data || [];
                     if (!rows.length) {
-                        $('#followups-tbody').html('<tr><td colspan="8" class="crm-muted">No follow-ups found.</td></tr>');
+                        $('#followups-tbody').html('<tr><td colspan="8" class="crm-muted">' + CRM.escapeHtml(CRM.t('No follow-ups found.')) + '</td></tr>');
                         return;
                     }
                     var html = rows.map(function (f) {
-                        var leadName = f.lead ? ((f.lead.lead_reference ? '[' + f.lead.lead_reference + '] ' : '') + f.lead.first_name) : 'Lead #' + f.lead_id;
+                        var leadName = f.lead ? ((f.lead.lead_reference ? '[' + f.lead.lead_reference + '] ' : '') + f.lead.first_name) : CRM.t('Lead') + ' #' + f.lead_id;
                         var rawPhone = f.lead && f.lead.phone ? String(f.lead.phone) : '';
                         var digitsPhone = rawPhone.replace(/[^\d]/g, '');
                         var quickContact = '';
@@ -168,14 +167,14 @@
                         }
                         var owner = f.assigned_user ? f.assigned_user.name : CRM.t('Unassigned');
                         var alertBadge = f.overdue_alert_sent_at
-                            ? '<span class="crm-badge">Overdue Alerted (' + (f.alert_count || 1) + ')</span>'
+                            ? '<span class="crm-badge">' + CRM.escapeHtml(CRM.t('Overdue Alerted')) + ' (' + (f.alert_count || 1) + ')</span>'
                             : (f.due_alert_sent_at
-                                ? '<span class="crm-badge">Due Alerted (' + (f.alert_count || 1) + ')</span>'
+                                ? '<span class="crm-badge">' + CRM.escapeHtml(CRM.t('Due Alerted')) + ' (' + (f.alert_count || 1) + ')</span>'
                                 : (f.alert_count > 0
-                                    ? '<span class="crm-badge">Alerted (' + f.alert_count + ')</span>'
-                                    : '<span class="crm-muted">Not yet alerted</span>'));
+                                    ? '<span class="crm-badge">' + CRM.escapeHtml(CRM.t('Alerted')) + ' (' + f.alert_count + ')</span>'
+                                    : '<span class="crm-muted">' + CRM.escapeHtml(CRM.t('Not yet alerted')) + '</span>'));
                         var actionBtn = f.status === 'pending'
-                            ? '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-send-alert" data-id="' + f.id + '" style="margin-right:0.25rem;">Send Alert</button>' +
+                            ? '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-send-alert" data-id="' + f.id + '" style="margin-right:0.25rem;">' + CRM.escapeHtml(CRM.t('Send Alert')) + '</button>' +
                               '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm fu-complete" data-id="' + f.id + '">' + CRM.escapeHtml(CRM.t('Mark Complete')) + '</button>'
                             : '';
                         return '<tr>' +
@@ -197,7 +196,7 @@
                 $.get('/ajax/follow-ups/job-runs', function (resp) {
                     var runs = resp.data || [];
                     if (!runs.length) {
-                        $('#fu-jobs-tbody').html('<tr><td colspan="7" class="crm-muted">No follow-up alert jobs run yet.</td></tr>');
+                        $('#fu-jobs-tbody').html('<tr><td colspan="7" class="crm-muted">' + CRM.escapeHtml(CRM.t('No follow-up alert jobs run yet.')) + '</td></tr>');
                         return;
                     }
                     $('#fu-jobs-tbody').html(runs.map(function (r) {
@@ -219,7 +218,7 @@
                     .done(function () {
                         CrmUi.closeModal('#followup-modal');
                         $('#followup-create-form')[0].reset();
-                        CrmUi.flash('Follow-up scheduled.');
+                        CrmUi.flash(CRM.t('Follow-up scheduled.'));
                         loadFollowUps();
                     })
                     .fail(function (xhr) {
@@ -229,7 +228,7 @@
 
             $('#fu-run-alerts-btn').on('click', function () {
                 $.post('/ajax/follow-ups/alerts/run').done(function (resp) {
-                    CrmUi.flash(resp.message || 'Follow-up alert background job dispatched.');
+                    CrmUi.flash(resp.message || window.CRM.t('Follow-up alert background job dispatched.'));
                     setTimeout(function () {
                         loadFollowUps();
                         loadJobRuns();
@@ -240,7 +239,7 @@
             $(document).on('click', '.fu-send-alert', function () {
                 var id = $(this).data('id');
                 $.post('/ajax/follow-ups/' + id + '/alert').done(function (resp) {
-                    CrmUi.flash(resp.message || 'Follow-up reminder job queued.');
+                    CrmUi.flash(resp.message || window.CRM.t('Follow-up reminder job queued.'));
                     setTimeout(function () {
                         loadFollowUps();
                         loadJobRuns();
@@ -255,7 +254,7 @@
                     method: 'PATCH',
                     data: { status: 'completed', outcome: 'Completed' }
                 }).done(function () {
-                    CrmUi.flash('Follow-up marked completed.');
+                    CrmUi.flash(window.CRM.t('Follow-up marked completed.'));
                     loadFollowUps();
                 });
             });

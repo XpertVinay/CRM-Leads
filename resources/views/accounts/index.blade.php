@@ -1,11 +1,11 @@
 @extends('layouts.crm')
 
-@section('title', 'Accounts')
+@section('title', __('Accounts') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
 <div class="crm-page-header">
-    <h1>Accounts</h1>
-    <button class="crm-btn crm-btn-primary" onclick="CRM.modal('create-account-modal')">+ New Account</button>
+    <h1>{{ __('Accounts') }}</h1>
+    <button type="button" class="crm-btn crm-btn-primary" onclick="CRM.modal('create-account-modal')">+ {{ __('New Account') }}</button>
 </div>
 
 @livewire('pipeline.account-list')
@@ -14,33 +14,33 @@
 <div id="create-account-modal" class="crm-modal-backdrop">
     <div class="crm-modal">
         <div class="crm-modal-header">
-            <h2>New Account</h2>
-            <button class="crm-modal-close" onclick="CRM.closeModal('create-account-modal')">&times;</button>
+            <h2>{{ __('New Account') }}</h2>
+            <button type="button" class="crm-modal-close" onclick="CRM.closeModal('create-account-modal')">&times;</button>
         </div>
         <form id="create-account-form" onsubmit="return CRM.submitAccountForm(event)">
             <div class="crm-form-group">
-                <label for="account-name">Account Name *</label>
+                <label for="account-name">{{ __('Account Name') }} *</label>
                 <input type="text" id="account-name" name="name" required class="crm-input">
             </div>
             <div class="crm-form-group">
-                <label for="account-domain">Domain</label>
+                <label for="account-domain">{{ __('Domain') }}</label>
                 <input type="text" id="account-domain" name="domain" class="crm-input" placeholder="example.com">
             </div>
             <div class="crm-form-group">
-                <label for="account-industry">Industry</label>
+                <label for="account-industry">{{ __('Industry') }}</label>
                 <input type="text" id="account-industry" name="industry" class="crm-input">
             </div>
             <div class="crm-form-group">
-                <label for="account-revenue">Annual Revenue</label>
+                <label for="account-revenue">{{ __('Annual Revenue') }}</label>
                 <input type="number" id="account-revenue" name="annual_revenue" class="crm-input" step="0.01" min="0">
             </div>
             <div class="crm-form-group">
-                <label for="account-employees">Employee Count</label>
+                <label for="account-employees">{{ __('Employee Count') }}</label>
                 <input type="number" id="account-employees" name="employee_count" class="crm-input" min="1">
             </div>
             <div class="crm-modal-footer">
-                <button type="button" class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('create-account-modal')">Cancel</button>
-                <button type="submit" class="crm-btn crm-btn-primary">Create Account</button>
+                <button type="button" class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('create-account-modal')">{{ __('Cancel') }}</button>
+                <button type="submit" class="crm-btn crm-btn-primary">{{ __('Create Account') }}</button>
             </div>
         </form>
     </div>
@@ -50,34 +50,34 @@
 <div id="edit-account-modal" class="crm-modal-backdrop">
     <div class="crm-modal">
         <div class="crm-modal-header">
-            <h2>Edit Account</h2>
-            <button class="crm-modal-close" onclick="CRM.closeModal('edit-account-modal')">&times;</button>
+            <h2>{{ __('Edit Account') }}</h2>
+            <button type="button" class="crm-modal-close" onclick="CRM.closeModal('edit-account-modal')">&times;</button>
         </div>
         <form id="edit-account-form" onsubmit="return CRM.submitEditAccountForm(event)">
             <input type="hidden" id="edit-account-id">
             <div class="crm-form-group">
-                <label for="edit-account-name">Account Name *</label>
+                <label for="edit-account-name">{{ __('Account Name') }} *</label>
                 <input type="text" id="edit-account-name" name="name" required class="crm-input">
             </div>
             <div class="crm-form-group">
-                <label for="edit-account-domain">Domain</label>
+                <label for="edit-account-domain">{{ __('Domain') }}</label>
                 <input type="text" id="edit-account-domain" name="domain" class="crm-input">
             </div>
             <div class="crm-form-group">
-                <label for="edit-account-industry">Industry</label>
+                <label for="edit-account-industry">{{ __('Industry') }}</label>
                 <input type="text" id="edit-account-industry" name="industry" class="crm-input">
             </div>
             <div class="crm-form-group">
-                <label for="edit-account-revenue">Annual Revenue</label>
+                <label for="edit-account-revenue">{{ __('Annual Revenue') }}</label>
                 <input type="number" id="edit-account-revenue" name="annual_revenue" class="crm-input" step="0.01" min="0">
             </div>
             <div class="crm-form-group">
-                <label for="edit-account-employees">Employee Count</label>
+                <label for="edit-account-employees">{{ __('Employee Count') }}</label>
                 <input type="number" id="edit-account-employees" name="employee_count" class="crm-input" min="1">
             </div>
             <div class="crm-modal-footer">
-                <button type="button" class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('edit-account-modal')">Cancel</button>
-                <button type="submit" class="crm-btn crm-btn-primary">Save</button>
+                <button type="button" class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('edit-account-modal')">{{ __('Cancel') }}</button>
+                <button type="submit" class="crm-btn crm-btn-primary">{{ __('Save') }}</button>
             </div>
         </form>
     </div>
@@ -113,27 +113,27 @@ CRM.submitEditAccountForm = function(e) {
         headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
         success: function() {
             CRM.closeModal('edit-account-modal');
-            CRM.flash('Account updated.', 'success');
+            CRM.flash(CRM.t('Account updated.'), 'success');
             if (typeof Livewire !== 'undefined') Livewire.dispatch('account-created');
             else location.reload();
         },
-        error: function(xhr) { CRM.flash(xhr.responseJSON?.message || 'Error updating account.', 'error'); }
+        error: function(xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Error updating account.'), 'error'); }
     });
     return false;
 };
 
 CRM.deleteAccount = function(id) {
-    if (!confirm('Delete this account?')) return;
+    if (!confirm(CRM.t('Delete this account?'))) return;
     $.ajax({
         url: '/ajax/accounts/' + id,
         method: 'DELETE',
         headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
         success: function() {
-            CRM.flash('Account deleted.', 'success');
+            CRM.flash(CRM.t('Account deleted.'), 'success');
             if (typeof Livewire !== 'undefined') Livewire.dispatch('account-created');
             else location.reload();
         },
-        error: function(xhr) { CRM.flash(xhr.responseJSON?.message || 'Error deleting account.', 'error'); }
+        error: function(xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Error deleting account.'), 'error'); }
     });
 };
 CRM.submitAccountForm = function(e) {
@@ -155,12 +155,12 @@ CRM.submitAccountForm = function(e) {
         success: function(resp) {
             CRM.closeModal('create-account-modal');
             form.reset();
-            CRM.flash('Account created successfully.', 'success');
+            CRM.flash(CRM.t('Account created successfully.'), 'success');
             if (typeof Livewire !== 'undefined') Livewire.dispatch('account-created');
             else location.reload();
         },
         error: function(xhr) {
-            CRM.flash(xhr.responseJSON?.message || 'Error creating account.', 'error');
+            CRM.flash(xhr.responseJSON?.message || CRM.t('Error creating account.'), 'error');
         }
     });
     return false;

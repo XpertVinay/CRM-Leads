@@ -1,15 +1,15 @@
 @extends('layouts.crm')
 
-@section('title', 'Team & API Tokens — CRM')
+@section('title', __('Team & API Tokens') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
-    <h1 class="crm-page-title">Team, Invitations &amp; API Tokens</h1>
-    <p class="crm-muted crm-mb-2">Manage organization roles, pending invitations, and hashed API access tokens.</p>
+    <h1 class="crm-page-title">{{ __('Team, Invitations & API Tokens') }}</h1>
+    <p class="crm-muted crm-mb-2">{{ __('Manage organization roles, pending invitations, and hashed API access tokens.') }}</p>
 
     <div class="crm-grid crm-grid-2">
         <div class="crm-card">
             <div class="crm-card-header">
-                <h2 class="crm-card-title">Invite Team Member</h2>
+                <h2 class="crm-card-title">{{ __('Invite Team Member') }}</h2>
             </div>
             <form id="js-invite-form">
                 <div class="crm-form-group">
@@ -20,7 +20,7 @@
                     <label class="crm-label" for="invite_role">{{ __('Role') }}</label>
                     <select id="invite_role" class="crm-select" name="role">
                         @foreach($roles as $role)
-                            <option value="{{ $role->slug }}">{{ $role->name }}</option>
+                            <option value="{{ $role->slug }}">{{ __($role->name) }}</option>
                         @endforeach
                     </select>
                     <small class="crm-muted" style="display:block; margin-top:0.35rem; line-height:1.4;">
@@ -34,14 +34,14 @@
 
         <div class="crm-card">
             <div class="crm-card-header">
-                <h2 class="crm-card-title">Issue API Token</h2>
+                <h2 class="crm-card-title">{{ __('Issue API Token') }}</h2>
             </div>
             <form id="js-token-form">
                 <div class="crm-form-group">
-                    <label class="crm-label" for="token_name">Token Name</label>
-                    <input id="token_name" class="crm-input" type="text" name="name" placeholder="Zapier Integration" required>
+                    <label class="crm-label" for="token_name">{{ __('Token Name') }}</label>
+                    <input id="token_name" class="crm-input" type="text" name="name" placeholder="{{ __('Zapier Integration') }}" required>
                 </div>
-                <button type="submit" class="crm-btn crm-btn-primary">Generate Token</button>
+                <button type="submit" class="crm-btn crm-btn-primary">{{ __('Generate Token') }}</button>
             </form>
             <div id="js-token-result" class="crm-mt-1"></div>
         </div>
@@ -49,16 +49,16 @@
 
     <div class="crm-card">
         <div class="crm-card-header">
-            <h2 class="crm-card-title">Organization Members</h2>
+            <h2 class="crm-card-title">{{ __('Organization Members') }}</h2>
         </div>
         <div class="crm-table-wrap">
             <table class="crm-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Actions</th>
+                        <th>{{ __('Name') }}</th>
+                        <th>{{ __('Email') }}</th>
+                        <th>{{ __('Role') }}</th>
+                        <th>{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,17 +76,17 @@
                                     <select class="crm-select js-member-role" data-user-id="{{ $member->id }}" style="max-width: 180px;">
                                         @foreach($roles as $role)
                                             <option value="{{ $role->slug }}" {{ $member->pivot->role === $role->slug ? 'selected' : '' }}>
-                                                {{ $role->name }}
+                                                {{ __($role->name) }}
                                             </option>
                                         @endforeach
                                     </select>
                                 @else
                                     <x-role-badge :role="$member->pivot->role" />
-                                    <div class="crm-muted" style="font-size:0.75rem;">Managed by inviter / Superadmin</div>
+                                    <div class="crm-muted" style="font-size:0.75rem;">{{ __('Managed by inviter / Superadmin') }}</div>
                                 @endif
                             </td>
                             <td>
-                                <button type="button" class="crm-btn crm-btn-danger crm-btn-sm js-remove-member" data-user-id="{{ $member->id }}">Remove</button>
+                                <button type="button" class="crm-btn crm-btn-danger crm-btn-sm js-remove-member" data-user-id="{{ $member->id }}">{{ __('Remove') }}</button>
                             </td>
                         </tr>
                     @endforeach
@@ -97,16 +97,16 @@
 
     <div class="crm-card">
         <div class="crm-card-header">
-            <h2 class="crm-card-title">Active API Tokens</h2>
+            <h2 class="crm-card-title">{{ __('Active API Tokens') }}</h2>
         </div>
         <div class="crm-table-wrap">
             <table class="crm-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Prefix</th>
-                        <th>Owner</th>
-                        <th>Action</th>
+                        <th>{{ __('Name') }}</th>
+                        <th>{{ __('Prefix') }}</th>
+                        <th>{{ __('Owner') }}</th>
+                        <th>{{ __('Action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -116,11 +116,11 @@
                             <td><code>{{ $token->token_prefix }}...</code></td>
                             <td>{{ $token->user?->email }}</td>
                             <td>
-                                <button type="button" class="crm-btn crm-btn-danger crm-btn-sm js-revoke-token" data-token-id="{{ $token->id }}">Revoke</button>
+                                <button type="button" class="crm-btn crm-btn-danger crm-btn-sm js-revoke-token" data-token-id="{{ $token->id }}">{{ __('Revoke') }}</button>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="crm-muted">No active API tokens.</td></tr>
+                        <tr><td colspan="4" class="crm-muted">{{ __('No active API tokens.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -135,7 +135,7 @@ $(function () {
         e.preventDefault();
         $.post('/ajax/organizations/invite', $(this).serialize())
             .done(function (res) {
-                $('#js-invite-result').html('<div class="crm-alert crm-alert-success">Invite link: <code>' + CRM.escapeHtml(res.accept_url) + '</code></div>');
+                $('#js-invite-result').html('<div class="crm-alert crm-alert-success">' + CRM.escapeHtml(CRM.t('Invite link:')) + ' <code>' + CRM.escapeHtml(res.accept_url) + '</code></div>');
             })
             .fail(function (xhr) { window.CrmUi.renderErrors($('#js-invite-result'), xhr); });
     });
@@ -144,7 +144,7 @@ $(function () {
         e.preventDefault();
         $.post('/ajax/team/tokens', $(this).serialize())
             .done(function (res) {
-                $('#js-token-result').html('<div class="crm-alert crm-alert-success">Token (copy now): <code>' + CRM.escapeHtml(res.plain_text_token) + '</code></div>');
+                $('#js-token-result').html('<div class="crm-alert crm-alert-success">' + CRM.escapeHtml(CRM.t('Token (copy now):')) + ' <code>' + CRM.escapeHtml(res.plain_text_token) + '</code></div>');
             })
             .fail(function (xhr) { window.CrmUi.renderErrors($('#js-token-result'), xhr); });
     });
@@ -153,7 +153,7 @@ $(function () {
         var userId = $(this).data('user-id');
         var role = $(this).val();
         $.ajax({ url: '/ajax/team/members/' + userId + '/role', method: 'PATCH', data: { role: role } })
-            .done(function () { window.CrmUi.flash('Member role updated.'); })
+            .done(function () { window.CrmUi.flash(CRM.t('Member role updated.')); })
             .fail(function (xhr) { window.CrmUi.renderErrors(null, xhr); });
     });
 

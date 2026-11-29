@@ -87,7 +87,7 @@ class PwaSupportTest extends TestCase
 
     public function test_public_and_authenticated_pages_render_pwa_tags_without_vite(): void
     {
-        foreach (['/', '/login', '/register', route('legal.privacy'), route('legal.terms'), route('legal.billing')] as $route) {
+        foreach (['/', '/login', '/register', route('guide.workflow'), route('guide.faq'), route('legal.verification'), route('legal.privacy'), route('legal.terms'), route('legal.billing')] as $route) {
             $response = $this->get($route);
             $response->assertOk()
                 ->assertDontSee('@vite', false)

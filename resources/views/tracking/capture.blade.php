@@ -180,7 +180,7 @@
                                     <div class="crm-capture-checkbox-group">
                                         @foreach($options as $option)
                                             <label class="crm-capture-checkbox">
-                                                <input type="checkbox" name="{{ $inputName }}[]" value="{{ $option }}" @checked(in_array((string) $option, $selectedOptions, true))>
+                                                <input type="checkbox" name="{{ $inputName }}[]" value="{{ $option }}" @checked(in_array((string) $option, $selectedOptions, true)) @if($field->is_required && $loop->first) required @endif>
                                                 <span>{{ $option }}</span>
                                             </label>
                                         @endforeach
@@ -217,16 +217,29 @@
     </div>
 
     <script>
-        (function () {
-            var form = document.getElementById('crm-capture-form');
-            var btn = document.getElementById('crm-capture-submit');
-            if (!form || !btn) return;
-            form.addEventListener('submit', function () {
-                if (form.checkValidity()) {
-                    btn.disabled = true;
+        window.CRM_I18N = @json(\App\Support\LocaleHelper::jsTranslations());
+    </script>
+    <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
+    <script src="{{ asset('assets/js/jquery.validate.min.js') }}"></script>
+    <script src="{{ asset('assets/js/crm-validator.js') }}"></script>
+    <script>
+        (function ($) {
+            if (!$) return;
+            $(function () {
+                var $form = $('#crm-capture-form');
+                var $btn = $('#crm-capture-submit');
+                if ($form.length && window.CrmValidator) {
+                    window.CrmValidator.initForm($form[0], {
+                        submitHandler: function (form) {
+                            if ($btn.length) {
+                                $btn.prop('disabled', true);
+                            }
+                            form.submit();
+                        }
+                    });
                 }
             });
-        })();
+        })(window.jQuery);
     </script>
     @include('partials.language-selection-popup')
 </body>

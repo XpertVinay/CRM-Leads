@@ -13,20 +13,20 @@
 
     <div class="crm-card">
         <div class="crm-toolbar">
-            <input type="text" id="contact-search" class="crm-input" placeholder="Search contacts..."
+            <input type="text" id="contact-search" class="crm-input" placeholder="{{ __('Search contacts...') }}"
                 style="max-width:300px;">
         </div>
         <div class="crm-table-wrap">
             <table class="crm-table" id="contacts-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>Account</th>
-                        <th>Preferred Channel</th>
-                        <th>Created</th>
-                        <th>Actions</th>
+                        <th>{{ __('Name') }}</th>
+                        <th>{{ __('Email') }}</th>
+                        <th>{{ __('Phone') }}</th>
+                        <th>{{ __('Account') }}</th>
+                        <th>{{ __('Preferred Channel') }}</th>
+                        <th>{{ __('Created') }}</th>
+                        <th>{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody id="contacts-tbody"></tbody>
@@ -38,26 +38,26 @@
     <div id="create-contact-modal" class="crm-modal-backdrop">
         <div class="crm-modal">
             <div class="crm-modal-header">
-                <h2>New Contact</h2>
-                <button class="crm-modal-close" onclick="CRM.closeModal('create-contact-modal')">&times;</button>
+                <h2>{{ __('New Contact') }}</h2>
+                <button type="button" class="crm-modal-close" onclick="CRM.closeModal('create-contact-modal')">&times;</button>
             </div>
             <form id="create-contact-form" onsubmit="return CRM.submitContactForm(event)">
                 <div class="crm-form-row">
                     <div class="crm-form-group">
-                        <label for="contact-first-name">First Name *</label>
+                        <label for="contact-first-name">{{ __('First Name') }} *</label>
                         <input type="text" id="contact-first-name" name="first_name" required class="crm-input">
                     </div>
                     <div class="crm-form-group">
-                        <label for="contact-last-name">Last Name</label>
+                        <label for="contact-last-name">{{ __('Last Name') }}</label>
                         <input type="text" id="contact-last-name" name="last_name" class="crm-input">
                     </div>
                 </div>
                 <div class="crm-form-group">
-                    <label for="contact-email">Email</label>
+                    <label for="contact-email">{{ __('Email') }}</label>
                     <input type="email" id="contact-email" name="email" class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label for="contact-phone">Phone</label>
+                    <label for="contact-phone">{{ __('Phone') }}</label>
                     <input type="text" id="contact-phone" name="phone" class="crm-input">
                 </div>
                 <div class="crm-form-group">
@@ -70,21 +70,21 @@
                     </select>
                 </div>
                 <div class="crm-form-group">
-                    <label for="contact-job-title">Job Title</label>
+                    <label for="contact-job-title">{{ __('Job Title') }}</label>
                     <input type="text" id="contact-job-title" name="job_title" class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label for="contact-channel">Preferred Channel</label>
+                    <label for="contact-channel">{{ __('Preferred Channel') }}</label>
                     <select id="contact-channel" name="preferred_channel" class="crm-select">
-                        <option value="email">Email</option>
-                        <option value="phone">Phone</option>
-                        <option value="whatsapp">WhatsApp</option>
+                        <option value="email">{{ __('Email') }}</option>
+                        <option value="phone">{{ __('Phone') }}</option>
+                        <option value="whatsapp">{{ __('WhatsApp') }}</option>
                     </select>
                 </div>
                 <div class="crm-modal-footer">
                     <button type="button" class="crm-btn crm-btn-secondary"
-                        onclick="CRM.closeModal('create-contact-modal')">Cancel</button>
-                    <button type="submit" class="crm-btn crm-btn-primary">Create Contact</button>
+                        onclick="CRM.closeModal('create-contact-modal')">{{ __('Cancel') }}</button>
+                    <button type="submit" class="crm-btn crm-btn-primary">{{ __('Create Contact') }}</button>
                 </div>
             </form>
         </div>
@@ -94,45 +94,45 @@
     <div id="edit-contact-modal" class="crm-modal-backdrop">
         <div class="crm-modal">
             <div class="crm-modal-header">
-                <h2>Edit Contact</h2>
-                <button class="crm-modal-close" onclick="CRM.closeModal('edit-contact-modal')">&times;</button>
+                <h2>{{ __('Edit Contact') }}</h2>
+                <button type="button" class="crm-modal-close" onclick="CRM.closeModal('edit-contact-modal')">&times;</button>
             </div>
             <form id="edit-contact-form" onsubmit="return CRM.submitEditContactForm(event)">
                 <input type="hidden" id="edit-contact-id">
                 <div class="crm-form-row">
                     <div class="crm-form-group">
-                        <label for="edit-contact-first-name">First Name *</label>
+                        <label for="edit-contact-first-name">{{ __('First Name') }} *</label>
                         <input type="text" id="edit-contact-first-name" name="first_name" required class="crm-input">
                     </div>
                     <div class="crm-form-group">
-                        <label for="edit-contact-last-name">Last Name</label>
+                        <label for="edit-contact-last-name">{{ __('Last Name') }}</label>
                         <input type="text" id="edit-contact-last-name" name="last_name" class="crm-input">
                     </div>
                 </div>
                 <div class="crm-form-group">
-                    <label for="edit-contact-email">Email</label>
+                    <label for="edit-contact-email">{{ __('Email') }}</label>
                     <input type="email" id="edit-contact-email" name="email" class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label for="edit-contact-phone">Phone</label>
+                    <label for="edit-contact-phone">{{ __('Phone') }}</label>
                     <input type="text" id="edit-contact-phone" name="phone" class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label for="edit-contact-job-title">Job Title</label>
+                    <label for="edit-contact-job-title">{{ __('Job Title') }}</label>
                     <input type="text" id="edit-contact-job-title" name="job_title" class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label for="edit-contact-channel">Preferred Channel</label>
+                    <label for="edit-contact-channel">{{ __('Preferred Channel') }}</label>
                     <select id="edit-contact-channel" name="preferred_channel" class="crm-select">
-                        <option value="email">Email</option>
-                        <option value="phone">Phone</option>
-                        <option value="whatsapp">WhatsApp</option>
+                        <option value="email">{{ __('Email') }}</option>
+                        <option value="phone">{{ __('Phone') }}</option>
+                        <option value="whatsapp">{{ __('WhatsApp') }}</option>
                     </select>
                 </div>
                 <div class="crm-modal-footer">
                     <button type="button" class="crm-btn crm-btn-secondary"
-                        onclick="CRM.closeModal('edit-contact-modal')">Cancel</button>
-                    <button type="submit" class="crm-btn crm-btn-primary">Save</button>
+                        onclick="CRM.closeModal('edit-contact-modal')">{{ __('Cancel') }}</button>
+                    <button type="submit" class="crm-btn crm-btn-primary">{{ __('Save') }}</button>
                 </div>
             </form>
         </div>
@@ -155,10 +155,10 @@
                         $row.append('<td>' + esc(c.preferred_channel || 'email') + '</td>');
                         $row.append('<td>' + esc(c.created_at ? new Date(c.created_at).toLocaleDateString() : '') + '</td>');
                         var $actions = $('<td></td>');
-                        var $editBtn = $('<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm">Edit</button>').on('click', function () {
+                        var $editBtn = $('<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm"></button>').text(CRM.t('Edit')).on('click', function () {
                             CRM.openEditContact(c);
                         });
-                        var $delBtn = $('<button type="button" class="crm-btn crm-btn-danger crm-btn-sm">Delete</button>').on('click', function () {
+                        var $delBtn = $('<button type="button" class="crm-btn crm-btn-danger crm-btn-sm"></button>').text(CRM.t('Delete')).on('click', function () {
                             CRM.deleteContact(c.id);
                         });
                         $actions.append($editBtn).append(' ').append($delBtn);
@@ -189,10 +189,10 @@
                     success: function () {
                         CRM.closeModal('create-contact-modal');
                         form.reset();
-                        CRM.flash('Contact created.', 'success');
+                        CRM.flash(CRM.t('Contact created.'), 'success');
                         CRM.loadContacts();
                     },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error.', 'error'); }
+                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Request failed.'), 'error'); }
                 });
                 return false;
             };
@@ -227,25 +227,25 @@
                     headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
                     success: function () {
                         CRM.closeModal('edit-contact-modal');
-                        CRM.flash('Contact updated.', 'success');
+                        CRM.flash(CRM.t('Contact updated.'), 'success');
                         CRM.loadContacts();
                     },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error.', 'error'); }
+                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Request failed.'), 'error'); }
                 });
                 return false;
             };
 
             CRM.deleteContact = function (id) {
-                if (!confirm('Delete this contact?')) return;
+                if (!confirm(CRM.t('Delete this contact?'))) return;
                 $.ajax({
                     url: '/ajax/contacts/' + id,
                     method: 'DELETE',
                     headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
                     success: function () {
-                        CRM.flash('Contact deleted.', 'success');
+                        CRM.flash(CRM.t('Contact deleted.'), 'success');
                         CRM.loadContacts();
                     },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error.', 'error'); }
+                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Request failed.'), 'error'); }
                 });
             };
 

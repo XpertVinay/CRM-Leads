@@ -2991,3 +2991,67 @@ a:hover .relx-logo-mark,
 .relx-logo--footer .relx-logo-wordmark {
     font-size: 1.12rem;
 }
+
+/* =========================================================
+   Client-Side Validation UI (jQuery Validator)
+   ========================================================= */
+.crm-input.crm-input-invalid,
+.crm-select.crm-input-invalid,
+.crm-textarea.crm-input-invalid,
+.crm-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]).crm-input-invalid,
+.crm-field select.crm-input-invalid,
+.crm-field textarea.crm-input-invalid,
+.crm-toolbar input.crm-input-invalid,
+.crm-toolbar select.crm-input-invalid {
+    border-color: var(--crm-danger) !important;
+    background: #fff9f9;
+}
+
+.crm-input.crm-input-invalid:focus,
+.crm-select.crm-input-invalid:focus,
+.crm-textarea.crm-input-invalid:focus,
+.crm-field input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]).crm-input-invalid:focus,
+.crm-field select.crm-input-invalid:focus,
+.crm-field textarea.crm-input-invalid:focus {
+    border-color: var(--crm-danger) !important;
+    box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.14) !important;
+}
+
+.crm-input-wrap.crm-input-wrap-invalid .crm-input-icon {
+    color: var(--crm-danger);
+}
+
+.crm-capture-checkbox-group.crm-input-invalid {
+    padding: 0.45rem;
+    border: 1px solid var(--crm-danger);
+    border-radius: var(--crm-radius);
+    background: #fff9f9;
+}
+
+.crm-validator-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    margin-top: 0.32rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--crm-danger);
+}
+
+.crm-validator-error::before {
+    content: '!';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+    border-radius: 9999px;
+    background: var(--crm-error-container);
+    color: var(--crm-on-error-container);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}

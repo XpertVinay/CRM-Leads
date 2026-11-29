@@ -1,10 +1,10 @@
 <div>
     <div class="crm-toolbar" style="margin-bottom:1rem;">
-        <label class="crm-label" style="margin:0;">Attribution Model:</label>
+        <label class="crm-label" style="margin:0;">{{ __('Attribution Model:') }}</label>
         <select wire:model.live="model" class="crm-select" style="max-width:220px;">
-            <option value="first_touch">First Touch</option>
-            <option value="last_touch">Last Touch</option>
-            <option value="linear">Linear</option>
+            <option value="first_touch">{{ __('First Touch') }}</option>
+            <option value="last_touch">{{ __('Last Touch') }}</option>
+            <option value="linear">{{ __('Linear') }}</option>
         </select>
     </div>
 
@@ -13,15 +13,15 @@
             <table class="crm-table">
                 <thead>
                     <tr>
-                        <th>Campaign</th>
-                        <th>Clicks</th>
-                        <th>Leads</th>
-                        <th>Conversations</th>
-                        <th>Won Deals</th>
-                        <th>Ad Spend</th>
-                        <th>Revenue</th>
-                        <th>CPA</th>
-                        <th>ROAS</th>
+                        <th>{{ __('Campaign') }}</th>
+                        <th>{{ __('Clicks') }}</th>
+                        <th>{{ __('Leads') }}</th>
+                        <th>{{ __('Conversations') }}</th>
+                        <th>{{ __('Won Deals') }}</th>
+                        <th>{{ __('Ad Spend') }}</th>
+                        <th>{{ __('Revenue') }}</th>
+                        <th>{{ __('CPA') }}</th>
+                        <th>{{ __('ROAS') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,7 +38,7 @@
                             <td>{{ $row['roas'] }}x</td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="crm-muted">No tracking links yet.</td></tr>
+                        <tr><td colspan="9" class="crm-muted">{{ __('No tracking links yet.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -163,8 +163,8 @@
                     var runs = resp.job_runs || [];
                     if (runs.length) {
                         $('#sa-rep-jobs-tbody').html(runs.map(function (r) {
-                            var org = r.organization ? r.organization.name : 'Platform-wide';
-                            return '<tr><td>#' + r.id + '</td><td><code>' + CRM.escapeHtml(r.job_name) + '</code></td><td>' + CRM.escapeHtml(org) + '</td><td><span class="crm-badge">' + CRM.escapeHtml(String(r.status).toUpperCase()) + '</span></td><td>' + r.records_processed + '</td><td>' + r.alerts_sent + '</td><td>' + r.invoices_generated + '</td><td>' + (r.duration_ms !== null ? r.duration_ms + ' ms' : '—') + '</td><td>' + CRM.escapeHtml(r.finished_at || '—') + '</td></tr>';
+                            var org = r.organization ? r.organization.name : CRM.t('Platform-wide');
+                            return '<tr><td>#' + r.id + '</td><td><code>' + CRM.escapeHtml(r.job_name) + '</code></td><td>' + CRM.escapeHtml(org) + '</td><td><span class="crm-badge">' + CRM.escapeHtml(String(r.status).toUpperCase()) + '</span></td><td>' + r.records_processed + '</td><td>' + r.alerts_sent + '</td><td>' + r.invoices_generated + '</td><td>' + (r.duration_ms !== null ? r.duration_ms + ' ' + CRM.t('ms') : '—') + '</td><td>' + CRM.escapeHtml(r.finished_at || '—') + '</td></tr>';
                         }).join(''));
                     }
                 });
@@ -178,7 +178,7 @@
             $('#sa-rep-followup-job-btn').on('click', function () {
                 $.post('/ajax/superadmin/follow-ups/alerts/run', { organization_id: $('#sa-rep-org').val() })
                     .done(function (resp) {
-                        CrmUi.flash(resp.message || 'Follow-up alert job queued.');
+                        CrmUi.flash(resp.message || CRM.t('Follow-up alert job queued.'));
                         setTimeout(refreshPlatformReports, 400);
                     });
             });
@@ -186,7 +186,7 @@
             $('#sa-rep-overdue-job-btn').on('click', function () {
                 $.post('/ajax/superadmin/invoices/alerts/run', { organization_id: $('#sa-rep-org').val() })
                     .done(function (resp) {
-                        CrmUi.flash(resp.message || 'Overdue invoice job queued.');
+                        CrmUi.flash(resp.message || CRM.t('Overdue invoice job queued.'));
                         setTimeout(refreshPlatformReports, 400);
                     });
             });

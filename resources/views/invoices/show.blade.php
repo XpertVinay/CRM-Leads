@@ -58,13 +58,13 @@
                     <div class="crm-muted" style="font-size:0.85rem;">{{ $invoice->seller_email }}</div>
                 @endif
                 @if($invoice->gst_number)
-                    <div class="crm-muted" style="font-size:0.85rem;">GSTIN: {{ $invoice->gst_number }}</div>
+                    <div class="crm-muted" style="font-size:0.85rem;">{{ __('GSTIN') }}: {{ $invoice->gst_number }}</div>
                 @endif
             </div>
             <div style="text-align:right;">
                 <div style="font-size:1.4rem; font-weight:700;">{{ $invoice->invoice_number }}</div>
                 <div class="crm-muted" style="font-size:0.85rem;">{{ __('Issue Date') }}: {{ $invoice->issue_date?->format('d M Y') }}</div>
-                <div class="crm-muted" style="font-size:0.85rem;">{{ __('Due Date') }}: {{ $invoice->due_date?->format('d M Y') ?? 'On Receipt' }}</div>
+                <div class="crm-muted" style="font-size:0.85rem;">{{ __('Due Date') }}: {{ $invoice->due_date?->format('d M Y') ?? __('On Receipt') }}</div>
                 <div style="margin-top:0.4rem;">
                     <span class="crm-badge">{{ strtoupper($invoice->status) }}</span>
                 </div>
@@ -89,7 +89,7 @@
                         <div style="font-size:0.85rem;">{{ __('Ref') }}: <code>{{ $invoice->payment_reference }}</code></div>
                     @endif
                     @if($invoice->paid_at)
-                        <div class="crm-muted" style="font-size:0.85rem;">{{ __('Paid At') }}: {{ $invoice->paid_at->format('d M Y, H:i') }} UTC</div>
+                        <div class="crm-muted" style="font-size:0.85rem;">{{ __('Paid At') }}: {{ $invoice->paid_at->format('d M Y, H:i') }} {{ __('UTC') }}</div>
                     @endif
                 </div>
             @endif
@@ -108,7 +108,7 @@
                 <tbody>
                     @foreach(($invoice->line_items ?? []) as $item)
                         <tr>
-                            <td>{{ $item['description'] ?? 'Item' }}</td>
+                            <td>{{ $item['description'] ?? __('Item') }}</td>
                             <td style="text-align:right;">{{ $item['quantity'] ?? 1 }}</td>
                             <td style="text-align:right;">{{ $invoice->formatAmount((int) ($item['unit_price_paise'] ?? 0)) }}</td>
                             <td style="text-align:right;"><strong>{{ $invoice->formatAmount((int) ($item['total_paise'] ?? 0)) }}</strong></td>
@@ -159,7 +159,7 @@
             });
             $('#inv-detail-notify').on('click', function () {
                 $.post($(this).data('url'))
-                    .done(function (resp) { CrmUi.flash(resp.message || 'Notification dispatched.'); });
+                    .done(function (resp) { CrmUi.flash(resp.message || window.CRM.t('Notification dispatched.')); });
             });
         });
     </script>

@@ -28,7 +28,7 @@
                 <thead>
                     <tr>
                         <th>{{ __('Name') }}</th>
-                        <th>Mode</th>
+                        <th>{{ __('Mode') }}</th>
                         <th>{{ __('Company Name') }}</th>
                         <th>{{ __('Phone') }}</th>
                         <th>{{ __('Status') }}</th>
@@ -41,7 +41,7 @@
                         <tr>
                             <td>
                                 <a href="{{ route('leads.show', $lead) }}"><strong>{{ $lead->fullName() }}</strong></a>
-                                <div class="crm-muted">Source: {{ $lead->source }}</div>
+                                <div class="crm-muted">{{ __('Source') }}: {{ $lead->source }}</div>
                             </td>
                             <td>
                                 <span class="crm-badge {{ $lead->isB2B() ? 'crm-badge-b2b' : 'crm-badge-b2c' }}">{{ $lead->type }}</span>
@@ -60,23 +60,23 @@
                                 <div>{{ $lead->email ?: '—' }}</div>
                                 <div class="crm-muted">{{ $lead->phone ?: '' }}</div>
                             </td>
-                            <td><span class="crm-badge">{{ ucfirst($lead->status) }}</span></td>
-                            <td>{{ $lead->assignedUser?->name ?? 'Unassigned' }}</td>
+                            <td><span class="crm-badge">{{ __(ucfirst($lead->status)) }}</span></td>
+                            <td>{{ $lead->assignedUser?->name ?? __('Unassigned') }}</td>
                             <td class="crm-flex">
-                                <button type="button" wire:click="openLead({{ $lead->id }})" class="crm-btn crm-btn-secondary crm-btn-sm">View</button>
+                                <button type="button" wire:click="openLead({{ $lead->id }})" class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('View') }}</button>
                                 @if(! $lead->isConverted())
                                     @can('convert', $lead)
-                                        <button type="button" wire:click="openConvert({{ $lead->id }})" class="crm-btn crm-btn-primary crm-btn-sm">Convert</button>
+                                        <button type="button" wire:click="openConvert({{ $lead->id }})" class="crm-btn crm-btn-primary crm-btn-sm">{{ __('Convert') }}</button>
                                     @endcan
                                 @endif
                                 @can('delete', $lead)
-                                    <button type="button" wire:click="deleteLead({{ $lead->id }})" class="crm-btn crm-btn-danger crm-btn-sm">Delete</button>
+                                    <button type="button" wire:click="deleteLead({{ $lead->id }})" class="crm-btn crm-btn-danger crm-btn-sm">{{ __('Delete') }}</button>
                                 @endcan
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="crm-muted">No leads found matching your filters.</td>
+                            <td colspan="7" class="crm-muted">{{ __('No leads found matching your filters.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

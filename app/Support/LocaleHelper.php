@@ -137,7 +137,8 @@ class LocaleHelper
     public static function jsTranslations(?string $locale = null): array
     {
         $locale = self::normalize($locale ?? app()->getLocale())
-            ?? config('localization.default', 'en_IN');
+            ?? self::normalize((string) config('localization.default', 'en_IN'))
+            ?? 'en_IN';
 
         if (isset(self::$jsTranslationCache[$locale])) {
             return self::$jsTranslationCache[$locale];

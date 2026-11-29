@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'crm-pwa-v3';
+const CACHE_VERSION = 'crm-pwa-v4';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const FONT_CACHE = CACHE_VERSION + '-fonts';
 
@@ -8,9 +8,11 @@ const PRECACHE_URLS = [
     '/assets/css/crm.css',
     '/assets/css/landing.css',
     '/assets/js/crm.js',
+    '/assets/js/crm-validator.js',
     '/assets/js/landing.js',
     '/assets/js/pwa.js',
     '/assets/js/jquery.min.js',
+    '/assets/js/jquery.validate.min.js',
     '/icons/icon.svg',
     '/icons/icon-192x192.png',
     '/icons/icon-512x512.png',

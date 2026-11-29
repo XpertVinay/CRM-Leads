@@ -150,7 +150,7 @@
                         <div class="crm-input-wrap">
                             <span class="material-symbols-outlined crm-input-icon">lock</span>
                             <input id="password" class="crm-input" type="password" name="password"
-                                placeholder="{{ __('Create a password') }}" data-password-strength="#crm-reg-strength" required>
+                                placeholder="{{ __('Create a password') }}" data-password-strength="#crm-reg-strength" minlength="8" required>
                             <button type="button" class="crm-input-action" data-toggle-password="#password"
                                 aria-label="{{ __('Toggle password visibility') }}">
                                 <span class="material-symbols-outlined" style="font-size: 20px;">visibility</span>
@@ -429,12 +429,28 @@
                     step1Error.style.display = 'none';
                     step1Error.textContent = '';
 
-                    const step1Inputs = step1El.querySelectorAll('input, select, textarea');
-                    for (const input of step1Inputs) {
-                        if (!input.checkValidity()) {
-                            input.reportValidity();
+                    const validator = window.jQuery && (
+                        window.jQuery(regForm).data('validator') ||
+                        (window.CrmValidator ? window.CrmValidator.initForm(regForm) : null)
+                    );
+
+                    if (validator) {
+                        let step1Valid = true;
+                        let firstInvalid = null;
+                        const step1Inputs = step1El.querySelectorAll('input, select, textarea');
+                        for (const input of step1Inputs) {
+                            if (input.name && !validator.element(input)) {
+                                step1Valid = false;
+                                if (!firstInvalid) {
+                                    firstInvalid = input;
+                                }
+                            }
+                        }
+                        if (!step1Valid) {
+                            firstInvalid?.focus();
                             return false;
                         }
+                        return true;
                     }
 
                     const pw = document.getElementById('password')?.value || '';

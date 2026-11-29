@@ -3,7 +3,7 @@
         <label for="kanban-pipeline-select">{{ __('Pipelines') }}:</label>
         <select id="kanban-pipeline-select" wire:model.live="pipelineId" class="crm-input" style="max-width:250px;">
             @foreach($pipelines as $p)
-                <option value="{{ $p->id }}">{{ $p->name }}{{ $p->is_default ? ' (Default)' : '' }}</option>
+                <option value="{{ $p->id }}">{{ $p->name }}{{ $p->is_default ? ' (' . __('Default') . ')' : '' }}</option>
             @endforeach
         </select>
     </div>
@@ -63,21 +63,23 @@
         <div id="lost-reason-modal" class="crm-modal-backdrop">
             <div class="crm-modal">
                 <div class="crm-modal-header">
-                    <h2>Lost Reason Required</h2>
-                    <button class="crm-modal-close" onclick="CRM.closeModal('lost-reason-modal')">&times;</button>
+                    <h2>{{ __('Lost Reason Required') }}</h2>
+                    <button type="button" class="crm-modal-close" onclick="CRM.closeModal('lost-reason-modal')">&times;</button>
                 </div>
-                <div class="crm-form-group">
-                    <label for="lost-reason-input">Why was this deal lost? *</label>
-                    <textarea id="lost-reason-input" class="crm-input" rows="3" required></textarea>
-                </div>
-                <div class="crm-modal-footer">
-                    <button class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('lost-reason-modal')">Cancel</button>
-                    <button class="crm-btn crm-btn-primary" onclick="CRM.confirmLostMove()">Confirm</button>
-                </div>
+                <form id="lost-reason-form" onsubmit="return CRM.confirmLostMove(event)">
+                    <div class="crm-form-group">
+                        <label for="lost-reason-input">{{ __('Why was this deal lost?') }} *</label>
+                        <textarea id="lost-reason-input" name="lost_reason" class="crm-input" rows="3" required></textarea>
+                    </div>
+                    <div class="crm-modal-footer">
+                        <button type="button" class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('lost-reason-modal')">{{ __('Cancel') }}</button>
+                        <button type="submit" class="crm-btn crm-btn-primary">{{ __('Confirm') }}</button>
+                    </div>
+                </form>
             </div>
         </div>
     @else
-        <p class="crm-muted">No pipelines configured. <a href="{{ route('pipelines.index') }}">Create one →</a></p>
+        <p class="crm-muted">{{ __('No pipelines configured.') }} <a href="{{ route('pipelines.index') }}">{{ __('Create one') }} →</a></p>
     @endif
 </div>
 
@@ -114,13 +116,15 @@ CRM.selectKanbanStage = function(dealId, stageId, selectEl) {
     }
 };
 
-CRM.confirmLostMove = function() {
+CRM.confirmLostMove = function(e) {
+    if (e && e.preventDefault) e.preventDefault();
     var reason = document.getElementById('lost-reason-input').value.trim();
-    if (!reason) { alert('Please provide a reason.'); return; }
+    if (!reason) { return false; }
     @this.call('moveToStage', CRM._pendingKanbanMove.dealId, CRM._pendingKanbanMove.stageId, reason);
     CRM.closeModal('lost-reason-modal');
     document.getElementById('lost-reason-input').value = '';
     CRM._pendingKanbanMove = null;
+    return false;
 };
 </script>
 @endpush

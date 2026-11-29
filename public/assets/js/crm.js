@@ -97,7 +97,7 @@
                 }
                 var esc = window.CRM.escapeHtml;
                 var html = items.map(function (a) {
-                    var actor = a.user ? a.user.name : 'System';
+                    var actor = a.user ? a.user.name : window.CRM.t('System');
                     var ts = a.created_at ? new Date(a.created_at).toLocaleString() : '';
                     return '<div class="crm-list-item"><strong>' + esc(a.action) + '</strong> — ' + esc(a.description || '') + ' <span class="crm-muted">(' + esc(actor) + ', ' + esc(ts) + ')</span></div>';
                 }).join('');
@@ -137,7 +137,7 @@
             var $el = $(containerSelector);
             if (!$el.length) return;
             if (!items || !items.length) {
-                $el.html('<p class="crm-muted">No data for selected filters.</p>');
+                $el.html('<p class="crm-muted">' + window.CRM.escapeHtml(window.CRM.t('No data for selected filters.')) + '</p>');
                 return;
             }
             var max = Math.max.apply(null, items.map(function (i) { return Number(i.value) || 0; })) || 1;
@@ -179,7 +179,7 @@
                         }
                     });
                     if (!html) {
-                        html = '<div class="crm-muted" style="padding:0.5rem;">No matches found.</div>';
+                        html = '<div class="crm-muted" style="padding:0.5rem;">' + window.CRM.escapeHtml(window.CRM.t('No matches found.')) + '</div>';
                     }
                     $panel.html(html).show();
                 });
@@ -211,7 +211,7 @@
                     $.each(items.slice(0, 15), function (_i, n) {
                         var d = n.data || {};
                         var title = d.title || '';
-                        var msg = d.message || (n.type || 'Notification');
+                        var msg = d.message || (n.type || window.CRM.t('Notification'));
                         var targetUrl = d.url || d.action_url || '';
                         var cat = d.category ? '<span class="crm-badge" style="font-size:0.68rem;margin-right:0.35rem;">' + esc(String(d.category).replace('_', ' ').toUpperCase()) + '</span>' : '';
                         var unreadStyle = !n.read_at ? 'background:#f8fafc;border-left:3px solid #4f46e5;' : 'opacity:0.8;';

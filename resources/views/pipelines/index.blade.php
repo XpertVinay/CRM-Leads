@@ -16,11 +16,11 @@
             <table class="crm-table" id="pipelines-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Default</th>
-                        <th>Stages</th>
-                        <th>Deals</th>
-                        <th>Actions</th>
+                        <th>{{ __('Name') }}</th>
+                        <th>{{ __('Default') }}</th>
+                        <th>{{ __('Stages') }}</th>
+                        <th>{{ __('Deals') }}</th>
+                        <th>{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody id="pipelines-tbody"></tbody>
@@ -32,35 +32,34 @@
     <div id="create-pipeline-modal" class="crm-modal-backdrop">
         <div class="crm-modal">
             <div class="crm-modal-header">
-                <h2>New Pipeline</h2>
-                <button class="crm-modal-close" onclick="CRM.closeModal('create-pipeline-modal')">&times;</button>
+                <h2>{{ __('New Pipeline') }}</h2>
+                <button type="button" class="crm-modal-close" onclick="CRM.closeModal('create-pipeline-modal')">&times;</button>
             </div>
             <form id="create-pipeline-form" onsubmit="return CRM.submitPipelineForm(event)">
                 <div class="crm-form-group">
-                    <label for="pipeline-name">Pipeline Name *</label>
+                    <label for="pipeline-name">{{ __('Pipeline Name') }} *</label>
                     <input type="text" id="pipeline-name" name="name" required class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label><input type="checkbox" name="is_default" value="1"> Default Pipeline</label>
+                    <label><input type="checkbox" name="is_default" value="1"> {{ __('Default Pipeline') }}</label>
                 </div>
                 <div id="stages-container" class="crm-mb-1">
-                    <label class="crm-label">Stages</label>
+                    <label class="crm-label">{{ __('Stages') }}</label>
                     <div class="stage-row">
-                        <input type="text" name="stages[0][name]" placeholder="Stage name" required class="crm-input">
+                        <input type="text" name="stages[0][name]" placeholder="{{ __('Stage name') }}" required class="crm-input">
                         <select name="stages[0][category]" class="crm-select">
-                            <option value="open">Open</option>
-                            <option value="won">Won</option>
-                            <option value="lost">Lost</option>
+                            <option value="open">{{ __('Open') }}</option>
+                            <option value="won">{{ __('Won') }}</option>
+                            <option value="lost">{{ __('Lost') }}</option>
                         </select>
-                        <input type="number" name="stages[0][stale_days]" placeholder="Stale days" class="crm-input">
+                        <input type="number" name="stages[0][stale_days]" placeholder="{{ __('Stale days') }}" class="crm-input">
                     </div>
                 </div>
-                <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" onclick="CRM.addStageRow()">+ Add
-                    Stage</button>
+                <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" onclick="CRM.addStageRow()">+ {{ __('Add Stage') }}</button>
                 <div class="crm-modal-footer">
                     <button type="button" class="crm-btn crm-btn-secondary"
-                        onclick="CRM.closeModal('create-pipeline-modal')">Cancel</button>
-                    <button type="submit" class="crm-btn crm-btn-primary">Create Pipeline</button>
+                        onclick="CRM.closeModal('create-pipeline-modal')">{{ __('Cancel') }}</button>
+                    <button type="submit" class="crm-btn crm-btn-primary">{{ __('Create Pipeline') }}</button>
                 </div>
             </form>
         </div>
@@ -70,23 +69,22 @@
     <div id="edit-pipeline-modal" class="crm-modal-backdrop">
         <div class="crm-modal">
             <div class="crm-modal-header">
-                <h2>Edit Pipeline</h2>
-                <button class="crm-modal-close" onclick="CRM.closeModal('edit-pipeline-modal')">&times;</button>
+                <h2>{{ __('Edit Pipeline') }}</h2>
+                <button type="button" class="crm-modal-close" onclick="CRM.closeModal('edit-pipeline-modal')">&times;</button>
             </div>
             <form id="edit-pipeline-form" onsubmit="return CRM.submitEditPipelineForm(event)">
                 <input type="hidden" id="edit-pipeline-id">
                 <div class="crm-form-group">
-                    <label for="edit-pipeline-name">Pipeline Name *</label>
+                    <label for="edit-pipeline-name">{{ __('Pipeline Name') }} *</label>
                     <input type="text" id="edit-pipeline-name" name="name" required class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label><input type="checkbox" id="edit-pipeline-default" name="is_default" value="1"> Default
-                        Pipeline</label>
+                    <label><input type="checkbox" id="edit-pipeline-default" name="is_default" value="1"> {{ __('Default Pipeline') }}</label>
                 </div>
                 <div class="crm-modal-footer">
                     <button type="button" class="crm-btn crm-btn-secondary"
-                        onclick="CRM.closeModal('edit-pipeline-modal')">Cancel</button>
-                    <button type="submit" class="crm-btn crm-btn-primary">Save</button>
+                        onclick="CRM.closeModal('edit-pipeline-modal')">{{ __('Cancel') }}</button>
+                    <button type="submit" class="crm-btn crm-btn-primary">{{ __('Save') }}</button>
                 </div>
             </form>
         </div>
@@ -106,10 +104,10 @@
                         $row.append('<td>' + esc(p.stages ? p.stages.length : 0) + '</td>');
                         $row.append('<td>' + esc(p.deals_count || 0) + '</td>');
                         var $actions = $('<td></td>');
-                        var $editBtn = $('<button type="button" class="crm-btn crm-btn-sm crm-btn-secondary">Edit</button>').on('click', function () {
+                        var $editBtn = $('<button type="button" class="crm-btn crm-btn-sm crm-btn-secondary"></button>').text(CRM.t('Edit')).on('click', function () {
                             CRM.openEditPipeline(p.id, p.name, !!p.is_default);
                         });
-                        var $delBtn = $('<button type="button" class="crm-btn crm-btn-sm crm-btn-danger">Delete</button>').on('click', function () {
+                        var $delBtn = $('<button type="button" class="crm-btn crm-btn-sm crm-btn-danger"></button>').text(CRM.t('Delete')).on('click', function () {
                             CRM.deletePipeline(p.id);
                         });
                         $actions.append($editBtn).append(' ').append($delBtn);
@@ -124,9 +122,9 @@
                 var idx = CRM.stageIndex++;
                 $('#stages-container').append(
                     '<div class="stage-row">' +
-                    '<input type="text" name="stages[' + idx + '][name]" placeholder="Stage name" required class="crm-input">' +
-                    '<select name="stages[' + idx + '][category]" class="crm-select"><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select>' +
-                    '<input type="number" name="stages[' + idx + '][stale_days]" placeholder="Stale days" class="crm-input">' +
+                    '<input type="text" name="stages[' + idx + '][name]" placeholder="' + CRM.escapeHtml(CRM.t('Stage name')) + '" required class="crm-input">' +
+                    '<select name="stages[' + idx + '][category]" class="crm-select"><option value="open">' + CRM.escapeHtml(CRM.t('Open')) + '</option><option value="won">' + CRM.escapeHtml(CRM.t('Won')) + '</option><option value="lost">' + CRM.escapeHtml(CRM.t('Lost')) + '</option></select>' +
+                    '<input type="number" name="stages[' + idx + '][stale_days]" placeholder="' + CRM.escapeHtml(CRM.t('Stale days')) + '" class="crm-input">' +
                     '</div>'
                 );
             };
@@ -154,10 +152,10 @@
                     success: function () {
                         CRM.closeModal('create-pipeline-modal');
                         form.reset();
-                        CRM.flash('Pipeline created.', 'success');
+                        CRM.flash(CRM.t('Pipeline created.'), 'success');
                         CRM.loadPipelines();
                     },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error.', 'error'); }
+                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Request failed.'), 'error'); }
                 });
                 return false;
             };
@@ -183,22 +181,22 @@
                     headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
                     success: function () {
                         CRM.closeModal('edit-pipeline-modal');
-                        CRM.flash('Pipeline updated.', 'success');
+                        CRM.flash(CRM.t('Pipeline updated.'), 'success');
                         CRM.loadPipelines();
                     },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error.', 'error'); }
+                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Request failed.'), 'error'); }
                 });
                 return false;
             };
 
             CRM.deletePipeline = function (id) {
-                if (!confirm('Delete this pipeline?')) return;
+                if (!confirm(CRM.t('Delete this pipeline?'))) return;
                 $.ajax({
                     url: '/ajax/pipelines/' + id,
                     method: 'DELETE',
                     headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
-                    success: function () { CRM.flash('Pipeline deleted.', 'success'); CRM.loadPipelines(); },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Cannot delete.', 'error'); }
+                    success: function () { CRM.flash(CRM.t('Pipeline deleted.'), 'success'); CRM.loadPipelines(); },
+                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || CRM.t('Cannot delete.'), 'error'); }
                 });
             };
 

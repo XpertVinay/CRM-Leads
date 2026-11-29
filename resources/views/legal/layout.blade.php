@@ -79,10 +79,61 @@
             </button>
 
             <ul class="lp-nav-links">
-                <li><a href="{{ route('home') }}">{{ __('Home') }}</a></li>
-                <li><a href="{{ route('legal.privacy') }}">{{ __('Privacy Policy') }}</a></li>
-                <li><a href="{{ route('legal.terms') }}">{{ __('Terms of Service') }}</a></li>
-                <li><a href="{{ route('legal.billing') }}">{{ __('Refund & Billing Policy') }}</a></li>
+                <li><a href="{{ route('home') }}" class="lp-nav-link">{{ __('Home') }}</a></li>
+
+                <li class="lp-nav-group" data-lp-nav-group>
+                    <button type="button" class="lp-nav-group-btn" data-lp-nav-group-btn aria-expanded="false" aria-haspopup="true">
+                        <span>{{ __('Resources') }}</span>
+                        <span class="material-symbols-outlined lp-nav-caret" aria-hidden="true">expand_more</span>
+                    </button>
+                    <ul class="lp-nav-dropdown" role="menu">
+                        <li role="none">
+                            <a href="{{ route('guide.workflow') }}" role="menuitem">
+                                <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                                <span>{{ __('How It Works') }}</span>
+                            </a>
+                        </li>
+                        <li role="none">
+                            <a href="{{ route('guide.faq') }}" role="menuitem">
+                                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+                                <span>{{ __('FAQ') }}</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="lp-nav-group" data-lp-nav-group>
+                    <button type="button" class="lp-nav-group-btn" data-lp-nav-group-btn aria-expanded="false" aria-haspopup="true">
+                        <span>{{ __('Trust & Legal') }}</span>
+                        <span class="material-symbols-outlined lp-nav-caret" aria-hidden="true">expand_more</span>
+                    </button>
+                    <ul class="lp-nav-dropdown" role="menu">
+                        <li role="none">
+                            <a href="{{ route('legal.verification') }}" role="menuitem">
+                                <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+                                <span>{{ __('Verification') }}</span>
+                            </a>
+                        </li>
+                        <li role="none">
+                            <a href="{{ route('legal.privacy') }}" role="menuitem">
+                                <span class="material-symbols-outlined" aria-hidden="true">shield</span>
+                                <span>{{ __('Privacy') }}</span>
+                            </a>
+                        </li>
+                        <li role="none">
+                            <a href="{{ route('legal.terms') }}" role="menuitem">
+                                <span class="material-symbols-outlined" aria-hidden="true">gavel</span>
+                                <span>{{ __('Terms') }}</span>
+                            </a>
+                        </li>
+                        <li role="none">
+                            <a href="{{ route('legal.billing') }}" role="menuitem">
+                                <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                                <span>{{ __('Billing Policy') }}</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
             </ul>
 
             <div class="lp-nav-actions">
@@ -100,9 +151,19 @@
 
     <main class="lp-section">
         <div class="lp-container">
-            <article class="lp-legal-card">
-                @yield('content')
-            </article>
+            @hasSection('wide_content')
+                @yield('wide_content')
+            @else
+                <nav class="lp-legal-tabs" aria-label="{{ __('Legal & Verification Navigation') }}">
+                    <a href="{{ route('legal.verification') }}" class="lp-legal-tab {{ request()->routeIs('legal.verification') ? 'is-active' : '' }}">{{ __('Business Verification') }}</a>
+                    <a href="{{ route('legal.privacy') }}" class="lp-legal-tab {{ request()->routeIs('legal.privacy') ? 'is-active' : '' }}">{{ __('Privacy Policy') }}</a>
+                    <a href="{{ route('legal.terms') }}" class="lp-legal-tab {{ request()->routeIs('legal.terms') ? 'is-active' : '' }}">{{ __('Terms of Service') }}</a>
+                    <a href="{{ route('legal.billing') }}" class="lp-legal-tab {{ request()->routeIs('legal.billing') ? 'is-active' : '' }}">{{ __('Refund & Billing Policy') }}</a>
+                </nav>
+                <article class="lp-legal-card">
+                    @yield('content')
+                </article>
+            @endif
         </div>
     </main>
 

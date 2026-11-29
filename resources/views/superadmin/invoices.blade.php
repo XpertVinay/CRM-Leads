@@ -212,18 +212,18 @@
                     $('#sa-kpi-tax').text((Number(k.tax_collected_paise || 0) / 100).toFixed(2));
 
                     if (!rows.length) {
-                        $('#sa-invoices-tbody').html('<tr><td colspan="8" class="crm-muted">No invoices found.</td></tr>');
+                        $('#sa-invoices-tbody').html('<tr><td colspan="8" class="crm-muted">' + CRM.escapeHtml(CRM.t('No invoices found.')) + '</td></tr>');
                         return;
                     }
 
                     var html = rows.map(function (inv) {
-                        var orgName = inv.organization ? inv.organization.name : ('Org #' + inv.organization_id);
-                        var actions = '<a href="/superadmin/invoices/' + inv.id + '" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">View</a>';
+                        var orgName = inv.organization ? inv.organization.name : (CRM.t('Org') + ' #' + inv.organization_id);
+                        var actions = '<a href="/superadmin/invoices/' + inv.id + '" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">' + CRM.escapeHtml(CRM.t('View')) + '</a>';
                         if (inv.status !== 'paid' && inv.status !== 'void') {
-                            actions += '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm sa-mark-paid" data-id="' + inv.id + '" style="margin-right:0.25rem;">Mark Paid</button>';
+                            actions += '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm sa-mark-paid" data-id="' + inv.id + '" style="margin-right:0.25rem;">' + CRM.escapeHtml(CRM.t('Mark Paid')) + '</button>';
                         }
                         if (inv.status !== 'void') {
-                            actions += '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm sa-notify" data-id="' + inv.id + '">Notify</button>';
+                            actions += '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm sa-notify" data-id="' + inv.id + '">' + CRM.escapeHtml(CRM.t('Notify')) + '</button>';
                         }
                         return '<tr>' +
                             '<td><a href="/superadmin/invoices/' + inv.id + '"><strong>' + CRM.escapeHtml(inv.invoice_number) + '</strong></a></td>' +
@@ -250,7 +250,7 @@
                 $.post('/ajax/superadmin/invoices', $(this).serialize())
                     .done(function () {
                         CrmUi.closeModal('#sa-invoice-modal');
-                        CrmUi.flash('Organization invoice issued and notification sent.');
+                        CrmUi.flash(CRM.t('Organization invoice issued and notification sent.'));
                         loadPlatformInvoices();
                     })
                     .fail(function (xhr) {
@@ -262,7 +262,7 @@
                 $.post('/ajax/superadmin/invoices/alerts/run', {
                     organization_id: $('#sa-org-filter').val()
                 }).done(function (resp) {
-                    CrmUi.flash(resp.message || 'Global overdue invoice alerts queued.');
+                    CrmUi.flash(resp.message || CRM.t('Global overdue invoice alerts queued.'));
                     setTimeout(loadPlatformInvoices, 400);
                 });
             });
@@ -271,7 +271,7 @@
                 var id = $(this).data('id');
                 $.ajax({ url: '/ajax/superadmin/invoices/' + id + '/mark-paid', method: 'PATCH' })
                     .done(function () {
-                        CrmUi.flash('Invoice marked as paid.');
+                        CrmUi.flash(CRM.t('Invoice marked as paid.'));
                         loadPlatformInvoices();
                     });
             });
@@ -279,7 +279,7 @@
             $(document).on('click', '.sa-notify', function () {
                 var id = $(this).data('id');
                 $.post('/ajax/superadmin/invoices/' + id + '/notify').done(function (resp) {
-                    CrmUi.flash(resp.message || 'Notification sent.');
+                    CrmUi.flash(resp.message || CRM.t('Notification sent.'));
                 });
             });
 

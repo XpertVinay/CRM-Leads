@@ -55,15 +55,19 @@ class BillingTaxService
 
         if ($settings->gst_enabled && $rate > 0) {
             $rateText = fmod($rate, 1.0) === 0.0 ? (string) (int) $rate : number_format($rate, 2);
-            $gstinPart = $settings->gst_number ? " (GSTIN: {$settings->gst_number})" : '';
+            $gstinPart = $settings->gst_number ? __(' (GSTIN: :gstin)', ['gstin' => $settings->gst_number]) : '';
 
-            return "{$rateText}% {$label} applies in addition to listed prices{$gstinPart}.";
+            return __(':rate% :label applies in addition to listed prices:gstin.', [
+                'rate' => $rateText,
+                'label' => $label,
+                'gstin' => $gstinPart,
+            ]);
         }
 
         if ($settings->tax_note) {
-            return (string) $settings->tax_note;
+            return __((string) $settings->tax_note);
         }
 
-        return 'No GST charged currently (below GST registration threshold).';
+        return __('No GST charged currently (below GST registration threshold).');
     }
 }

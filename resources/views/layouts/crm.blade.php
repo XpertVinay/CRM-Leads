@@ -295,7 +295,9 @@
         window.CRM_I18N = @json(\App\Support\LocaleHelper::jsTranslations());
     </script>
     <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
+    <script src="{{ asset('assets/js/jquery.validate.min.js') }}"></script>
     <script src="{{ asset('assets/js/crm.js') }}"></script>
+    <script src="{{ asset('assets/js/crm-validator.js') }}"></script>
     <script src="{{ asset('assets/js/pwa.js') }}"></script>
     @livewireScripts
     @stack('scripts')
