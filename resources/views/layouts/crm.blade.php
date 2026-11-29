@@ -25,15 +25,18 @@
             <div id="crm-sidebar-backdrop" class="crm-sidebar-backdrop"></div>
             <aside id="crm-sidebar" class="crm-sidebar">
                 <div class="crm-brand">
-                    <span class="crm-brand-icon">
-                        <span class="material-symbols-outlined" style="font-size:20px;">token</span>
-                    </span>
-                    <span>{{ config('app.name', 'RELXCRM') }}</span>
+                    <a href="{{ url('/dashboard') }}" class="crm-brand-link" aria-label="{{ config('app.name', 'RELXCRM') }}">
+                        @include('partials.brand-logo', [
+                            'variant' => 'sidebar',
+                            'brandName' => config('app.name', 'RELXCRM'),
+                            'subtitle' => __('Calm Pipeline CRM'),
+                        ])
+                    </a>
                 </div>
                 <nav class="crm-nav">
                     @php
                         $perms = $activePermissions ?? [];
-                        $canMenu = static fn (string $perm): bool => auth()->user()?->isSuperadmin() || in_array($perm, $perms, true);
+                        $canMenu = static fn(string $perm): bool => auth()->user()?->isSuperadmin() || in_array($perm, $perms, true);
                         $isWhatsAppConfigured = $whatsappConfigured
                             ?? (isset($activeOrganization) && \App\Modules\Communications\WhatsApp\Models\WhatsAppAccount::isConfiguredForOrganization((int) $activeOrganization->id));
                         $menus = $sidebarMenus ?? app(\App\Modules\Tenancy\Services\RbacService::class)->getSidebarMenus(auth()->user(), $activeOrganization ?? null);
@@ -43,7 +46,8 @@
                     @endphp
                     @foreach($mainMenus as $menu)
                         @if(\Illuminate\Support\Facades\Route::has($menu->route_name))
-                            <a href="{{ route($menu->route_name) }}" class="{{ request()->routeIs($menu->route_pattern) ? 'active' : '' }}">
+                            <a href="{{ route($menu->route_name) }}"
+                                class="{{ request()->routeIs($menu->route_pattern) ? 'active' : '' }}">
                                 <span class="material-symbols-outlined">{{ $menu->icon }}</span>
                                 <span>{{ __($menu->label) }}</span>
                             </a>
@@ -53,7 +57,8 @@
                         <div class="crm-nav-divider">{{ __('Pipeline & Channels') }}</div>
                         @foreach($pipelineMenus as $menu)
                             @if(\Illuminate\Support\Facades\Route::has($menu->route_name))
-                                <a href="{{ route($menu->route_name) }}" class="{{ request()->routeIs($menu->route_pattern) ? 'active' : '' }}">
+                                <a href="{{ route($menu->route_name) }}"
+                                    class="{{ request()->routeIs($menu->route_pattern) ? 'active' : '' }}">
                                     <span class="material-symbols-outlined">{{ $menu->icon }}</span>
                                     <span>{{ __($menu->label) }}</span>
                                 </a>
@@ -64,7 +69,8 @@
                         <div class="crm-nav-divider">{{ __('Superadmin') }}</div>
                         @foreach($superadminMenus as $menu)
                             @if(\Illuminate\Support\Facades\Route::has($menu->route_name))
-                                <a href="{{ route($menu->route_name) }}" class="{{ request()->routeIs($menu->route_pattern) ? 'active' : '' }}">
+                                <a href="{{ route($menu->route_name) }}"
+                                    class="{{ request()->routeIs($menu->route_pattern) ? 'active' : '' }}">
                                     <span class="material-symbols-outlined">{{ $menu->icon }}</span>
                                     <span>{{ __($menu->label) }}</span>
                                 </a>
@@ -82,10 +88,6 @@
                             <span class="material-symbols-outlined">menu</span>
                         </button>
                         @if(isset($activeOrganization))
-                            <strong>{{ $activeOrganization->name }}</strong>
-                            @if(isset($activeRole))
-                                <x-role-badge :role="$activeRole" />
-                            @endif
                             <div class="crm-global-search">
                                 <span class="material-symbols-outlined crm-global-search-icon">search</span>
                                 <input type="search" id="crm-global-search-input"
@@ -98,33 +100,74 @@
                     </div>
 
                     <div class="crm-topbar-right">
-                        <button type="button" id="crm-pwa-install-btn" class="crm-btn crm-btn-secondary crm-btn-sm crm-pwa-install-btn"
-                            style="display:none;" aria-label="{{ __('Install App') }}">
-                            <span class="material-symbols-outlined" style="font-size:16px;">download</span>
-                            <span>{{ __('Install App') }}</span>
-                        </button>
-                        @include('partials.language-switcher', ['switcherId' => 'topbar'])
-                        @if(isset($activeOrganization))
-                            <div class="crm-notif-wrap">
-                                <button type="button" id="crm-notif-btn" class="crm-icon-btn"
-                                    aria-label="{{ __('Notifications') }}" title="{{ __('Notifications') }}">
-                                    <span class="material-symbols-outlined">notifications</span>
-                                    <span id="crm-notif-count" class="crm-notif-badge" style="display:none;">0</span>
-                                </button>
-                                <div id="crm-notif-panel" class="crm-dropdown-panel" style="display:none;"></div>
+                        @include('partials.pwa-install-button', ['id' => 'crm-pwa-install-btn'])
+
+                        <div class="crm-user-menu-wrap">
+                            <button type="button" id="crm-user-menu-btn" class="crm-user-pill" aria-expanded="false"
+                                aria-haspopup="true" aria-controls="crm-user-menu-panel"
+                                aria-label="{{ __('Account & Workspace Menu') }}">
+                                <span class="crm-user-avatar">
+                                    <span class="material-symbols-outlined" style="font-size:17px;">person</span>
+                                    <span id="crm-user-notif-dot" class="crm-user-notif-dot" style="display:none;"
+                                        aria-hidden="true"></span>
+                                </span>
+                                <span class="crm-user-pill-name">{{ auth()->user()->name }}</span>
+                                <span class="material-symbols-outlined crm-user-pill-chevron"
+                                    aria-hidden="true">expand_more</span>
+                            </button>
+
+                            <div id="crm-user-menu-panel" class="crm-dropdown-panel crm-user-menu-panel"
+                                style="display:none;" role="region" aria-label="{{ __('User Menu') }}">
+                                <div class="crm-user-menu-header">
+                                    <strong>{{ auth()->user()->name }}</strong>
+                                    @if(auth()->user()->email)
+                                        <div class="crm-muted" style="font-size:0.78rem; word-break:break-all;">{{ auth()->user()->email }}</div>
+                                    @endif
+                                    @if(isset($activeOrganization) && isset($activeRole))
+                                        <div style="margin-top:0.35rem; display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                                            <span class="crm-muted" style="font-size:0.76rem;">{{ $activeOrganization->name }}</span>
+                                            <x-role-badge :role="$activeRole" />
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="crm-user-menu-section">
+                                    <span class="crm-user-menu-label">{{ __('Company / Workspace') }}</span>
+                                    @livewire('tenancy.organization-switcher')
+                                </div>
+
+                                @if(isset($activeOrganization))
+                                    <div class="crm-user-menu-section">
+                                        <div class="crm-notif-wrap crm-user-menu-notif">
+                                            <button type="button" id="crm-notif-btn" class="crm-user-menu-row-btn"
+                                                aria-expanded="false" aria-controls="crm-notif-panel"
+                                                aria-label="{{ __('Notifications') }}" title="{{ __('Notifications') }}">
+                                                <span style="display:inline-flex; align-items:center; gap:0.45rem;">
+                                                    <span class="material-symbols-outlined" style="font-size:18px;">notifications</span>
+                                                    <span>{{ __('Notifications') }}</span>
+                                                </span>
+                                                <span id="crm-notif-count" class="crm-notif-badge crm-notif-badge-inline"
+                                                    style="display:none;">0</span>
+                                            </button>
+                                            <div id="crm-notif-panel" class="crm-user-notif-panel" style="display:none;"></div>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <div class="crm-user-menu-section">
+                                    <span class="crm-user-menu-label">{{ __('Language') }}</span>
+                                    @include('partials.language-switcher', ['switcherId' => 'topbar'])
+                                </div>
+
+                                <div class="crm-user-menu-footer">
+                                    <form method="POST" action="{{ route('logout') }}" style="margin:0;">
+                                        @csrf
+                                        <button type="submit"
+                                            class="crm-btn crm-btn-secondary crm-btn-sm crm-btn-block">{{ __('Sign Out') }}</button>
+                                    </form>
+                                </div>
                             </div>
-                        @endif
-                        @livewire('tenancy.organization-switcher')
-                        <span class="crm-user-pill">
-                            <span class="crm-user-avatar">
-                                <span class="material-symbols-outlined" style="font-size:17px;">person</span>
-                            </span>
-                            <span>{{ auth()->user()->name }}</span>
-                        </span>
-                        <form method="POST" action="{{ route('logout') }}" style="margin:0;">
-                            @csrf
-                            <button type="submit" class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Sign Out') }}</button>
-                        </form>
+                        </div>
                     </div>
                 </header>
 
@@ -188,20 +231,19 @@
             <div class="crm-auth-ambient-br" aria-hidden="true"></div>
 
             <div class="crm-auth-container @yield('auth_width_class')">
-                <div class="crm-auth-brand" style="justify-content: space-between; width: 100%;">
-                    <div style="display:flex; align-items:center; gap:0.75rem;">
-                        <a href="{{ route('home') }}">
-                            <div class="crm-auth-brand-badge">
-                                <span class="material-symbols-outlined"
-                                    style="font-size:28px;font-variation-settings:'FILL' 1;">dataset</span>
-                            </div>
-                        </a>
-                        <div class="crm-auth-brand-text">
-                            <span class="crm-auth-brand-name">{{ config('app.name', 'RELXCRM') }}</span>
-                            <span class="crm-auth-brand-sub">{{ __('B2B & B2C Workspace') }}</span>
-                        </div>
+                <div class="crm-auth-brand"
+                    style="justify-content: space-between; width: 100%; flex-wrap: wrap; gap: 0.75rem;">
+                    <a href="{{ route('home') }}" class="crm-auth-brand-link" aria-label="{{ config('app.name', 'RELXCRM') }}">
+                        @include('partials.brand-logo', [
+                            'variant' => 'auth',
+                            'brandName' => config('app.name', 'RELXCRM'),
+                            'subtitle' => __('B2B & B2C Workspace'),
+                        ])
+                    </a>
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                        @include('partials.pwa-install-button', ['id' => 'crm-pwa-install-btn'])
+                        @include('partials.language-switcher', ['switcherId' => 'auth'])
                     </div>
-                    @include('partials.language-switcher', ['switcherId' => 'auth'])
                 </div>
 
                 <div class="crm-auth-card">

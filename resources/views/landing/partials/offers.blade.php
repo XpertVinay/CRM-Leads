@@ -8,22 +8,23 @@
                 </div>
 
                 @if($featuredCoupon)
-                    <h2>{{ __('Apply Code :code (:discount) & Earn B2B Referral Rewards', [
+                                <h2>{{ __('Apply Code :code (:discount) & Earn B2B Referral Rewards', [
                         'code' => $featuredCoupon['code'],
                         'discount' => __($featuredCoupon['discount_label']),
                     ]) }}</h2>
-                    <p>
-                        {{ __('Setting up your company for the first time? Apply') }}
-                        <strong>{{ $featuredCoupon['code'] }}</strong>
-                        {{ __('at checkout:') }}
-                        {{ __($featuredCoupon['description']) }}
-                        @if(!empty($featuredCoupon['max_cap_note']))
-                            ({{ __($featuredCoupon['max_cap_note']) }})
-                        @endif
-                    </p>
+                                <p>
+                                    {{ __('Setting up your company for the first time? Apply') }}
+                                    <strong>{{ $featuredCoupon['code'] }}</strong>
+                                    {{ __('at checkout:') }}
+                                    {{ __($featuredCoupon['description']) }}
+                                    @if(!empty($featuredCoupon['max_cap_note']))
+                                        ({{ __($featuredCoupon['max_cap_note']) }})
+                                    @endif
+                                </p>
                 @else
                     <h2>{{ __('Owner Promo Codes & B2B Referral Rewards') }}</h2>
-                    <p>{{ __('Active promotional coupons can be redeemed at company checkout by Organization Admins, and existing owners earn B2B referral credits when another company joins.') }}</p>
+                    <p>{{ __('Active promotional coupons can be redeemed at company checkout by Organization Admins, and existing owners earn B2B referral credits when another company joins.') }}
+                    </p>
                 @endif
 
                 <div class="lp-offer-rules">
@@ -39,7 +40,8 @@
 
                 <div class="lp-offer-pills">
                     @if($featuredCoupon)
-                        <span class="lp-offer-pill">✓ {{ __(':code — :discount', ['code' => $featuredCoupon['code'], 'discount' => __($featuredCoupon['discount_label'])]) }}</span>
+                        <span class="lp-offer-pill">✓
+                            {{ __(':code — :discount', ['code' => $featuredCoupon['code'], 'discount' => __($featuredCoupon['discount_label'])]) }}</span>
                     @endif
                     <span class="lp-offer-pill">✓ {{ __('B2B Referral Link in Dashboard') }}</span>
                     <span class="lp-offer-pill">✓ {{ __('Business Owners Only (Not Staff Seats)') }}</span>
@@ -69,7 +71,7 @@
                     </div>
                     <p style="font-size:0.82rem;margin:0 0 1rem;color:rgba(255,255,255,0.88);">
                         {{ __('Applies to Cycle 1 for new Org Admin company registrations via Razorpay mandate; standard monthly rate applies from Cycle 2. Cancel anytime.') }}
-                        {{ __($tax['summary_note'] ?? 'No GST charged currently (Businzo Technologies is currently unregistered / below the GST threshold).') }}
+                        {{ __($tax['summary_note'] ?? 'No GST charged currently (Businzo Technologies is a GST-unregistered partnership firm below the GST registration threshold).') }}
                     </p>
                 @else
                     <p style="font-size:0.92rem;margin:0 0 1.15rem;color:rgba(255,255,255,0.9);">
@@ -83,15 +85,15 @@
                         <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
                     </a>
                 @else
-                    <a href="{{ route('register') }}" class="lp-btn-hero lp-btn-white">
-                        <span>{{ $featuredCoupon
-                            ? __('Register & Apply :code', ['code' => $featuredCoupon['code']])
-                            : __('Create Company Account') }}</span>
-                        <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
-                    </a>
-                    <a href="{{ route('login') }}" class="lp-btn-hero lp-btn-ghost">
-                        <span>{{ __('Log In for Your Referral Link') }}</span>
-                    </a>
+                            <a href="{{ route('register') }}" class="lp-btn-hero lp-btn-white">
+                                <span>{{ $featuredCoupon
+                    ? __('Register & Apply :code', ['code' => $featuredCoupon['code']])
+                    : __('Create Company Account') }}</span>
+                                <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
+                            </a>
+                            <a href="{{ route('login') }}" class="lp-btn-hero lp-btn-ghost">
+                                <span>{{ __('Log In for Your Referral Link') }}</span>
+                            </a>
                 @endauth
             </div>
         </div>

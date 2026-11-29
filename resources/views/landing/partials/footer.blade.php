@@ -1,7 +1,15 @@
 <footer class="lp-footer">
     <div class="lp-container lp-footer-grid">
         <div class="lp-footer-brand">
-            <strong>{{ $brandName }}</strong> &copy; {{ date('Y') }} · {{ __($legalEntity) }}.
+            <a href="{{ route('home') }}" class="lp-footer-logo-link" aria-label="{{ $brandName }}">
+                @include('partials.brand-logo', [
+                    'variant' => 'footer',
+                    'brandName' => $brandName,
+                ])
+            </a>
+            <div class="lp-footer-legal-line">
+                <strong>{{ $brandName }}</strong> &copy; {{ date('Y') }} · {{ __($legalEntity) }}.
+            </div>
             <p class="lp-footer-desc">
                 {{ __('Simple WhatsApp & Sales CRM for Growing Indian Businesses (:domain).', ['domain' => $domain]) }}
                 @if(!empty($taxSummary))

@@ -1,15 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
   <defs>
-    <linearGradient id="crmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3525cd"/>
+    <linearGradient id="relxBgGrad" x1="48" y1="36" x2="468" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2c1ec2"/>
+      <stop offset="52%" stop-color="#3525cd"/>
       <stop offset="100%" stop-color="#4f46e5"/>
     </linearGradient>
+    <radialGradient id="relxGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(136 112) rotate(48) scale(360)">
+      <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="relxRibbonTop" x1="158" y1="142" x2="344" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#eef2ff"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="relxRibbonLeg" x1="244" y1="264" x2="344" y2="368" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0e7ff"/>
+      <stop offset="100%" stop-color="#c7d2fe"/>
+    </linearGradient>
+    <linearGradient id="relxBeacon" x1="316" y1="130" x2="362" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <mask id="relxBeaconKnockout">
+      <rect width="512" height="512" fill="#ffffff"/>
+      <circle cx="338" cy="154" r="39" fill="#000000"/>
+    </mask>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#crmGrad)"/>
-  <g fill="#ffffff">
-    <rect x="120" y="120" width="120" height="120" rx="28" opacity="0.98"/>
-    <rect x="272" y="120" width="120" height="120" rx="28" opacity="0.78"/>
-    <rect x="120" y="272" width="120" height="120" rx="28" opacity="0.78"/>
-    <rect x="272" y="272" width="120" height="120" rx="28" opacity="0.98"/>
+
+  <!-- Squircle Brand Badge -->
+  <rect width="512" height="512" rx="124" fill="url(#relxBgGrad)"/>
+  <rect width="512" height="512" rx="124" fill="url(#relxGlow)"/>
+  <rect x="3" y="3" width="506" height="506" rx="121" stroke="#ffffff" stroke-opacity="0.16" stroke-width="6"/>
+
+  <!-- R-Ribbon Mark with clean knockout around the reminder beacon -->
+  <g mask="url(#relxBeaconKnockout)">
+    <!-- Diagonal Leg (flows smoothly from the embracing bridge) -->
+    <path d="M 244 264 L 344 368"
+          stroke="url(#relxRibbonLeg)"
+          stroke-width="46"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Upper Arch & Crest -->
+    <path d="M 158 220 L 158 188 C 158 156 182 142 218 142 L 268 142 C 318 142 344 168 344 202 C 344 238 316 260 266 260"
+          stroke="url(#relxRibbonTop)"
+          stroke-width="46"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+
+    <!-- Lower Embracing Stem & Bridge (drawn over to unify smoothly) -->
+    <path d="M 158 368 L 158 308 C 158 274 182 260 218 260 L 268 260"
+          stroke="#ffffff"
+          stroke-width="46"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
   </g>
+
+  <!-- Gentle Whisper-Soft Reminder Halo Arc -->
+  <path d="M 326 111 A 44 44 0 0 1 381 165"
+        stroke="#6ee7b7"
+        stroke-width="10"
+        stroke-linecap="round"
+        stroke-opacity="0.92"/>
+
+  <!-- Calm Mint-Emerald Reminder Beacon -->
+  <circle cx="338" cy="154" r="24" fill="url(#relxBeacon)"/>
 </svg>

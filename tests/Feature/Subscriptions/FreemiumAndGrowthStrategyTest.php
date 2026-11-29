@@ -382,4 +382,77 @@ class FreemiumAndGrowthStrategyTest extends TestCase
         $this->assertDatabaseMissing('subscriptions', ['organization_id' => $org->id]);
         $this->get('/dashboard')->assertOk();
     }
+
+    public function test_active_paid_org_must_cancel_before_switching_to_freemium_and_can_switch_after_cycle_end_cancel(): void
+    {
+        $starter = SubscriptionPlan::query()->where('code', 'starter')->firstOrFail();
+        $freemium = SubscriptionPlan::query()->where('code', 'freemium')->firstOrFail();
+
+        $this->post('/register', [
+            'name' => 'Rohan Mehta',
+            'email' => 'rohan@paidswitch.in',
+            'organization_name' => 'Mehta Enterprises',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'subscription_plan_id' => $starter->id,
+        ])->assertRedirect(route('subscription.index', ['checkout' => 1]));
+
+        $org = Organization::query()->where('name', 'Mehta Enterprises')->firstOrFail();
+        $paidSub = Subscription::query()->where('organization_id', $org->id)->latest('id')->firstOrFail();
+        $paidSub->update([
+            'status' => 'active',
+            'razorpay_subscription_id' => 'sub_rzp_paid_001',
+            'current_period_start' => now(),
+            'current_period_end' => now()->addMonth(),
+        ]);
+
+        // Uncancelled active paid subscription cannot switch to Freemium directly.
+        $this->postJson(route('ajax.subscription.checkout'), [
+            'subscription_plan_id' => $freemium->id,
+        ])->assertStatus(422)
+            ->assertJsonPath('message', 'Cancel your active paid subscription before switching to the Freemium plan.');
+
+        // Cancel via Razorpay at cycle end.
+        Http::fake([
+            'https://api.razorpay.com/v1/subscriptions/sub_rzp_paid_001/cancel' => Http::response([
+                'id' => 'sub_rzp_paid_001',
+                'status' => 'active',
+                'cancel_at_cycle_end' => true,
+            ], 200),
+        ]);
+
+        $this->postJson(route('ajax.subscription.cancel'), [
+            'cancel_at_cycle_end' => true,
+        ])->assertOk()
+            ->assertJsonPath('cancel_at_period_end', true);
+
+        $paidSub->refresh();
+        $this->assertSame('active', $paidSub->status);
+        $this->assertTrue($paidSub->cancel_at_period_end);
+        $this->assertNotNull($paidSub->cancelled_at);
+        $originalCancelledAt = $paidSub->cancelled_at->toDateTimeString();
+
+        $this->get(route('subscription.index'))
+            ->assertOk()
+            ->assertSee('CANCELLING AT PERIOD END')
+            ->assertSee('Cancellation scheduled');
+
+        // Now switching to Freemium succeeds without calling Razorpay again and supersedes the cancelled paid subscription.
+        $this->postJson(route('ajax.subscription.checkout'), [
+            'subscription_plan_id' => $freemium->id,
+        ])->assertOk()
+            ->assertJsonPath('free_activated', true)
+            ->assertJsonPath('redirect_url', route('dashboard'));
+
+        $paidSub->refresh();
+        $this->assertSame('cancelled', $paidSub->status);
+        $this->assertSame($originalCancelledAt, $paidSub->cancelled_at?->toDateTimeString());
+
+        $newSub = Subscription::query()->where('organization_id', $org->id)->latest('id')->firstOrFail();
+        $this->assertSame($freemium->id, $newSub->subscription_plan_id);
+        $this->assertSame('active', $newSub->status);
+        $this->assertSame(0, $newSub->base_amount_paise);
+
+        $this->get('/dashboard')->assertOk();
+    }
 }

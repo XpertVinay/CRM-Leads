@@ -52,7 +52,7 @@ class PlatformBillingSetting extends Model
 
     public static function current(): self
     {
-        if (! Schema::hasTable('platform_billing_settings')) {
+        if (!Schema::hasTable('platform_billing_settings')) {
             return new self(self::defaults());
         }
 
@@ -62,7 +62,7 @@ class PlatformBillingSetting extends Model
         }
 
         $record = static::query()->orderBy('id')->first();
-        if (! $record instanceof self) {
+        if (!$record instanceof self) {
             $record = static::query()->create(self::defaults());
         }
 
@@ -79,14 +79,14 @@ class PlatformBillingSetting extends Model
         return [
             'brand_name' => (string) config('relxcrm.brand.name', 'RELXCRM'),
             'domain' => (string) config('relxcrm.brand.domain', 'relxcrm.com'),
-            'legal_entity_name' => (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Unregistered)'),
+            'legal_entity_name' => (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Partnership)'),
             'support_email' => (string) config('relxcrm.support.email', 'support@relxcrm.com'),
             'support_hours' => (string) config('relxcrm.support.hours', 'Mon–Sat, 10:00 AM – 7:00 PM IST'),
             'gst_enabled' => false,
             'gst_number' => null,
             'gst_rate_percent' => 0.0,
             'tax_label' => 'GST',
-            'tax_note' => 'No GST charged currently (Businzo Technologies is currently unregistered / below the GST threshold).',
+            'tax_note' => 'No GST charged currently (Businzo Technologies is a GST-unregistered partnership firm below the GST registration threshold).',
         ];
     }
 
@@ -97,7 +97,7 @@ class PlatformBillingSetting extends Model
 
     public function effectiveTaxRate(): float
     {
-        if (! $this->gst_enabled) {
+        if (!$this->gst_enabled) {
             return 0.0;
         }
 

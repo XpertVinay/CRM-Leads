@@ -8,7 +8,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>@yield('title') — {{ $brandName }}</title>
-    <meta name="description" content="@yield('meta_description', __(':brand legal and billing policies.', ['brand' => $brandName]))">
+    <meta name="description"
+        content="@yield('meta_description', __(':brand legal and billing policies.', ['brand' => $brandName]))">
     @include('partials.pwa-head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,14 +26,15 @@
 <body class="lp-body">
     <header class="lp-nav">
         <div class="lp-container lp-nav-inner">
-            <a href="{{ route('home') }}" class="lp-logo">
-                <span class="lp-logo-badge">
-                    <span class="material-symbols-outlined" style="font-size:21px;font-variation-settings:'FILL' 1;">dataset</span>
-                </span>
-                <span>{{ $brandName }}</span>
+            <a href="{{ route('home') }}" class="lp-logo" aria-label="{{ $brandName }}">
+                @include('partials.brand-logo', [
+                    'variant' => 'nav',
+                    'brandName' => $brandName,
+                ])
             </a>
 
-            <button type="button" class="lp-mobile-toggle" data-lp-nav-toggle aria-label="{{ __('Open menu') }}" aria-expanded="false">
+            <button type="button" class="lp-mobile-toggle" data-lp-nav-toggle aria-label="{{ __('Open menu') }}"
+                aria-expanded="false">
                 <span class="material-symbols-outlined">menu</span>
             </button>
 
@@ -44,6 +46,7 @@
             </ul>
 
             <div class="lp-nav-actions">
+                @include('partials.pwa-install-button', ['id' => 'crm-pwa-install-btn'])
                 @include('partials.language-switcher', ['switcherId' => 'legal'])
                 @auth
                     <a href="{{ url('/dashboard') }}" class="crm-btn crm-btn-primary">{{ __('Dashboard') }}</a>
@@ -65,7 +68,7 @@
 
     @include('landing.partials.footer', [
         'brandName' => $brandName,
-        'legalEntity' => $legal['legal_entity'] ?? 'Businzo Technologies (Unregistered)',
+        'legalEntity' => $legal['legal_entity'] ?? 'Businzo Technologies (Partnership)',
         'supportEmail' => $legal['support_email'] ?? 'support@relxcrm.com',
         'supportHours' => $legal['support_hours'] ?? 'Mon–Sat, 10:00 AM – 7:00 PM IST',
         'domain' => $legal['domain'] ?? 'relxcrm.com',

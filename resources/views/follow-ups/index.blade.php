@@ -39,24 +39,26 @@
     </div>
 
     <div class="crm-card">
-        <table class="crm-table">
-            <thead>
-                <tr>
-                    <th>Lead</th>
-                    <th>Type</th>
-                    <th>Due At</th>
-                    <th>Assigned To</th>
-                    <th>Status</th>
-                    <th>Notes</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="followups-tbody">
-                <tr>
-                    <td colspan="7" class="crm-muted">Loading follow-ups...</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
+                    <tr>
+                        <th>Lead</th>
+                        <th>Type</th>
+                        <th>Due At</th>
+                        <th>Assigned To</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="followups-tbody">
+                    <tr>
+                        <td colspan="7" class="crm-muted">Loading follow-ups...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div id="followup-modal" class="crm-modal-backdrop">

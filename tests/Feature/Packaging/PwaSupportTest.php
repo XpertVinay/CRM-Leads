@@ -72,6 +72,12 @@ class PwaSupportTest extends TestCase
         $this->assertStringContainsString('SKIP_WAITING', $sw);
         $this->assertStringContainsString("request.mode === 'navigate'", $sw);
 
+        $pwaJs = File::get($pwaJsPath);
+        $this->assertStringContainsString('data-pwa-install-btn', $pwaJs);
+        $this->assertStringContainsString('beforeinstallprompt', $pwaJs);
+        $this->assertStringContainsString('appinstalled', $pwaJs);
+        $this->assertStringContainsString('maxTouchPoints', $pwaJs);
+
         $htaccess = File::get($htaccessPath);
         $this->assertStringContainsString('application/manifest+json .webmanifest', $htaccess);
         $this->assertStringContainsString('Service-Worker-Allowed', $htaccess);
@@ -79,7 +85,7 @@ class PwaSupportTest extends TestCase
 
     public function test_public_and_authenticated_pages_render_pwa_tags_without_vite(): void
     {
-        foreach (['/', '/login', '/register'] as $route) {
+        foreach (['/', '/login', '/register', route('legal.privacy'), route('legal.terms'), route('legal.billing')] as $route) {
             $response = $this->get($route);
             $response->assertOk()
                 ->assertDontSee('@vite', false)
@@ -88,8 +94,14 @@ class PwaSupportTest extends TestCase
                 ->assertSee('name="theme-color" content="#3525cd"', false)
                 ->assertSee('icons/apple-touch-icon.png', false)
                 ->assertSee('assets/js/pwa.js', false)
+                ->assertSee('crm-pwa-install-btn', false)
+                ->assertSee('data-pwa-install-btn', false)
                 ->assertSee('crm-pwa-install-banner', false);
         }
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('crm-pwa-hero-install-btn', false);
 
         ['organization' => $org, 'user' => $admin] = $this->createOrgWithUser(TenantRole::OrgAdmin->value);
         $this->actingAsOrgMember($admin, $org);
@@ -100,6 +112,7 @@ class PwaSupportTest extends TestCase
             ->assertSee('manifest.webmanifest', false)
             ->assertSee('assets/js/pwa.js', false)
             ->assertSee('crm-pwa-install-btn', false)
+            ->assertSee('data-pwa-install-btn', false)
             ->assertSee('crm-pwa-offline-bar', false);
     }
 
@@ -131,12 +144,16 @@ class PwaSupportTest extends TestCase
             ->assertOk()
             ->assertSee('name="theme-color" content="#3525cd"', false)
             ->assertSee('icons/apple-touch-icon.png', false)
+            ->assertDontSee('crm-pwa-install-btn', false)
+            ->assertDontSee('data-pwa-install-btn', false)
             ->assertDontSee('crm-pwa-install-banner', false)
             ->assertDontSee('assets/js/pwa.js', false);
 
         $this->get('/go/' . $inactiveLink->slug)
             ->assertStatus(410)
             ->assertSee('name="theme-color" content="#3525cd"', false)
+            ->assertDontSee('crm-pwa-install-btn', false)
+            ->assertDontSee('data-pwa-install-btn', false)
             ->assertDontSee('crm-pwa-install-banner', false)
             ->assertDontSee('assets/js/pwa.js', false);
     }
@@ -148,6 +165,8 @@ class PwaSupportTest extends TestCase
             $this->assertArrayHasKey('Install App', $decoded);
             $this->assertArrayHasKey('Refresh', $decoded);
             $this->assertArrayHasKey('You are currently offline. Live CRM actions require an internet connection.', $decoded);
+            $this->assertArrayHasKey('Tap Share then "Add to Home Screen" for quick app access.', $decoded);
+            $this->assertArrayHasKey('Tap the Share icon and choose "Add to Home Screen" to install.', $decoded);
         }
     }
 }

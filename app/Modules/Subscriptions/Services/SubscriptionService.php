@@ -31,12 +31,23 @@ class SubscriptionService
         User $actor,
     ): Subscription {
         $subscription = DB::transaction(function () use ($organization, $plan, $actor): Subscription {
+            $now = now();
+
             Subscription::query()
                 ->where('organization_id', $organization->id)
-                ->where('status', 'pending_payment')
+                ->whereIn('status', ['pending_payment', 'active', 'authenticated'])
+                ->whereNull('cancelled_at')
                 ->update([
                     'status' => 'cancelled',
-                    'cancelled_at' => now(),
+                    'cancelled_at' => $now,
+                ]);
+
+            Subscription::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('status', ['pending_payment', 'active', 'authenticated'])
+                ->whereNotNull('cancelled_at')
+                ->update([
+                    'status' => 'cancelled',
                 ]);
 
             $sub = Subscription::query()->create([

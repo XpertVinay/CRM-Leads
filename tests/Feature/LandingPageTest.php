@@ -27,7 +27,7 @@ class LandingPageTest extends TestCase
             ->assertDontSee('LeadFlow CRM', false)
             ->assertSee('RELXCRM')
             ->assertSee('relxcrm.com/dashboard', false)
-            ->assertSee('Businzo Technologies (Unregistered)')
+            ->assertSee('Businzo Technologies (Partnership)')
             ->assertSee('support@relxcrm.com')
             ->assertSee('assets/css/landing.css')
             ->assertSee('assets/js/landing.js')
@@ -43,7 +43,7 @@ class LandingPageTest extends TestCase
             ->assertSee('Gold Plan')
             ->assertSee('4,999/mo')
             ->assertSee('Zero-Card Freemium Entry')
-            ->assertSee('No GST charged currently')
+            ->assertSee('No GST charged currently (Businzo Technologies is a GST-unregistered partnership firm below the GST registration threshold).')
             ->assertSee('WELCOME20')
             ->assertSee('FESTIVE500')
             ->assertSee('Zoho CRM / Bigin')
@@ -81,7 +81,7 @@ class LandingPageTest extends TestCase
             ->assertSee('₹500 off')
             ->assertSee('₹1,999')
             ->assertSee('₹4,499')
-            ->assertSee('Businzo Technologies (Unregistered)')
+            ->assertSee('Businzo Technologies (Partnership)')
             ->assertSee('No GST charged currently');
     }
 
@@ -131,9 +131,13 @@ class LandingPageTest extends TestCase
                 ->assertOk()
                 ->assertDontSee('/build/assets/')
                 ->assertDontSee('leadflow.in', false)
-                ->assertSee('Businzo Technologies (Unregistered)')
+                ->assertSee('Businzo Technologies (Partnership)')
                 ->assertSee('support@relxcrm.com');
         }
+
+        $this->get(route('legal.billing'))
+            ->assertOk()
+            ->assertSee('No GST charged currently (Businzo Technologies is a GST-unregistered partnership firm below the GST registration threshold).');
     }
 
     public function test_authenticated_user_sees_dashboard_cta_on_landing_page(): void

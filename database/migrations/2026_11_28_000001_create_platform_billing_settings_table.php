@@ -4,15 +4,14 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         Schema::create('platform_billing_settings', function (Blueprint $table): void {
             $table->id();
             $table->string('brand_name', 120)->default('RELXCRM');
             $table->string('domain', 120)->default('relxcrm.com');
-            $table->string('legal_entity_name', 191)->default('Businzo Technologies (Unregistered)');
+            $table->string('legal_entity_name', 191)->default('Businzo Technologies (Partnership)');
             $table->string('support_email', 191)->default('support@relxcrm.com');
             $table->string('support_hours', 120)->default('Mon–Sat, 10:00 AM – 7:00 PM IST');
             $table->boolean('gst_enabled')->default(false);

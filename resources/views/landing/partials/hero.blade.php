@@ -34,13 +34,18 @@
                     </a>
                 @else
                     <a href="{{ route('register', ['plan' => 'freemium']) }}" class="lp-btn-hero lp-btn-primary">
-                        <span>{{ __('Start Free — ₹0 Forever') }}</span>
+                        <span>{{ __('Start Free') }}</span>
                         <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
                     </a>
                     <a href="#plans" class="lp-btn-hero lp-btn-secondary">
                         <span>{{ __('Compare Free & Paid (From :price/mo)', ['price' => $starterPrice]) }}</span>
                     </a>
                 @endauth
+                @include('partials.pwa-install-button', [
+                    'id' => 'crm-pwa-hero-install-btn',
+                    'class' => 'lp-btn-hero lp-btn-secondary crm-pwa-install-hero-btn',
+                    'iconSize' => 19,
+                ])
             </div>
 
             <div class="lp-hero-micro">
@@ -126,15 +131,15 @@
                                     <div class="lp-bar-head">
                                         <span>{{ __('Google Search') }}</span><strong>24%</strong>
                                     </div>
-                                    <div class="lp-bar-track"><i
-                                            style="width:24%;background:var(--crm-success);"></i></div>
+                                    <div class="lp-bar-track"><i style="width:24%;background:var(--crm-success);"></i>
+                                    </div>
                                 </div>
                                 <div class="lp-bar-row">
                                     <div class="lp-bar-head">
                                         <span>{{ __('Referral Link') }}</span><strong>14%</strong>
                                     </div>
-                                    <div class="lp-bar-track"><i
-                                            style="width:14%;background:var(--crm-tertiary);"></i></div>
+                                    <div class="lp-bar-track"><i style="width:14%;background:var(--crm-tertiary);"></i>
+                                    </div>
                                 </div>
                             </div>
                         </div>

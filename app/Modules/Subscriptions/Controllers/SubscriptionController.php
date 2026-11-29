@@ -142,6 +142,8 @@ class SubscriptionController extends Controller
                 ->where('organization_id', $organization->id)
                 ->whereIn('status', ['active', 'authenticated'])
                 ->where('base_amount_paise', '>', 0)
+                ->where('cancel_at_period_end', false)
+                ->whereNull('cancelled_at')
                 ->latest('id')
                 ->first();
 

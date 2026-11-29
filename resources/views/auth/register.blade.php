@@ -174,11 +174,11 @@
 
             @if($hasPlans)
                 <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
-                    <button type="button" id="reg-next-step-btn" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:210px;">
+                    <button type="button" id="reg-next-step-btn" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:min(100%, 210px);">
                         <span>{{ __('Continue to Subscription') }}</span>
                         <span class="material-symbols-outlined" style="font-size: 19px;">arrow_forward</span>
                     </button>
-                    <button type="button" id="reg-register-free-btn" class="crm-btn crm-btn-secondary crm-btn-lg" style="flex:1; min-width:210px;">
+                    <button type="button" id="reg-register-free-btn" class="crm-btn crm-btn-secondary crm-btn-lg" style="flex:1; min-width:min(100%, 210px);">
                         <span>{{ __('Register Free (Skip Paid Plans)') }}</span>
                         <span class="material-symbols-outlined" style="font-size: 19px;">bolt</span>
                     </button>
@@ -336,7 +336,7 @@
                         <span class="material-symbols-outlined" style="font-size: 19px;">arrow_back</span>
                         <span>{{ __('Back') }}</span>
                     </button>
-                    <button type="submit" id="reg-submit-btn" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:220px;">
+                    <button type="submit" id="reg-submit-btn" class="crm-btn crm-btn-primary crm-btn-lg" style="flex:1; min-width:min(100%, 220px);">
                         <span id="reg-submit-label">{{ __('Register & Proceed to Payment') }}</span>
                         <span class="material-symbols-outlined" style="font-size: 19px;">arrow_forward</span>
                     </button>

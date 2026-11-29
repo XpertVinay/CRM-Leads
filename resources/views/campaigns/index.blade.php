@@ -13,25 +13,27 @@
     </div>
 
     <div class="crm-card">
-        <table class="crm-table">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Platform</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Clicks</th>
-                    <th>Leads</th>
-                    <th>Won</th>
-                    <th>Conv. %</th>
-                </tr>
-            </thead>
-            <tbody id="campaigns-tbody">
-                <tr>
-                    <td colspan="8" class="crm-muted">Loading campaigns...</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Platform</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Clicks</th>
+                        <th>Leads</th>
+                        <th>Won</th>
+                        <th>Conv. %</th>
+                    </tr>
+                </thead>
+                <tbody id="campaigns-tbody">
+                    <tr>
+                        <td colspan="8" class="crm-muted">Loading campaigns...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div id="campaign-modal" class="crm-modal-backdrop">

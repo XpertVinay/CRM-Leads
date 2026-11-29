@@ -6,9 +6,9 @@
     <section id="growth-strategy" class="lp-section">
         <div class="lp-container">
             <div class="lp-section-head">
-                <div class="lp-eyebrow">{{ __('Built for Rapid Adoption & Growth') }}</div>
-                <h2>{{ __('From ₹0 Freemium Onboarding to High-Velocity Sales Teams') }}</h2>
-                <p>{{ __('Every workspace includes built-in onboarding milestones, vertical templates, and double-sided B2B referral rewards designed to activate teams in minutes.') }}</p>
+                <h2>{{ __('From ₹0 Free Onboarding to High-Velocity Sales Teams') }}</h2>
+                <p>{{ __('Every workspace includes built-in onboarding milestones, vertical templates, and double-sided B2B referral rewards designed to activate teams in minutes.') }}
+                </p>
             </div>
 
             <div class="lp-growth-grid">

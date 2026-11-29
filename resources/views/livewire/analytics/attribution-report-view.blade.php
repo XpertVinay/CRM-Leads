@@ -9,37 +9,39 @@
     </div>
 
     <div class="crm-card">
-        <table class="crm-table">
-            <thead>
-                <tr>
-                    <th>Campaign</th>
-                    <th>Clicks</th>
-                    <th>Leads</th>
-                    <th>Conversations</th>
-                    <th>Won Deals</th>
-                    <th>Ad Spend</th>
-                    <th>Revenue</th>
-                    <th>CPA</th>
-                    <th>ROAS</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($report['campaigns'] as $row)
+        <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
                     <tr>
-                        <td>{{ $row['name'] }} <span class="crm-muted">({{ $row['code'] }})</span></td>
-                        <td>{{ $row['clicks'] }}</td>
-                        <td>{{ $row['leads'] }}</td>
-                        <td>{{ $row['qualified_conversations'] }}</td>
-                        <td>{{ $row['won_deals'] }}</td>
-                        <td>${{ number_format($row['ad_spend'], 2) }}</td>
-                        <td>${{ number_format($row['revenue'], 2) }}</td>
-                        <td>${{ number_format($row['cpa'], 2) }}</td>
-                        <td>{{ $row['roas'] }}x</td>
+                        <th>Campaign</th>
+                        <th>Clicks</th>
+                        <th>Leads</th>
+                        <th>Conversations</th>
+                        <th>Won Deals</th>
+                        <th>Ad Spend</th>
+                        <th>Revenue</th>
+                        <th>CPA</th>
+                        <th>ROAS</th>
                     </tr>
-                @empty
-                    <tr><td colspan="9" class="crm-muted">No tracking links yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @forelse($report['campaigns'] as $row)
+                        <tr>
+                            <td>{{ $row['name'] }} <span class="crm-muted">({{ $row['code'] }})</span></td>
+                            <td>{{ $row['clicks'] }}</td>
+                            <td>{{ $row['leads'] }}</td>
+                            <td>{{ $row['qualified_conversations'] }}</td>
+                            <td>{{ $row['won_deals'] }}</td>
+                            <td>${{ number_format($row['ad_spend'], 2) }}</td>
+                            <td>${{ number_format($row['revenue'], 2) }}</td>
+                            <td>${{ number_format($row['cpa'], 2) }}</td>
+                            <td>{{ $row['roas'] }}x</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="9" class="crm-muted">No tracking links yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

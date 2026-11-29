@@ -3,56 +3,83 @@
 @section('title', 'Organizations — CRM')
 
 @section('content')
-    <h1 class="crm-page-title">Organizations</h1>
-    <p class="crm-muted crm-mb-2">Switch workspaces, create new tenant organizations, or configure active settings.</p>
+    <div class="crm-page-header">
+        <div>
+            <h1 class="crm-page-title">Organizations</h1>
+        </div>
+    </div>
 
-    <div class="crm-grid crm-grid-2">
-        <div class="crm-card">
+    <div class="crm-org-layout">
+        <div class="crm-card" style="margin-bottom:0;">
             <div class="crm-card-header">
                 <h2 class="crm-card-title">Your Organizations</h2>
+                <span class="crm-badge">{{ $organizations->count() }}</span>
             </div>
-            <div class="crm-table-wrap">
-                <table class="crm-table">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($organizations as $org)
-                            <tr>
-                                <td>
-                                    <strong>{{ $org->name }}</strong>
-                                    <div class="crm-muted">{{ $org->slug }}</div>
-                                </td>
-                                <td><x-role-badge :role="$org->pivot?->role ?? 'superadmin'" /></td>
-                                <td><span class="crm-badge crm-badge-{{ $org->status }}">{{ $org->status }}</span></td>
-                                <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                                    @if($activeOrganization && $activeOrganization->id === $org->id)
-                                        <span class="crm-muted">Active</span>
+
+            @if($organizations->isEmpty())
+                <div style="padding:1.5rem; border:1px dashed var(--crm-border); border-radius:var(--crm-radius-md); text-align:center;"
+                    class="crm-muted">
+                    No organizations available yet.
+                </div>
+            @else
+                <div class="crm-org-cards-grid">
+                    @foreach($organizations as $org)
+                        @php
+                            $isCurrentOrg = $activeOrganization && $activeOrganization->id === $org->id;
+                            $orgInitial = mb_strtoupper(mb_substr(trim((string) $org->name), 0, 1) ?: 'O');
+                        @endphp
+                        <article class="crm-org-card {{ $isCurrentOrg ? 'is-active' : '' }}">
+                            <div class="crm-org-card-head">
+                                <div class="crm-org-card-identity">
+                                    <span class="crm-org-avatar" aria-hidden="true">{{ $orgInitial }}</span>
+                                    <div style="min-width:0;">
+                                        <div class="crm-org-card-title">{{ $org->name }}</div>
+                                        <div class="crm-org-card-slug">{{ $org->slug }}</div>
+                                    </div>
+                                </div>
+                                <span class="crm-badge crm-badge-{{ $org->status }}"
+                                    style="text-transform:capitalize; flex-shrink:0;">{{ $org->status }}</span>
+                            </div>
+
+                            <div class="crm-org-card-meta">
+                                <x-role-badge :role="$org->pivot?->role ?? 'superadmin'" />
+                                <span class="crm-org-meta-chip">{{ $org->timezone ?: 'UTC' }} &middot;
+                                    {{ $org->currency ?: 'USD' }}</span>
+                            </div>
+
+                            <div class="crm-org-card-actions">
+                                <div>
+                                    @if($isCurrentOrg)
+                                        <span class="crm-badge crm-badge-open">
+                                            <span class="material-symbols-outlined" style="font-size:14px;">check_circle</span>
+                                            <span>Active</span>
+                                        </span>
                                     @elseif($org->isActive())
-                                        <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm js-switch-org" data-org-id="{{ $org->id }}">Switch</button>
+                                        <button type="button" class="crm-btn crm-btn-primary crm-btn-sm js-switch-org"
+                                            data-org-id="{{ $org->id }}">Switch</button>
                                     @endif
-                                    @if(auth()->user()?->isSuperadmin())
-                                        <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" onclick="CRM.openEditOrg({{ $org->id }}, @js($org->name), @js($org->primary_contact_email ?? ''), @js($org->timezone), @js($org->currency), @js($org->status))">Edit</button>
-                                        <form method="POST" action="{{ route('superadmin.organizations.destroy', $org) }}" onsubmit="return confirm('Delete this organization?')" style="margin:0;">
+                                </div>
+
+                                @if(auth()->user()?->isSuperadmin())
+                                    <div class="crm-org-card-admin-actions">
+                                        <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm"
+                                            onclick="CRM.openEditOrg({{ $org->id }}, @js($org->name), @js($org->primary_contact_email ?? ''), @js($org->timezone), @js($org->currency), @js($org->status))">Edit</button>
+                                        <form method="POST" action="{{ route('superadmin.organizations.destroy', $org) }}"
+                                            onsubmit="return confirm('Delete this organization?')" style="margin:0;">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="crm-btn crm-btn-danger crm-btn-sm">Delete</button>
                                         </form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                                    </div>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
-        <div class="crm-card">
+        <div class="crm-card" style="margin-bottom:0;">
             <div class="crm-card-header">
                 <h2 class="crm-card-title">Provision New Organization</h2>
             </div>
@@ -90,7 +117,8 @@
             <div class="crm-modal">
                 <div class="crm-modal-header">
                     <h2>Edit Organization</h2>
-                    <button type="button" class="crm-modal-close" onclick="CRM.closeModal('superadmin-edit-org-modal')">&times;</button>
+                    <button type="button" class="crm-modal-close"
+                        onclick="CRM.closeModal('superadmin-edit-org-modal')">&times;</button>
                 </div>
                 <form id="superadmin-edit-org-form" method="POST" action="">
                     @csrf
@@ -121,7 +149,8 @@
                         </select>
                     </div>
                     <div class="crm-modal-footer">
-                        <button type="button" class="crm-btn crm-btn-secondary" onclick="CRM.closeModal('superadmin-edit-org-modal')">Cancel</button>
+                        <button type="button" class="crm-btn crm-btn-secondary"
+                            onclick="CRM.closeModal('superadmin-edit-org-modal')">Cancel</button>
                         <button type="submit" class="crm-btn crm-btn-primary">Save</button>
                     </div>
                 </form>
@@ -152,19 +181,23 @@
                 <div class="crm-grid crm-grid-2">
                     <div class="crm-form-group">
                         <label class="crm-label" for="edit_org_name">Name</label>
-                        <input id="edit_org_name" class="crm-input" type="text" name="name" value="{{ $activeOrganization->name }}" required>
+                        <input id="edit_org_name" class="crm-input" type="text" name="name"
+                            value="{{ $activeOrganization->name }}" required>
                     </div>
                     <div class="crm-form-group">
                         <label class="crm-label" for="edit_org_email">Primary Contact Email</label>
-                        <input id="edit_org_email" class="crm-input" type="email" name="primary_contact_email" value="{{ $activeOrganization->primary_contact_email }}">
+                        <input id="edit_org_email" class="crm-input" type="email" name="primary_contact_email"
+                            value="{{ $activeOrganization->primary_contact_email }}">
                     </div>
                     <div class="crm-form-group">
                         <label class="crm-label" for="edit_org_timezone">Timezone</label>
-                        <input id="edit_org_timezone" class="crm-input" type="text" name="timezone" value="{{ $activeOrganization->timezone }}" required>
+                        <input id="edit_org_timezone" class="crm-input" type="text" name="timezone"
+                            value="{{ $activeOrganization->timezone }}" required>
                     </div>
                     <div class="crm-form-group">
                         <label class="crm-label" for="edit_org_currency">Currency</label>
-                        <input id="edit_org_currency" class="crm-input" type="text" name="currency" value="{{ $activeOrganization->currency }}" maxlength="3" required>
+                        <input id="edit_org_currency" class="crm-input" type="text" name="currency"
+                            value="{{ $activeOrganization->currency }}" maxlength="3" required>
                     </div>
                 </div>
                 <button type="submit" class="crm-btn crm-btn-primary">Save Settings</button>
@@ -174,14 +207,14 @@
 @endsection
 
 @push('scripts')
-<script>
-$(function () {
-    $('.js-switch-org').on('click', function () {
-        var orgId = $(this).data('org-id');
-        $.post('/ajax/organizations/switch', { organization_id: orgId })
-            .done(function () { window.location.reload(); })
-            .fail(function (xhr) { window.CrmUi.renderErrors(null, xhr); });
-    });
-});
-</script>
+    <script>
+        $(function () {
+            $('.js-switch-org').on('click', function () {
+                var orgId = $(this).data('org-id');
+                $.post('/ajax/organizations/switch', { organization_id: orgId })
+                    .done(function () { window.location.reload(); })
+                    .fail(function (xhr) { window.CrmUi.renderErrors(null, xhr); });
+            });
+        });
+    </script>
 @endpush

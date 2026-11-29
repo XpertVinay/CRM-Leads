@@ -1,11 +1,10 @@
 <header class="lp-nav">
     <div class="lp-container lp-nav-inner">
-        <a href="{{ route('home') }}" class="lp-logo">
-            <span class="lp-logo-badge">
-                <span class="material-symbols-outlined"
-                    style="font-size:21px;font-variation-settings:'FILL' 1;">dataset</span>
-            </span>
-            <span>{{ $brandName }}</span>
+        <a href="{{ route('home') }}" class="lp-logo" aria-label="{{ $brandName }}">
+            @include('partials.brand-logo', [
+                'variant' => 'nav',
+                'brandName' => $brandName,
+            ])
         </a>
 
         <button type="button" class="lp-mobile-toggle" data-lp-nav-toggle aria-label="{{ __('Open menu') }}"
@@ -24,6 +23,7 @@
         </ul>
 
         <div class="lp-nav-actions">
+            @include('partials.pwa-install-button', ['id' => 'crm-pwa-install-btn'])
             @include('partials.language-switcher', ['switcherId' => 'landing'])
             @auth
                 <a href="{{ route('organizations.index') }}"

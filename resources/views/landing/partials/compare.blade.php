@@ -6,9 +6,13 @@
 <section id="compare" class="lp-section lp-section-alt">
     <div class="lp-container">
         <div class="lp-section-head">
-            <div class="lp-eyebrow">{{ __('How RELXCRM Compares') }}</div>
             <h2>{{ __('Choosing Between RELXCRM, Broader Suites & Telecallers') }}</h2>
-            <p>{{ __('Compare workflows across :brand, Zoho CRM / Bigin, TeleCRM, and Freshsales / HubSpot to see which setup matches how your Indian SMB team sells.', ['brand' => $brandName]) }}</p>
+            </p>
+        </div>
+
+        <div class="lp-compare-hint" aria-hidden="true">
+            <span class="material-symbols-outlined" style="font-size:16px;">swipe</span>
+            <span>{{ __('Swipe horizontally to compare all tools') }}</span>
         </div>
 
         <div class="lp-compare-wrap" role="region" aria-label="{{ __('CRM comparison table') }}" tabindex="0">

@@ -11,21 +11,23 @@
     </div>
 
     <div class="crm-card">
-        <table class="crm-table" id="audit-logs-table">
-            <thead>
-                <tr>
-                    <th>Timestamp</th>
-                    <th>User</th>
-                    <th>Action</th>
-                    <th>Target</th>
-                    <th>IP Address</th>
-                    @if(auth()->user()?->isSuperadmin())
-                        <th>Actions</th>
-                    @endif
-                </tr>
-            </thead>
-            <tbody id="audit-logs-tbody"></tbody>
-        </table>
+        <div class="crm-table-wrap">
+            <table class="crm-table" id="audit-logs-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Target</th>
+                        <th>IP Address</th>
+                        @if(auth()->user()?->isSuperadmin())
+                            <th>Actions</th>
+                        @endif
+                    </tr>
+                </thead>
+                <tbody id="audit-logs-tbody"></tbody>
+            </table>
+        </div>
     </div>
 
     @if(auth()->user()?->isSuperadmin())

@@ -120,6 +120,9 @@
         $(document).on('keydown', function (e) {
             if (e.key === 'Escape') {
                 $('.crm-modal-backdrop[id].open').removeClass('open');
+                $('#crm-user-menu-panel').hide();
+                $('#crm-user-menu-btn').attr('aria-expanded', 'false');
+                $('#crm-global-search-results').hide();
             }
         });
     });
@@ -190,10 +193,13 @@
                 var items = resp.data || [];
                 var unread = items.filter(function (n) { return !n.read_at; }).length;
                 var $count = $('#crm-notif-count');
+                var $dot = $('#crm-user-notif-dot');
                 if (unread > 0) {
                     $count.text(unread).show();
+                    $dot.show();
                 } else {
                     $count.hide();
+                    $dot.hide();
                 }
                 var html = '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.25rem 0.5rem;"><strong>Notifications</strong><button type="button" id="crm-notif-read-all" class="crm-btn crm-btn-secondary crm-btn-sm">Mark all read</button></div>';
                 if (!items.length) {
@@ -208,13 +214,28 @@
             });
         }
 
-        $('#crm-notif-btn').on('click', function (e) {
+        $('#crm-user-menu-btn').on('click', function (e) {
             e.stopPropagation();
-            $('#crm-notif-panel').toggle();
-            loadNotifications();
+            var $panel = $('#crm-user-menu-panel');
+            var willOpen = !$panel.is(':visible');
+            $('#crm-global-search-results').hide();
+            $panel.toggle(willOpen);
+            $(this).attr('aria-expanded', willOpen ? 'true' : 'false');
         });
 
-        $(document).on('click', '#crm-notif-read-all', function () {
+        $('#crm-notif-btn').on('click', function (e) {
+            e.stopPropagation();
+            var $panel = $('#crm-notif-panel');
+            var willOpen = !$panel.is(':visible');
+            $panel.toggle(willOpen);
+            $(this).attr('aria-expanded', willOpen ? 'true' : 'false');
+            if (willOpen) {
+                loadNotifications();
+            }
+        });
+
+        $(document).on('click', '#crm-notif-read-all', function (e) {
+            e.stopPropagation();
             $.post('/ajax/notifications/read-all', function () {
                 loadNotifications();
             });
@@ -224,8 +245,9 @@
             if (!$(e.target).closest('.crm-global-search').length) {
                 $('#crm-global-search-results').hide();
             }
-            if (!$(e.target).closest('.crm-notif-wrap').length) {
-                $('#crm-notif-panel').hide();
+            if (!$(e.target).closest('.crm-user-menu-wrap').length) {
+                $('#crm-user-menu-panel').hide();
+                $('#crm-user-menu-btn').attr('aria-expanded', 'false');
             }
         });
 

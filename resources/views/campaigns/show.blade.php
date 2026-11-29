@@ -22,22 +22,24 @@
 
     <div class="crm-card">
         <h3>Tracking Links ({{ $campaign->trackingLinks->count() }})</h3>
-        <table class="crm-table">
-            <thead>
-                <tr><th>Name</th><th>Capture URL (/go/...)</th><th>Channel</th><th>Status</th></tr>
-            </thead>
-            <tbody>
-                @forelse($campaign->trackingLinks as $link)
-                    <tr>
-                        <td>{{ $link->name }}</td>
-                        <td><code>{{ $link->captureUrl() }}</code></td>
-                        <td>{{ $link->channel }}</td>
-                        <td><span class="crm-badge">{{ $link->isUsable() ? 'Active' : 'Inactive' }}</span></td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4" class="crm-muted">No tracking links attached to this campaign yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
+                    <tr><th>Name</th><th>Capture URL (/go/...)</th><th>Channel</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    @forelse($campaign->trackingLinks as $link)
+                        <tr>
+                            <td>{{ $link->name }}</td>
+                            <td><code>{{ $link->captureUrl() }}</code></td>
+                            <td>{{ $link->channel }}</td>
+                            <td><span class="crm-badge">{{ $link->isUsable() ? 'Active' : 'Inactive' }}</span></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="crm-muted">No tracking links attached to this campaign yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 @endsection

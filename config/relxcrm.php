@@ -5,7 +5,7 @@ return [
         'name' => 'RELXCRM',
         'domain' => 'relxcrm.com',
         'dashboard_preview_url' => 'relxcrm.com/dashboard',
-        'legal_entity' => 'Businzo Technologies (Unregistered)',
+        'legal_entity' => 'Businzo Technologies (Partnership)',
     ],
 
     'support' => [

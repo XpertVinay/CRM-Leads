@@ -2,8 +2,8 @@
     <div class="crm-card">
         <div class="crm-card-header">
             <h2 class="crm-card-title">{{ __('Leads') }}</h2>
-            <div class="crm-flex">
-                <input type="text" class="crm-input" wire:model.live.debounce.300ms="search" placeholder="{{ __('Search leads...') }}" style="width:240px;">
+            <div class="crm-flex" style="flex:1 1 auto; justify-content:flex-end;">
+                <input type="text" class="crm-input" wire:model.live.debounce.300ms="search" placeholder="{{ __('Search leads...') }}" style="flex:1 1 200px; min-width:0; max-width:260px;">
                 <select class="crm-select" wire:model.live="typeFilter" style="width:auto;">
                     <option value="">{{ __('All Statuses') }}</option>
                     @foreach($types as $type)

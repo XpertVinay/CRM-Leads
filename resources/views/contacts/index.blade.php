@@ -13,20 +13,22 @@
             <input type="text" id="contact-search" class="crm-input" placeholder="Search contacts..."
                 style="max-width:300px;">
         </div>
-        <table class="crm-table" id="contacts-table">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Account</th>
-                    <th>Preferred Channel</th>
-                    <th>Created</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="contacts-tbody"></tbody>
-        </table>
+        <div class="crm-table-wrap">
+            <table class="crm-table" id="contacts-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Account</th>
+                        <th>Preferred Channel</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="contacts-tbody"></tbody>
+            </table>
+        </div>
     </div>
 
     <!-- Create Contact Modal -->

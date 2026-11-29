@@ -202,8 +202,8 @@
 
 .lp-hero-title {
     font-family: var(--crm-font-display);
-    font-size: clamp(2.15rem, 4.2vw, 3.25rem);
-    line-height: 1.12;
+    font-size: clamp(1.85rem, 4.2vw, 3.25rem);
+    line-height: 1.14;
     font-weight: 700;
     letter-spacing: -0.03em;
     margin: 0 0 1.15rem;
@@ -234,13 +234,18 @@
 
 .lp-btn-hero {
     padding: 0.85rem 1.5rem;
+    font-family: inherit;
     font-size: 0.98rem;
     font-weight: 600;
     border-radius: var(--crm-radius-md);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
+    max-width: 100%;
+    text-align: center;
     text-decoration: none;
+    cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
@@ -315,6 +320,15 @@
     font-size: 0.78rem;
     color: var(--crm-muted);
     font-weight: 500;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.lp-browser-url span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .lp-desktop-body {
@@ -385,6 +399,10 @@
     background: var(--crm-surface);
     border-radius: var(--crm-radius);
     margin-bottom: 0.4rem;
+}
+
+.lp-mini-lead > div {
+    min-width: 0;
 }
 
 .lp-mini-lead:last-child {
@@ -585,7 +603,7 @@
     color: var(--crm-muted);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
 
     .lp-device-stage,
     .lp-desktop-split {
@@ -593,7 +611,8 @@
     }
 
     .lp-mobile-mockup {
-        max-width: 240px;
+        width: 100%;
+        max-width: 280px;
         margin: 0 auto;
     }
 }
@@ -612,6 +631,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
     padding-bottom: 0.9rem;
     margin-bottom: 1rem;
     border-bottom: 1px solid var(--crm-ghost-border);
@@ -620,6 +640,7 @@
 .lp-preview-dots {
     display: flex;
     gap: 0.4rem;
+    flex-shrink: 0;
 }
 
 .lp-preview-dots i {
@@ -649,6 +670,8 @@
     background: rgba(5, 150, 105, 0.1);
     padding: 0.22rem 0.65rem;
     border-radius: 9999px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .lp-kpi-row {
@@ -1386,6 +1409,7 @@
 .lp-faq-btn .material-symbols-outlined {
     transition: transform 0.2s ease;
     color: var(--crm-primary);
+    flex-shrink: 0;
 }
 
 .lp-faq-item.is-open .lp-faq-btn .material-symbols-outlined {
@@ -1714,6 +1738,17 @@
 }
 
 /* Competitor Comparison Table */
+.lp-compare-hint {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--crm-muted);
+    margin-bottom: 0.65rem;
+}
+
 .lp-compare-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -1844,6 +1879,22 @@
     align-items: start;
 }
 
+.lp-footer-logo-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    margin-bottom: 0.75rem;
+}
+
+.lp-footer-logo-link:hover {
+    text-decoration: none;
+}
+
+.lp-footer-legal-line {
+    font-size: 0.88rem;
+    color: var(--crm-text);
+}
+
 .lp-footer-desc {
     margin: 0.5rem 0 0;
     font-size: 0.85rem;
@@ -1915,11 +1966,74 @@
    ========================================================================== */
 @media (max-width: 1024px) {
 
+    .lp-nav-links,
+    .lp-nav-actions {
+        display: none;
+    }
+
+    .lp-nav.is-open {
+        max-height: 100dvh;
+        overflow-y: auto;
+    }
+
+    .lp-nav.is-open .lp-nav-inner {
+        flex-wrap: wrap;
+        height: auto;
+        padding-top: 0.85rem;
+        padding-bottom: 1rem;
+        gap: 0.75rem;
+    }
+
+    .lp-nav.is-open .lp-nav-links {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 0.65rem 0 0.35rem;
+        border-top: 1px solid var(--crm-ghost-border);
+        align-items: stretch;
+        gap: 0.15rem;
+    }
+
+    .lp-nav.is-open .lp-nav-links a {
+        display: block;
+        padding: 0.55rem 0.25rem;
+        font-size: 0.96rem;
+    }
+
+    .lp-nav.is-open .lp-nav-actions {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 0.5rem 0 0.25rem;
+        border-top: 1px solid var(--crm-ghost-border);
+        align-items: stretch;
+        gap: 0.6rem;
+    }
+
+    .lp-nav.is-open .lp-nav-actions .crm-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .lp-nav.is-open .lp-nav-actions .crm-lang-switcher-form,
+    .lp-nav.is-open .lp-nav-actions .crm-lang-select {
+        width: 100%;
+    }
+
+    .lp-mobile-toggle {
+        display: inline-flex;
+    }
+
     .lp-hero-grid,
     .lp-mode-panel.is-active,
     .lp-overage-grid,
     .lp-offer-banner {
         grid-template-columns: 1fr;
+    }
+
+    .lp-pricing-grid {
+        max-width: 560px;
+        gap: 2rem;
     }
 
     .lp-bento,
@@ -1936,40 +2050,35 @@
 
 @media (max-width: 768px) {
 
-    .lp-nav-links,
-    .lp-nav-actions {
-        display: none;
+    .lp-section {
+        padding: 3rem 0;
     }
 
-    .lp-nav.is-open .lp-nav-links,
-    .lp-nav.is-open .lp-nav-actions {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        padding: 0.75rem 0;
-        align-items: flex-start;
+    .lp-section-head {
+        margin-bottom: 2rem;
     }
 
-    .lp-nav.is-open .lp-nav-inner {
-        flex-wrap: wrap;
-        height: auto;
-        padding: 0.85rem 0;
+    .lp-hero {
+        padding: 1.75rem 0 2.75rem;
     }
 
-    .lp-mobile-toggle {
-        display: inline-flex;
+    .lp-hero-grid {
+        gap: 2rem;
     }
 
     .lp-bento,
     .lp-pricing-grid,
     .lp-testimonials,
     .lp-trust-grid,
-    .lp-kpi-row,
     .lp-rate-compare,
     .lp-scope-grid,
     .lp-wa-clarity-grid,
     .lp-footer-grid {
         grid-template-columns: 1fr;
+    }
+
+    .lp-pricing-grid {
+        max-width: none;
     }
 
     .lp-overage-box,
@@ -1980,11 +2089,62 @@
         padding: 1.35rem;
     }
 
+    .lp-final-cta {
+        padding: 2.25rem 1.25rem;
+    }
+
     .lp-mode-tabs {
         display: flex;
         flex-direction: column;
         border-radius: var(--crm-radius-lg);
         width: 100%;
+    }
+
+    .lp-compare-hint {
+        display: flex;
+    }
+
+    .lp-compare-table th,
+    .lp-compare-table td {
+        padding: 0.75rem 0.85rem;
+        font-size: 0.84rem;
+    }
+
+    .lp-compare-table tbody th {
+        width: 140px;
+        min-width: 125px;
+        position: sticky;
+        left: 0;
+        background: var(--crm-surface);
+        z-index: 1;
+        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .lp-compare-table thead th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        box-shadow: 2px 0 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .lp-footer {
+        padding: 2rem 0 calc(2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .lp-footer-grid {
+        gap: 1.5rem;
+    }
+}
+
+@media (max-width: 540px) {
+    .lp-hero-ctas .lp-btn-hero,
+    .lp-final-cta .lp-btn-hero {
+        width: 100%;
+    }
+
+    .lp-hero-micro {
+        gap: 0.6rem 1rem;
+        font-size: 0.85rem;
     }
 }
 
@@ -1993,7 +2153,86 @@
         padding: 0 1rem;
     }
 
+    .lp-section {
+        padding: 2.4rem 0;
+    }
+
+    .lp-eyebrow {
+        font-size: 0.78rem;
+        padding: 0.3rem 0.75rem;
+    }
+
+    .lp-btn-hero {
+        padding: 0.8rem 1.15rem;
+        font-size: 0.94rem;
+    }
+
+    .lp-desktop-mockup {
+        padding: 0.8rem;
+    }
+
+    .lp-desktop-body {
+        grid-template-columns: 1fr;
+    }
+
+    .lp-mini-sidebar {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 0.35rem 0.5rem;
+    }
+
+    .lp-kpi-row {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+
+    .lp-kpi-box {
+        padding: 0.65rem 0.75rem;
+    }
+
     .lp-plan-card {
-        padding: 1.4rem;
+        padding: 1.35rem;
+    }
+
+    .lp-plan-ribbon {
+        right: 16px;
+        max-width: calc(100% - 32px);
+        font-size: 0.72rem;
+        padding: 0.25rem 0.7rem;
+    }
+
+    .lp-overage-box,
+    .lp-wa-clarity-card,
+    .lp-offer-banner,
+    .lp-mode-panel,
+    .lp-legal-card {
+        padding: 1.05rem;
+        border-radius: var(--crm-radius-lg);
+    }
+
+    .lp-industry-panel {
+        padding: 0.9rem;
+    }
+
+    .lp-industry-result-card {
+        padding: 0.85rem;
+    }
+
+    .lp-offer-card {
+        padding: 1.1rem;
+    }
+
+    .lp-final-cta {
+        padding: 1.75rem 1rem;
+        border-radius: var(--crm-radius-lg);
+    }
+
+    .lp-faq-btn {
+        padding: 0.95rem 1rem;
+        font-size: 0.95rem;
+    }
+
+    .lp-faq-body {
+        padding: 0 1rem 1rem;
     }
 }

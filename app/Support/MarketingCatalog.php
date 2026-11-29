@@ -12,7 +12,8 @@ class MarketingCatalog
     public function __construct(
         private readonly BillingTaxService $billingTaxService,
         private readonly CouponService $couponService,
-    ) {}
+    ) {
+    }
 
     /**
      * Assemble centralized, single-source-of-truth data for the landing page and public views.
@@ -42,7 +43,7 @@ class MarketingCatalog
                 'name' => $this->brandName($billingSettings->brand_name ?? null),
                 'domain' => $billingSettings->domain ?: (string) config('relxcrm.brand.domain', 'relxcrm.com'),
                 'dashboard_url' => ($billingSettings->domain ?: 'relxcrm.com') . '/dashboard',
-                'legal_entity' => $billingSettings->legal_entity_name ?: (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Unregistered)'),
+                'legal_entity' => $billingSettings->legal_entity_name ?: (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Partnership)'),
             ],
             'support' => [
                 'email' => $billingSettings->support_email ?: (string) config('relxcrm.support.email', 'support@relxcrm.com'),
@@ -136,7 +137,7 @@ class MarketingCatalog
         return [
             'brand_name' => $this->brandName($settings->brand_name ?? null),
             'domain' => $settings->domain ?: (string) config('relxcrm.brand.domain', 'relxcrm.com'),
-            'legal_entity' => $settings->legal_entity_name ?: (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Unregistered)'),
+            'legal_entity' => $settings->legal_entity_name ?: (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Partnership)'),
             'support_email' => $settings->support_email ?: (string) config('relxcrm.support.email', 'support@relxcrm.com'),
             'support_hours' => $settings->support_hours ?: (string) config('relxcrm.support.hours', 'Mon–Sat, 10:00 AM – 7:00 PM IST'),
             'tax_summary' => $this->billingTaxService->summaryNote($settings),
@@ -208,7 +209,7 @@ class MarketingCatalog
                 'Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. %s You can also save your company GSTIN during sign-up or in Organization Settings.',
                 $this->billingTaxService->summaryNote($billingSettings),
             )
-            : 'Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. Currently, no GST is charged on plans or top-ups as Businzo Technologies (Unregistered) is below the GST registration threshold. If GST becomes applicable later, any tax rate and GSTIN updates are managed centrally from our billing panel and shown transparently before checkout.';
+            : 'Subscriptions run securely via Razorpay using UPI Autopay, Debit/Credit Cards, or NetBanking, and you can cancel anytime from your billing page. Currently, no GST is charged on plans or top-ups as Businzo Technologies (Partnership) is a GST-unregistered partnership firm below the GST registration threshold. If GST becomes applicable later, any tax rate and GSTIN updates are managed centrally from our billing panel and shown transparently before checkout.';
 
         $couponAnswer = $featuredCoupon !== null
             ? sprintf(

@@ -9,18 +9,20 @@
     </div>
 
     <div class="crm-card">
-        <table class="crm-table" id="pipelines-table">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Default</th>
-                    <th>Stages</th>
-                    <th>Deals</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="pipelines-tbody"></tbody>
-        </table>
+        <div class="crm-table-wrap">
+            <table class="crm-table" id="pipelines-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Default</th>
+                        <th>Stages</th>
+                        <th>Deals</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="pipelines-tbody"></tbody>
+            </table>
+        </div>
     </div>
 
     <!-- Create Pipeline Modal -->

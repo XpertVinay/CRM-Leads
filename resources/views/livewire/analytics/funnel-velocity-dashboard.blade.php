@@ -19,27 +19,29 @@
 
     <div class="crm-card">
         <h3>Stage Funnel</h3>
-        <table class="crm-table">
-            <thead>
-                <tr>
-                    <th>Stage</th>
-                    <th>Category</th>
-                    <th>Deals</th>
-                    <th>Total Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($metrics['stage_funnel'] as $stage)
+        <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
                     <tr>
-                        <td>{{ $stage['stage_name'] }}</td>
-                        <td><span class="crm-badge crm-badge-{{ $stage['category'] }}">{{ $stage['category'] }}</span></td>
-                        <td>{{ $stage['deal_count'] }}</td>
-                        <td>${{ number_format($stage['total_amount'], 2) }}</td>
+                        <th>Stage</th>
+                        <th>Category</th>
+                        <th>Deals</th>
+                        <th>Total Amount</th>
                     </tr>
-                @empty
-                    <tr><td colspan="4" class="crm-muted">No stages configured.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @forelse($metrics['stage_funnel'] as $stage)
+                        <tr>
+                            <td>{{ $stage['stage_name'] }}</td>
+                            <td><span class="crm-badge crm-badge-{{ $stage['category'] }}">{{ $stage['category'] }}</span></td>
+                            <td>{{ $stage['deal_count'] }}</td>
+                            <td>${{ number_format($stage['total_amount'], 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="crm-muted">No stages configured.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

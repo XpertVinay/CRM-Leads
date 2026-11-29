@@ -62,39 +62,41 @@
             <button type="button" class="crm-btn crm-btn-primary crm-btn-sm" onclick="CRM.openWaTemplateModal()">+ New Template</button>
         @endif
     </div>
-    <table class="crm-table">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Language</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Body</th>
-                @if(auth()->user()?->isSuperadmin())
-                    <th>Actions</th>
-                @endif
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($templates as $tpl)
+    <div class="crm-table-wrap">
+        <table class="crm-table">
+            <thead>
                 <tr>
-                    <td>{{ $tpl->name }}</td>
-                    <td>{{ $tpl->language }}</td>
-                    <td>{{ $tpl->category }}</td>
-                    <td><span class="crm-badge">{{ $tpl->meta_status }}</span></td>
-                    <td>{{ $tpl->body_text }}</td>
+                    <th>Name</th>
+                    <th>Language</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Body</th>
                     @if(auth()->user()?->isSuperadmin())
-                        <td>
-                            <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" onclick="CRM.openWaTemplateModal({{ $tpl->id }}, @js($tpl->name), @js($tpl->language), @js($tpl->category), @js($tpl->meta_status), @js($tpl->body_text))">Edit</button>
-                            <button type="button" class="crm-btn crm-btn-danger crm-btn-sm" onclick="CRM.deleteWaTemplate({{ $tpl->id }})">Delete</button>
-                        </td>
+                        <th>Actions</th>
                     @endif
                 </tr>
-            @empty
-                <tr><td colspan="{{ auth()->user()?->isSuperadmin() ? 6 : 5 }}" class="crm-muted">No templates synced yet.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse($templates as $tpl)
+                    <tr>
+                        <td>{{ $tpl->name }}</td>
+                        <td>{{ $tpl->language }}</td>
+                        <td>{{ $tpl->category }}</td>
+                        <td><span class="crm-badge">{{ $tpl->meta_status }}</span></td>
+                        <td>{{ $tpl->body_text }}</td>
+                        @if(auth()->user()?->isSuperadmin())
+                            <td>
+                                <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm" onclick="CRM.openWaTemplateModal({{ $tpl->id }}, @js($tpl->name), @js($tpl->language), @js($tpl->category), @js($tpl->meta_status), @js($tpl->body_text))">Edit</button>
+                                <button type="button" class="crm-btn crm-btn-danger crm-btn-sm" onclick="CRM.deleteWaTemplate({{ $tpl->id }})">Delete</button>
+                            </td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ auth()->user()?->isSuperadmin() ? 6 : 5 }}" class="crm-muted">No templates synced yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 
 @if(auth()->user()?->isSuperadmin())

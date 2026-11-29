@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'crm-pwa-v1';
+const CACHE_VERSION = 'crm-pwa-v3';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const FONT_CACHE = CACHE_VERSION + '-fonts';
 
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
     '/assets/js/landing.js',
     '/assets/js/pwa.js',
     '/assets/js/jquery.min.js',
+    '/icons/icon.svg',
     '/icons/icon-192x192.png',
     '/icons/icon-512x512.png',
     '/icons/apple-touch-icon.png',

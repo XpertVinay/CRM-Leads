@@ -34,7 +34,7 @@
                 No tracking links created yet.
             </div>
         @else
-            <div class="crm-grid" style="grid-template-columns:repeat(auto-fill, minmax(360px, 1fr));gap:1rem;">
+            <div class="crm-tracking-grid">
                 @foreach($links as $link)
                     @php
                         $metrics = $summary->get($link->id, []);
@@ -72,7 +72,7 @@
                                 </div>
                             </div>
 
-                            <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:0.5rem;margin-bottom:0.75rem;">
+                            <div class="crm-link-stats-grid">
                                 <div style="padding:0.45rem 0.55rem;border-radius:var(--crm-radius-sm);background:var(--crm-surface);border:1px solid var(--crm-ghost-border);">
                                     <div class="crm-muted" style="font-size:11px;">Clicks</div>
                                     <div style="font-weight:700;font-size:0.95rem;">{{ $link->clicks_count }}</div>
