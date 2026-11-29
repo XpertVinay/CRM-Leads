@@ -5,8 +5,9 @@
 <section id="plans" class="lp-section">
     <div class="lp-container">
         <div class="lp-section-head">
-            <div class="lp-eyebrow">{{ __('Honest Pricing & Cap Protection') }}</div>
-            <h2>{{ __('Start Free Forever. Upgrade Only When Your Pipeline Grows.') }}</h2>
+            <div class="lp-eyebrow">{{ __('Transparent Monthly Caps · Zero Unapproved Bills') }}</div>
+            <h2>{{ __('Start Free Forever. Scale Only When Pipeline Revenue Grows.') }}</h2>
+            <p>{{ __('Built for high-intent B2B and consultative B2C pipelines—not bulk spam. Only qualified /go/slug enquiries count toward your cap, and one closed ₹45K+ deal covers an entire year of Starter.') }}</p>
         </div>
 
         <div class="lp-pricing-grid">
@@ -29,10 +30,16 @@
                                 style="font-size:15px;">{{ !empty($plan['is_free']) ? 'verified' : 'receipt_long' }}</span>
                             <span>{{ !empty($plan['is_free']) ? __('No card or mandate required') : __($tax['short_badge']) }}</span>
                         </div>
+                        @if(empty($plan['is_free']) && !empty($featuredCoupon['code']))
+                            <div class="lp-plan-promo-pill">
+                                <span class="material-symbols-outlined" style="font-size:14px;">local_offer</span>
+                                <span>{{ __('Month 1: :discount with :code', ['discount' => __($featuredCoupon['discount_label']), 'code' => $featuredCoupon['code']]) }}</span>
+                            </div>
+                        @endif
 
                         <div class="lp-plan-limits">
                             <div>
-                                <span>{{ __('Monthly Leads Included') }}</span>
+                                <span>{{ __('Qualified Leads Included') }}</span>
                                 <strong>{{ __("Up to {$plan['lead_limit']} leads/month") }}</strong>
                             </div>
                             <div>
@@ -53,8 +60,20 @@
                             @endforeach
                         </ul>
 
+                        @if(!empty($plan['is_free']))
+                            <p class="lp-plan-upgrade-hint">
+                                {{ __('Best for testing 1 campaign solo. Upgrade to Starter when you add a 2nd rep, unlimited tracking links, or CSV exports.') }}
+                            </p>
+                        @endif
+
                         <div class="lp-plan-cta">
-                            <a href="{{ route('register', ['plan' => $plan['code']]) }}"
+                            @php
+                                $registerParams = ['plan' => $plan['code']];
+                                if (empty($plan['is_free']) && !empty($featuredCoupon['code'])) {
+                                    $registerParams['coupon'] = $featuredCoupon['code'];
+                                }
+                            @endphp
+                            <a href="{{ route('register', $registerParams) }}"
                                 class="lp-btn-hero {{ !empty($plan['featured']) ? 'lp-btn-primary' : 'lp-btn-secondary' }}"
                                 style="width:100%;justify-content:center;">
                                 <span>{{ !empty($plan['is_free'])
@@ -70,8 +89,8 @@
         <div class="lp-tax-notice" role="note">
             <span class="material-symbols-outlined">info</span>
             <div>
-                <strong>{{ __('Billing & Tax Transparency:') }}</strong>
-                <span>{{ __($tax['summary_note']) }}</span>
+                <strong>{{ __('Flat Pricing & Zero Hidden Tax:') }}</strong>
+                <span>{{ $tax['gst_enabled'] ? __($tax['summary_note']) : __('No GST charged currently — flat listed pricing with zero hidden tax added at checkout.') }}</span>
                 <span>{{ __('Pay securely via Razorpay UPI Autopay, Cards, or NetBanking · Cancel anytime · New Org Admin company registrations can apply Cycle 1 promo codes like FESTIVE500 at checkout.') }}</span>
             </div>
         </div>
@@ -112,23 +131,23 @@
                         <li>
                             <span class="material-symbols-outlined">notifications_active</span>
                             <div>
-                                <strong>{{ __('80% & 100% Alerts:') }}</strong>
+                                <strong>{{ __('80% Early Warning:') }}</strong>
                                 {{ __('The Business Owner (Org Admin) gets alerted at 80% and 100% usage via') }}
-                                <strong>{{ __('Email, SMS, WhatsApp, and Push') }}</strong>.
+                                <strong>{{ __('Email, SMS, WhatsApp, and Push') }}</strong> {{ __('so you are never caught off guard mid-campaign.') }}
                             </div>
                         </li>
                         <li>
                             <span class="material-symbols-outlined">pause_circle</span>
                             <div>
-                                <strong>{{ __('Auto-Pause at 100%:') }}</strong>
-                                {{ __('New lead capture pauses on its own at 100% so no extra bill is generated behind your back.') }}
+                                <strong>{{ __('100% Auto-Pause (Never Auto-Billed):') }}</strong>
+                                {{ __('Metered lead capture pauses at 100% so no unapproved overage charge is ever generated behind your back.') }}
                             </div>
                         </li>
                         <li>
                             <span class="material-symbols-outlined">bolt</span>
                             <div>
-                                <strong>{{ __('Scale With Top-Ups or Gold:') }}</strong>
-                                {{ __('Handling higher enquiry volume from Instagram, Google, Justdial, or IndiaMART? Approve pay-per-lead top-ups at your industry rate or upgrade to Gold (75 leads/mo) anytime—only with Org Admin approval.') }}
+                                <strong>{{ __('One-Tap Org Admin Resume:') }}</strong>
+                                {{ __('Need weekend or festive leads from Instagram, Google, Justdial, or IndiaMART to keep flowing? Use the alert link to approve pay-per-lead top-ups at your industry rate or upgrade to Gold (75 qualified leads/mo) anytime.') }}
                             </div>
                         </li>
                     </ul>

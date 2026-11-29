@@ -33,6 +33,7 @@ class WhatsAppChatController extends Controller
         $conversations = WhatsAppConversation::with('contact:id,first_name,last_name,email,phone')
             ->orderByDesc('last_message_at')
             ->orderByDesc('id')
+            ->limit(200)
             ->get();
 
         return response()->json(['data' => $conversations]);
@@ -43,7 +44,7 @@ class WhatsAppChatController extends Controller
         Gate::authorize('viewConversations', WhatsAppAccount::class);
 
         return response()->json([
-            'data' => $conversation->messages()->get(),
+            'data' => $conversation->messages()->orderBy('id')->limit(500)->get(),
             'is_window_active' => $conversation->isWindowActive(),
         ]);
     }

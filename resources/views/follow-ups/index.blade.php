@@ -6,10 +6,13 @@
     <div class="crm-page-header">
         <div>
             <h1 class="crm-page-title">Follow-ups</h1>
-            <p class="crm-muted">Manage overdue, today's, and upcoming lead follow-ups.</p>
+            <p class="crm-muted">Manage overdue, today's, and upcoming lead follow-ups and background alert jobs.</p>
         </div>
-        <button type="button" class="crm-btn crm-btn-primary" onclick="CrmUi.openModal('#followup-modal')">+ Schedule
-            Follow-up</button>
+        <div class="crm-toolbar">
+            <button type="button" id="fu-run-alerts-btn" class="crm-btn crm-btn-secondary">Run Alert Job Now</button>
+            <button type="button" class="crm-btn crm-btn-primary" onclick="CrmUi.openModal('#followup-modal')">+ Schedule
+                Follow-up</button>
+        </div>
     </div>
 
     <div class="crm-kpi-grid">
@@ -25,6 +28,10 @@
             <div class="crm-kpi-label">Upcoming</div>
             <div class="crm-kpi-value" id="fu-count-upcoming">0</div>
         </div>
+        <div class="crm-kpi-card">
+            <div class="crm-kpi-label">Alerts Sent</div>
+            <div class="crm-kpi-value" id="fu-count-alerted">0</div>
+        </div>
     </div>
 
     <div class="crm-card crm-mb-2">
@@ -38,7 +45,7 @@
         </div>
     </div>
 
-    <div class="crm-card">
+    <div class="crm-card crm-mb-2">
         <div class="crm-table-wrap">
             <table class="crm-table">
                 <thead>
@@ -48,13 +55,38 @@
                         <th>Due At</th>
                         <th>Assigned To</th>
                         <th>Status</th>
+                        <th>Alert Tracking</th>
                         <th>Notes</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody id="followups-tbody">
                     <tr>
-                        <td colspan="7" class="crm-muted">Loading follow-ups...</td>
+                        <td colspan="8" class="crm-muted">Loading follow-ups...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="crm-card">
+        <h2 class="crm-card-title">Background Follow-up Alert Job Runs</h2>
+        <div class="crm-table-wrap">
+            <table class="crm-table">
+                <thead>
+                    <tr>
+                        <th>Run #</th>
+                        <th>Job</th>
+                        <th>Status</th>
+                        <th>Processed</th>
+                        <th>Alerts Sent</th>
+                        <th>Duration</th>
+                        <th>Finished At</th>
+                    </tr>
+                </thead>
+                <tbody id="fu-jobs-tbody">
+                    <tr>
+                        <td colspan="7" class="crm-muted">Loading background job runs...</td>
                     </tr>
                 </tbody>
             </table>
@@ -116,10 +148,11 @@
                     $('#fu-count-overdue').text(summary.overdue || 0);
                     $('#fu-count-today').text(summary.today || 0);
                     $('#fu-count-upcoming').text(summary.upcoming || 0);
+                    $('#fu-count-alerted').text(summary.alerted || 0);
 
                     var rows = resp.data || [];
                     if (!rows.length) {
-                        $('#followups-tbody').html('<tr><td colspan="7" class="crm-muted">No follow-ups found.</td></tr>');
+                        $('#followups-tbody').html('<tr><td colspan="8" class="crm-muted">No follow-ups found.</td></tr>');
                         return;
                     }
                     var html = rows.map(function (f) {
@@ -134,8 +167,16 @@
                             quickContact += '<a href="https://wa.me/' + encodeURIComponent(digitsPhone) + '" target="_blank" rel="noopener" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">WhatsApp</a>';
                         }
                         var owner = f.assigned_user ? f.assigned_user.name : CRM.t('Unassigned');
+                        var alertBadge = f.overdue_alert_sent_at
+                            ? '<span class="crm-badge">Overdue Alerted (' + (f.alert_count || 1) + ')</span>'
+                            : (f.due_alert_sent_at
+                                ? '<span class="crm-badge">Due Alerted (' + (f.alert_count || 1) + ')</span>'
+                                : (f.alert_count > 0
+                                    ? '<span class="crm-badge">Alerted (' + f.alert_count + ')</span>'
+                                    : '<span class="crm-muted">Not yet alerted</span>'));
                         var actionBtn = f.status === 'pending'
-                            ? '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm fu-complete" data-id="' + f.id + '">' + CRM.escapeHtml(CRM.t('Mark Complete')) + '</button>'
+                            ? '<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-send-alert" data-id="' + f.id + '" style="margin-right:0.25rem;">Send Alert</button>' +
+                              '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm fu-complete" data-id="' + f.id + '">' + CRM.escapeHtml(CRM.t('Mark Complete')) + '</button>'
                             : '';
                         return '<tr>' +
                             '<td><a href="/leads/' + encodeURIComponent(f.lead_id) + '">' + CRM.escapeHtml(leadName) + '</a></td>' +
@@ -143,11 +184,25 @@
                             '<td>' + CRM.escapeHtml(new Date(f.due_at).toLocaleString('en-IN')) + '</td>' +
                             '<td>' + CRM.escapeHtml(owner) + '</td>' +
                             '<td><span class="crm-badge">' + CRM.escapeHtml(f.status) + '</span></td>' +
+                            '<td>' + alertBadge + '</td>' +
                             '<td>' + CRM.escapeHtml(f.notes || '') + '</td>' +
                             '<td style="white-space:nowrap;">' + quickContact + actionBtn + '</td>' +
                             '</tr>';
                     }).join('');
                     $('#followups-tbody').html(html);
+                });
+            }
+
+            function loadJobRuns() {
+                $.get('/ajax/follow-ups/job-runs', function (resp) {
+                    var runs = resp.data || [];
+                    if (!runs.length) {
+                        $('#fu-jobs-tbody').html('<tr><td colspan="7" class="crm-muted">No follow-up alert jobs run yet.</td></tr>');
+                        return;
+                    }
+                    $('#fu-jobs-tbody').html(runs.map(function (r) {
+                        return '<tr><td>#' + r.id + '</td><td><code>' + CRM.escapeHtml(r.job_name) + '</code></td><td><span class="crm-badge">' + CRM.escapeHtml(String(r.status).toUpperCase()) + '</span></td><td>' + r.records_processed + '</td><td>' + r.alerts_sent + '</td><td>' + (r.duration_ms !== null ? r.duration_ms + ' ms' : '—') + '</td><td>' + CRM.escapeHtml(r.finished_at || '—') + '</td></tr>';
+                    }).join(''));
                 });
             }
 
@@ -172,6 +227,27 @@
                     });
             });
 
+            $('#fu-run-alerts-btn').on('click', function () {
+                $.post('/ajax/follow-ups/alerts/run').done(function (resp) {
+                    CrmUi.flash(resp.message || 'Follow-up alert background job dispatched.');
+                    setTimeout(function () {
+                        loadFollowUps();
+                        loadJobRuns();
+                    }, 400);
+                });
+            });
+
+            $(document).on('click', '.fu-send-alert', function () {
+                var id = $(this).data('id');
+                $.post('/ajax/follow-ups/' + id + '/alert').done(function (resp) {
+                    CrmUi.flash(resp.message || 'Follow-up reminder job queued.');
+                    setTimeout(function () {
+                        loadFollowUps();
+                        loadJobRuns();
+                    }, 400);
+                });
+            });
+
             $(document).on('click', '.fu-complete', function () {
                 var id = $(this).data('id');
                 $.ajax({
@@ -185,6 +261,7 @@
             });
 
             loadFollowUps();
+            loadJobRuns();
         });
     </script>
 @endpush

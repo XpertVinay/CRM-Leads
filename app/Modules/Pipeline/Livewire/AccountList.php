@@ -3,6 +3,8 @@
 namespace App\Modules\Pipeline\Livewire;
 
 use App\Modules\Pipeline\Models\Account;
+use App\Support\Queries\SqlSearchHelper;
+use App\Support\Security\DataEncrypter;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -28,9 +30,21 @@ class AccountList extends Component
             ->withCount('contacts', 'deals')
             ->orderByDesc('id');
 
-        $searchTerm = Str::lower(trim($this->search));
+        $rawSearch = trim($this->search);
+        $searchTerm = Str::lower($rawSearch);
         if ($searchTerm !== '') {
-            $filtered = $query->get()->filter(function (Account $account) use ($searchTerm): bool {
+            $nameHash = DataEncrypter::instance()->blindIndex($rawSearch, 'default');
+            $exactAndIndustry = (clone $query)
+                ->where(function ($sub) use ($rawSearch, $nameHash): void {
+                    SqlSearchHelper::applyCaseInsensitiveLike($sub, ['industry'], $rawSearch);
+                    if ($nameHash !== null) {
+                        $sub->orWhere('name_hash', $nameHash);
+                    }
+                })
+                ->limit(100)
+                ->get();
+
+            $recent = (clone $query)->limit(300)->get()->filter(function (Account $account) use ($searchTerm): bool {
                 foreach ([$account->name, $account->domain, $account->industry] as $value) {
                     if (is_string($value) && $value !== '' && Str::contains(Str::lower($value), $searchTerm)) {
                         return true;
@@ -38,7 +52,9 @@ class AccountList extends Component
                 }
 
                 return false;
-            })->values();
+            });
+
+            $filtered = $exactAndIndustry->concat($recent)->unique('id')->values();
 
             $perPage = 20;
             $page = LengthAwarePaginator::resolveCurrentPage();

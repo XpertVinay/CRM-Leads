@@ -341,16 +341,15 @@ class SuperadminMenuAndCrudTest extends TestCase
         $this->patchJson('/ajax/whatsapp/templates/'.$tplId, ['body_text' => 'Namaste Ji'])->assertOk();
         $this->deleteJson('/ajax/whatsapp/templates/'.$tplId)->assertOk();
 
-        // 6. Audit Logs CRUD
+        // 6. Audit Logs (append-only compliance integrity)
         $logRes = $this->postJson('/ajax/audit-logs', [
             'action' => 'superadmin_check',
             'auditable_type' => 'Organization',
             'auditable_id' => $org->id,
         ])->assertStatus(201);
         $logId = (int) $logRes->json('data.id');
-        $this->patchJson('/ajax/audit-logs/'.$logId, ['action' => 'superadmin_verified'])->assertOk();
-        $this->assertSame('superadmin_verified', AuditLog::find($logId)?->action);
-        $this->deleteJson('/ajax/audit-logs/'.$logId)->assertOk();
-        $this->assertDatabaseMissing('audit_logs', ['id' => $logId]);
+        $this->patchJson('/ajax/audit-logs/'.$logId, ['action' => 'superadmin_verified'])->assertStatus(404);
+        $this->deleteJson('/ajax/audit-logs/'.$logId)->assertStatus(404);
+        $this->assertSame('superadmin_check', AuditLog::find($logId)?->action);
     }
 }

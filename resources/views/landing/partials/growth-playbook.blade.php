@@ -6,8 +6,8 @@
     <section id="growth-strategy" class="lp-section">
         <div class="lp-container">
             <div class="lp-section-head">
-                <h2>{{ __('From ₹0 Free Onboarding to High-Velocity Sales Teams') }}</h2>
-                <p>{{ __('Every workspace includes built-in onboarding milestones, vertical templates, and double-sided B2B referral rewards designed to activate teams in minutes.') }}
+                <h2>{{ __('Go Live in Minutes & Unlock Bonus Leads') }}</h2>
+                <p>{{ __('Pick your industry template, finish the 5-step launch checklist for +3 bonus leads, and earn +10 leads + ₹500 renewal credit when you refer another business owner.') }}
                 </p>
             </div>
 

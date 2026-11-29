@@ -43,7 +43,7 @@ class DealKanbanBoard extends Component
     public function render()
     {
         $pipeline = $this->pipelineId
-            ? Pipeline::with(['stages.deals' => fn ($q) => $q->with('contact', 'assignedUser')])->find($this->pipelineId)
+            ? Pipeline::with(['stages.deals' => fn ($q) => $q->with('contact', 'assignedUser')->orderByDesc('id')->limit(200)])->find($this->pipelineId)
             : null;
 
         $pipelines = Pipeline::orderByDesc('is_default')->orderBy('name')->get();

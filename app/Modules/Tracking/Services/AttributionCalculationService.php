@@ -156,6 +156,190 @@ class AttributionCalculationService
     }
 
     /**
+     * Batch-attribute revenue across a collection of deals using O(1) SQL queries.
+     *
+     * @param  Collection<int, Deal>  $deals
+     * @return array<int, array<int, array{tracking_link_id: int, touchpoint_id: int, cents: int, amount: float}>>
+     */
+    public function attributeDealsBatch(Collection $deals, string $model = 'first_touch'): array
+    {
+        if (! in_array($model, self::MODELS, true)) {
+            throw new InvalidArgumentException("Unsupported attribution model [{$model}].");
+        }
+
+        if ($deals->isEmpty()) {
+            return [];
+        }
+
+        (new \Illuminate\Database\Eloquent\Collection($deals->all()))->loadMissing('pipelineStage');
+
+        $eligibleDeals = $deals->filter(function (Deal $deal): bool {
+            return $deal->pipelineStage?->category === 'won'
+                && (int) round(((float) $deal->amount) * 100) > 0;
+        })->values();
+
+        if ($eligibleDeals->isEmpty()) {
+            return [];
+        }
+
+        $dealIds = $eligibleDeals->pluck('id')->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $contactIds = $eligibleDeals->pluck('contact_id')->filter()->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $orgIds = $eligibleDeals->pluck('organization_id')->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+
+        $convertedLeadByDeal = Lead::withoutGlobalScope(OrganizationScope::class)
+            ->whereIn('organization_id', $orgIds)
+            ->whereIn('converted_deal_id', $dealIds)
+            ->pluck('id', 'converted_deal_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $leadIds = array_values(array_unique(array_values($convertedLeadByDeal)));
+
+        $allTouchpoints = Touchpoint::withoutGlobalScope(OrganizationScope::class)
+            ->whereIn('organization_id', $orgIds)
+            ->whereNotNull('tracking_link_id')
+            ->where(function ($query) use ($dealIds, $leadIds, $contactIds): void {
+                $query->whereIn('deal_id', $dealIds);
+
+                if ($leadIds !== []) {
+                    $query->orWhereIn('lead_id', $leadIds);
+                }
+
+                if ($contactIds !== []) {
+                    $query->orWhere(function ($contactQuery) use ($contactIds): void {
+                        $contactQuery->whereIn('contact_id', $contactIds)
+                            ->whereNull('deal_id');
+                    });
+                }
+            })
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get();
+
+        $byDeal = [];
+        $byLead = [];
+        $byContactNoDeal = [];
+
+        foreach ($allTouchpoints as $tp) {
+            if ($tp->deal_id !== null) {
+                $byDeal[(int) $tp->organization_id][(int) $tp->deal_id][] = $tp;
+            }
+            if ($tp->lead_id !== null) {
+                $byLead[(int) $tp->organization_id][(int) $tp->lead_id][] = $tp;
+            }
+            if ($tp->contact_id !== null && $tp->deal_id === null) {
+                $byContactNoDeal[(int) $tp->organization_id][(int) $tp->contact_id][] = $tp;
+            }
+        }
+
+        $results = [];
+
+        foreach ($eligibleDeals as $deal) {
+            $orgId = (int) $deal->organization_id;
+            $dealId = (int) $deal->id;
+            $convertedLeadId = $convertedLeadByDeal[$dealId] ?? null;
+
+            $merged = [];
+            foreach ($byDeal[$orgId][$dealId] ?? [] as $tp) {
+                $merged[$tp->id] = $tp;
+            }
+            if ($convertedLeadId !== null) {
+                foreach ($byLead[$orgId][$convertedLeadId] ?? [] as $tp) {
+                    $merged[$tp->id] = $tp;
+                }
+            }
+            if ($deal->contact_id !== null) {
+                foreach ($byContactNoDeal[$orgId][(int) $deal->contact_id] ?? [] as $tp) {
+                    $merged[$tp->id] = $tp;
+                }
+            }
+
+            if ($merged === []) {
+                continue;
+            }
+
+            $touchpoints = collect(array_values($merged))
+                ->sort(static function (Touchpoint $a, Touchpoint $b): int {
+                    $aTime = $a->occurred_at?->getTimestamp() ?? 0;
+                    $bTime = $b->occurred_at?->getTimestamp() ?? 0;
+
+                    return $aTime !== $bTime ? ($aTime <=> $bTime) : ($a->id <=> $b->id);
+                })
+                ->values();
+
+            $hasPreDeal = $touchpoints->contains(
+                static fn (Touchpoint $tp): bool => $tp->event_milestone !== 'deal_won',
+            );
+            if ($hasPreDeal) {
+                $touchpoints = $touchpoints
+                    ->reject(static fn (Touchpoint $tp): bool => $tp->event_milestone === 'deal_won')
+                    ->values();
+            }
+
+            $seenClickIds = [];
+            $touchpoints = $touchpoints->filter(function (Touchpoint $tp) use (&$seenClickIds): bool {
+                if ($tp->link_click_id === null) {
+                    return true;
+                }
+                $clickId = (int) $tp->link_click_id;
+                if (isset($seenClickIds[$clickId])) {
+                    return false;
+                }
+                $seenClickIds[$clickId] = true;
+
+                return true;
+            })->values();
+
+            if ($touchpoints->isEmpty()) {
+                continue;
+            }
+
+            $totalCents = (int) round(((float) $deal->amount) * 100);
+
+            if ($model === 'first_touch') {
+                /** @var Touchpoint $first */
+                $first = $touchpoints->first();
+                $results[$dealId] = [[
+                    'tracking_link_id' => (int) $first->tracking_link_id,
+                    'touchpoint_id' => (int) $first->id,
+                    'cents' => $totalCents,
+                    'amount' => round($totalCents / 100, 2),
+                ]];
+                continue;
+            }
+
+            if ($model === 'last_touch') {
+                /** @var Touchpoint $last */
+                $last = $touchpoints->last();
+                $results[$dealId] = [[
+                    'tracking_link_id' => (int) $last->tracking_link_id,
+                    'touchpoint_id' => (int) $last->id,
+                    'cents' => $totalCents,
+                    'amount' => round($totalCents / 100, 2),
+                ]];
+                continue;
+            }
+
+            $count = $touchpoints->count();
+            $baseCents = intdiv($totalCents, $count);
+            $remainder = $totalCents % $count;
+            $dealAllocations = [];
+            foreach ($touchpoints as $index => $tp) {
+                $cents = $baseCents + ($index < $remainder ? 1 : 0);
+                $dealAllocations[] = [
+                    'tracking_link_id' => (int) $tp->tracking_link_id,
+                    'touchpoint_id' => (int) $tp->id,
+                    'cents' => $cents,
+                    'amount' => round($cents / 100, 2),
+                ];
+            }
+            $results[$dealId] = $dealAllocations;
+        }
+
+        return $results;
+    }
+
+    /**
      * Aggregate attributed revenue, clicks, leads, won deals, and ROAS per tracking link.
      *
      * @return array<int, array{
@@ -201,8 +385,9 @@ class AttributionCalculationService
             ->whereHas('pipelineStage', static fn ($q) => $q->where('category', 'won'))
             ->get();
 
-        foreach ($wonDeals as $deal) {
-            $allocations = $this->attributeDeal($deal, $model);
+        $allocationsByDeal = $this->attributeDealsBatch($wonDeals, $model);
+
+        foreach ($allocationsByDeal as $allocations) {
             $dealLinkIds = [];
 
             foreach ($allocations as $allocation) {

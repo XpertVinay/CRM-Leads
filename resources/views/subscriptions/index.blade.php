@@ -11,8 +11,11 @@
                 {{ __('View your organization plan, usage limits, and Razorpay recurring mandate status. You can cancel your subscription anytime.') }}
             </p>
         </div>
-        @if($subscription)
-            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+            @if($canManageBilling)
+                <a href="{{ route('invoices.index') }}" class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('View Invoices') }}</a>
+            @endif
+            @if($subscription)
                 <span class="crm-badge" style="font-size:0.85rem; padding:0.35rem 0.75rem;">
                     {{ strtoupper(str_replace('_', ' ', $subscription->status)) }}
                 </span>
@@ -21,8 +24,8 @@
                         {{ __('CANCELLING AT PERIOD END') }}
                     </span>
                 @endif
-            </div>
-        @endif
+            @endif
+        </div>
     </div>
 
     @if(session('warning'))
@@ -232,8 +235,14 @@
             <div class="crm-between" style="margin-bottom:0.5rem;">
                 <h2 style="font-size:1.1rem; font-weight:700; margin:0;">
                     {{ __('Superadmin: Active Coupons & Global Gateway Logs') }}</h2>
-                <a href="{{ route('coupons.index') }}"
-                    class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Manage Coupons') }}</a>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    <a href="{{ route('superadmin.invoices.index') }}"
+                        class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Platform Invoices') }}</a>
+                    <a href="{{ route('superadmin.reports.index') }}"
+                        class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Platform Reports') }}</a>
+                    <a href="{{ route('coupons.index') }}"
+                        class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Manage Coupons') }}</a>
+                </div>
             </div>
             <p class="crm-muted" style="font-size:0.82rem; margin:0;">
                 {{ __('Total Coupons') }}: {{ $coupons->count() }} · {{ __('Recent Global Gateway Events') }}:

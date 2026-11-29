@@ -191,7 +191,9 @@
             if (!$btn.length) return;
             $.get('/ajax/notifications', function (resp) {
                 var items = resp.data || [];
-                var unread = items.filter(function (n) { return !n.read_at; }).length;
+                var unread = typeof resp.unread_count === 'number'
+                    ? resp.unread_count
+                    : items.filter(function (n) { return !n.read_at; }).length;
                 var $count = $('#crm-notif-count');
                 var $dot = $('#crm-user-notif-dot');
                 if (unread > 0) {
@@ -201,18 +203,45 @@
                     $count.hide();
                     $dot.hide();
                 }
-                var html = '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.25rem 0.5rem;"><strong>Notifications</strong><button type="button" id="crm-notif-read-all" class="crm-btn crm-btn-secondary crm-btn-sm">Mark all read</button></div>';
+                var esc = window.CRM.escapeHtml;
+                var html = '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.35rem 0.5rem;border-bottom:1px solid #e2e8f0;"><strong>' + esc(window.CRM.t('Notifications')) + '</strong><button type="button" id="crm-notif-read-all" class="crm-btn crm-btn-secondary crm-btn-sm">' + esc(window.CRM.t('Mark all read')) + '</button></div>';
                 if (!items.length) {
-                    html += '<div class="crm-muted" style="padding:0.5rem;">No notifications.</div>';
+                    html += '<div class="crm-muted" style="padding:0.65rem;">' + esc(window.CRM.t('No notifications.')) + '</div>';
                 } else {
-                    $.each(items.slice(0, 10), function (_i, n) {
-                        var msg = (n.data && n.data.message) ? n.data.message : (n.type || 'Notification');
-                        html += '<div class="crm-dropdown-item">' + $('<div>').text(msg).html() + '</div>';
+                    $.each(items.slice(0, 15), function (_i, n) {
+                        var d = n.data || {};
+                        var title = d.title || '';
+                        var msg = d.message || (n.type || 'Notification');
+                        var targetUrl = d.url || d.action_url || '';
+                        var cat = d.category ? '<span class="crm-badge" style="font-size:0.68rem;margin-right:0.35rem;">' + esc(String(d.category).replace('_', ' ').toUpperCase()) + '</span>' : '';
+                        var unreadStyle = !n.read_at ? 'background:#f8fafc;border-left:3px solid #4f46e5;' : 'opacity:0.8;';
+                        var ts = n.created_at ? new Date(n.created_at).toLocaleString() : '';
+                        html += '<div class="crm-dropdown-item crm-notif-item" data-id="' + esc(n.id) + '" data-url="' + esc(targetUrl) + '" style="cursor:pointer;' + unreadStyle + '">' +
+                            (title ? '<div style="font-size:0.8rem;font-weight:600;margin-bottom:0.15rem;">' + cat + esc(title) + '</div>' : '') +
+                            '<div style="font-size:0.78rem;">' + esc(msg) + '</div>' +
+                            (ts ? '<div class="crm-muted" style="font-size:0.7rem;margin-top:0.15rem;">' + esc(ts) + '</div>' : '') +
+                            '</div>';
                     });
                 }
                 $('#crm-notif-panel').html(html);
             });
         }
+
+        $(document).on('click', '.crm-notif-item', function (e) {
+            e.stopPropagation();
+            var id = $(this).data('id');
+            var url = $(this).data('url');
+            $.ajax({
+                url: '/ajax/notifications/' + encodeURIComponent(id) + '/read',
+                method: 'PATCH'
+            }).always(function () {
+                if (url) {
+                    window.location.href = url;
+                } else {
+                    loadNotifications();
+                }
+            });
+        });
 
         $('#crm-user-menu-btn').on('click', function (e) {
             e.stopPropagation();

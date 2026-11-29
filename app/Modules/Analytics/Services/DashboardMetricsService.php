@@ -3,6 +3,7 @@
 namespace App\Modules\Analytics\Services;
 
 use App\Models\Organization;
+use App\Models\User;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Services\CampaignMetricsService;
 use App\Modules\FollowUps\Models\FollowUp;
@@ -32,21 +33,39 @@ class DashboardMetricsService
 
         $baseLeads = $this->applyLeadFilters(Lead::query(), $filters);
 
-        $totalLeads = (clone $baseLeads)->count();
-        $newLeads = (clone $baseLeads)->where('status', 'new')->count();
-        $todaysLeads = (clone $baseLeads)->whereBetween('created_at', [$todayStartUtc, $todayEndUtc])->count();
-        $monthlyLeads = (clone $baseLeads)->where('created_at', '>=', $monthStartUtc)->count();
-        $unassignedLeads = (clone $baseLeads)->whereNull('assigned_user_id')->count();
-        $qualifiedLeads = (clone $baseLeads)->whereIn('status', ['qualified', 'proposal_sent', 'negotiation'])->count();
-        $wonLeads = (clone $baseLeads)->whereIn('status', ['won', 'converted'])->count();
-        $lostLeads = (clone $baseLeads)->whereIn('status', ['lost', 'unqualified'])->count();
+        $kpiAgg = (clone $baseLeads)
+            ->selectRaw(
+                'COUNT(*) as total_leads, '
+                . "SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) as new_leads, "
+                . 'SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN 1 ELSE 0 END) as todays_leads, '
+                . 'SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as monthly_leads, '
+                . 'SUM(CASE WHEN assigned_user_id IS NULL THEN 1 ELSE 0 END) as unassigned_leads, '
+                . "SUM(CASE WHEN status IN ('qualified', 'proposal_sent', 'negotiation') THEN 1 ELSE 0 END) as qualified_leads, "
+                . "SUM(CASE WHEN status IN ('won', 'converted') THEN 1 ELSE 0 END) as won_leads, "
+                . "SUM(CASE WHEN status IN ('lost', 'unqualified') THEN 1 ELSE 0 END) as lost_leads",
+                [$todayStartUtc->toDateTimeString(), $todayEndUtc->toDateTimeString(), $monthStartUtc->toDateTimeString()],
+            )
+            ->first();
 
-        $wonDealsFromPipeline = Deal::query()
-            ->whereHas('pipelineStage', fn ($q) => $q->where('category', 'won'))
-            ->count();
-        $lostDealsFromPipeline = Deal::query()
-            ->whereHas('pipelineStage', fn ($q) => $q->where('category', 'lost'))
-            ->count();
+        $totalLeads = (int) ($kpiAgg?->total_leads ?? 0);
+        $newLeads = (int) ($kpiAgg?->new_leads ?? 0);
+        $todaysLeads = (int) ($kpiAgg?->todays_leads ?? 0);
+        $monthlyLeads = (int) ($kpiAgg?->monthly_leads ?? 0);
+        $unassignedLeads = (int) ($kpiAgg?->unassigned_leads ?? 0);
+        $qualifiedLeads = (int) ($kpiAgg?->qualified_leads ?? 0);
+        $wonLeads = (int) ($kpiAgg?->won_leads ?? 0);
+        $lostLeads = (int) ($kpiAgg?->lost_leads ?? 0);
+
+        $dealAgg = Deal::query()
+            ->join('pipeline_stages', 'deals.pipeline_stage_id', '=', 'pipeline_stages.id')
+            ->selectRaw("
+                SUM(CASE WHEN pipeline_stages.category = 'won' THEN 1 ELSE 0 END) as won_count,
+                SUM(CASE WHEN pipeline_stages.category = 'lost' THEN 1 ELSE 0 END) as lost_count
+            ")
+            ->first();
+
+        $wonDealsFromPipeline = (int) ($dealAgg?->won_count ?? 0);
+        $lostDealsFromPipeline = (int) ($dealAgg?->lost_count ?? 0);
 
         $wonDeals = max($wonLeads, $wonDealsFromPipeline);
         $lostDeals = max($lostLeads, $lostDealsFromPipeline);
@@ -78,14 +97,25 @@ class DashboardMetricsService
             ->values()
             ->all();
 
-        $leadsByEmployee = (clone $baseLeads)
-            ->leftJoin('users', 'leads.assigned_user_id', '=', 'users.id')
-            ->select(DB::raw("COALESCE(users.name, 'Unassigned') as employee_name"), DB::raw('COUNT(leads.id) as total'))
-            ->groupBy('employee_name')
+        $employeeRows = (clone $baseLeads)
+            ->select('leads.assigned_user_id', DB::raw('COUNT(leads.id) as total'))
+            ->groupBy('leads.assigned_user_id')
             ->orderByDesc('total')
             ->limit(8)
-            ->get()
-            ->map(fn ($row) => ['label' => (string) $row->employee_name, 'value' => (int) $row->total])
+            ->get();
+
+        $employeeIds = $employeeRows->pluck('assigned_user_id')->filter()->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+        $employeeNames = $employeeIds !== []
+            ? User::query()->whereIn('id', $employeeIds)->get(['id', 'name'])->pluck('name', 'id')
+            : collect();
+
+        $leadsByEmployee = $employeeRows
+            ->map(fn ($row): array => [
+                'label' => $row->assigned_user_id !== null
+                    ? (string) ($employeeNames->get((int) $row->assigned_user_id) ?? 'Unknown')
+                    : 'Unassigned',
+                'value' => (int) $row->total,
+            ])
             ->values()
             ->all();
 

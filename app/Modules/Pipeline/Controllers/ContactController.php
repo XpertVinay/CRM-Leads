@@ -7,6 +7,7 @@ use App\Modules\CustomFields\Services\CustomFieldValidationService;
 use App\Modules\Pipeline\Models\Account;
 use App\Modules\Pipeline\Models\Contact;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Security\DataEncrypter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -52,8 +53,27 @@ class ContactController extends Controller
 
         $search = $request->query('search');
         if (is_string($search) && trim($search) !== '') {
-            $needle = Str::lower(trim($search));
-            $contacts = $query->get()->filter(function (Contact $contact) use ($needle): bool {
+            $rawSearch = trim($search);
+            $needle = Str::lower($rawSearch);
+            $encrypter = DataEncrypter::instance();
+            $emailHash = $encrypter->blindIndex($rawSearch, 'email');
+            $phoneHash = $encrypter->blindIndex($rawSearch, 'phone');
+
+            $exact = ($emailHash !== null || $phoneHash !== null)
+                ? (clone $query)
+                    ->where(function ($sub) use ($emailHash, $phoneHash): void {
+                        if ($emailHash !== null) {
+                            $sub->where('email_hash', $emailHash);
+                        }
+                        if ($phoneHash !== null) {
+                            $sub->orWhere('phone_hash', $phoneHash);
+                        }
+                    })
+                    ->limit(50)
+                    ->get()
+                : collect();
+
+            $recent = (clone $query)->limit(300)->get()->filter(function (Contact $contact) use ($needle): bool {
                 foreach ([$contact->first_name, $contact->last_name, $contact->email, $contact->phone] as $value) {
                     if (is_string($value) && $value !== '' && Str::contains(Str::lower($value), $needle)) {
                         return true;
@@ -61,7 +81,9 @@ class ContactController extends Controller
                 }
 
                 return false;
-            })->take($limit)->values();
+            });
+
+            $contacts = $exact->concat($recent)->unique('id')->take($limit)->values();
 
             return response()->json(['data' => $contacts]);
         }

@@ -16,15 +16,16 @@ trait HasBlindIndexes
 
     public function syncBlindIndexes(): void
     {
-        /** @var array<string, array{column: string, type?: string}> $map */
+        /** @var array<string, array{column: string, type?: string, source?: string}> $map */
         $map = $this->blindIndexMap();
         $encrypter = DataEncrypter::instance();
 
-        foreach ($map as $attribute => $config) {
+        foreach ($map as $key => $config) {
             $hashColumn = $config['column'];
             $type = $config['type'] ?? 'default';
+            $sourceAttribute = $config['source'] ?? $key;
 
-            $plain = $this->getAttribute($attribute);
+            $plain = $this->getAttribute($sourceAttribute);
             $this->setAttribute(
                 $hashColumn,
                 is_string($plain) ? $encrypter->blindIndex($plain, $type) : null,

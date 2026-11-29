@@ -66,6 +66,7 @@
         'industries' => $industries,
         'defaultIndustryKey' => $catalog['default_industry_key'],
         'defaultIndustry' => $catalog['default_industry'],
+        'featuredCoupon' => $catalog['featured_coupon'],
     ])
 
     @include('landing.partials.compare', [
@@ -94,9 +95,9 @@
     <section class="lp-section lp-section-alt">
         <div class="lp-container">
             <div class="lp-final-cta">
-                <h2>{{ __('Ready to Close More Enquiries Without Chasing Spreadsheets?') }}</h2>
+                <h2>{{ __('Stop Losing Warm Enquiries in Personal WhatsApp Chats.') }}</h2>
                 <p>
-                    {{ __('Set up your workspace in 30 seconds, track every B2B and B2C enquiry, and follow up faster with zero surprise bills.') }}
+                    {{ __('Set up your pipeline in 30 seconds, track every Instagram, Google, Justdial, and IndiaMART lead, and close faster with zero surprise bills.') }}
                 </p>
                 <div style="display:flex;flex-wrap:wrap;gap:0.85rem;justify-content:center;">
                     @auth
@@ -105,8 +106,8 @@
                             <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
                         </a>
                     @else
-                        <a href="{{ route('register') }}" class="lp-btn-hero lp-btn-primary">
-                            <span>{{ __('Create Your Account Now') }}</span>
+                        <a href="{{ route('register', ['plan' => 'freemium']) }}" class="lp-btn-hero lp-btn-primary">
+                            <span>{{ __('Start Free — ₹0/mo') }}</span>
                             <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
                         </a>
                         <a href="{{ route('login') }}" class="lp-btn-hero lp-btn-secondary">

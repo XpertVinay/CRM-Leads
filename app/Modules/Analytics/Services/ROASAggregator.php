@@ -21,11 +21,13 @@ class ROASAggregator
     public function aggregate(string $model = 'last_touch'): array
     {
         $links = TrackingLink::orderByDesc('id')->get();
-        $wonDeals = Deal::whereHas('pipelineStage', fn($q) => $q->where('category', 'won'))->get();
+        $wonDeals = Deal::with('pipelineStage')
+            ->whereHas('pipelineStage', fn($q) => $q->where('category', 'won'))
+            ->get();
 
         $attributedRevenueByLink = [];
-        foreach ($wonDeals as $deal) {
-            $allocations = $this->attributionService->attributeDeal($deal, $model);
+        $allocationsByDeal = $this->attributionService->attributeDealsBatch($wonDeals, $model);
+        foreach ($allocationsByDeal as $allocations) {
             foreach ($allocations as $allocation) {
                 $linkId = (int) $allocation['tracking_link_id'];
                 $attributedRevenueByLink[$linkId] = ($attributedRevenueByLink[$linkId] ?? 0.0) + (float) $allocation['amount'];
@@ -71,7 +73,7 @@ class ROASAggregator
 
             $revenue = round((float) ($attributedRevenueByLink[$link->id] ?? 0.0), 2);
             $adSpend = round((float) ($link->ad_spend ?? 0.0), 2);
-            $cpa = ($leads > 0 && $adSpend > 0) ? round($adSpend / $leads, 2) : 0.0;
+            $cpa = ($won > 0 && $adSpend > 0) ? round($adSpend / $won, 2) : 0.0;
             $roas = $adSpend > 0 ? round($revenue / $adSpend, 2) : 0.0;
 
             $campaigns[] = [
@@ -100,8 +102,8 @@ class ROASAggregator
 
         $totals['revenue'] = round($totals['revenue'], 2);
         $totals['ad_spend'] = round($totals['ad_spend'], 2);
-        $totals['cpa'] = ($totals['leads'] > 0 && $totals['ad_spend'] > 0)
-            ? round($totals['ad_spend'] / $totals['leads'], 2)
+        $totals['cpa'] = ($totals['won_deals'] > 0 && $totals['ad_spend'] > 0)
+            ? round($totals['ad_spend'] / $totals['won_deals'], 2)
             : 0.0;
         $totals['roas'] = $totals['ad_spend'] > 0
             ? round($totals['revenue'] / $totals['ad_spend'], 2)

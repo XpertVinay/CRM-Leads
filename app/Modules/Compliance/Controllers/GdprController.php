@@ -85,31 +85,4 @@ class GdprController extends Controller
             'data' => $log->load('user:id,name,email'),
         ], 201);
     }
-
-    public function updateAuditLog(Request $request, AuditLog $auditLog): JsonResponse
-    {
-        abort_unless($request->user()?->isSuperadmin(), 403);
-
-        $validated = $request->validate([
-            'action' => ['required', 'string', 'max:100'],
-            'auditable_type' => ['nullable', 'string', 'max:100'],
-            'auditable_id' => ['nullable', 'integer'],
-        ]);
-
-        $auditLog->update($validated);
-
-        return response()->json([
-            'message' => 'Audit log updated.',
-            'data' => $auditLog->fresh()->load('user:id,name,email'),
-        ]);
-    }
-
-    public function destroyAuditLog(Request $request, AuditLog $auditLog): JsonResponse
-    {
-        abort_unless($request->user()?->isSuperadmin(), 403);
-
-        $auditLog->delete();
-
-        return response()->json(['message' => 'Audit log deleted.']);
-    }
 }

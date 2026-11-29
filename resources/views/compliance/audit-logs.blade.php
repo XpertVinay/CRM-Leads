@@ -20,9 +20,6 @@
                         <th>Action</th>
                         <th>Target</th>
                         <th>IP Address</th>
-                        @if(auth()->user()?->isSuperadmin())
-                            <th>Actions</th>
-                        @endif
                     </tr>
                 </thead>
                 <tbody id="audit-logs-tbody"></tbody>
@@ -82,39 +79,27 @@
                         $row.append('<td><span class="crm-badge">' + esc(log.action) + '</span></td>');
                         $row.append('<td>' + esc(log.auditable_type ? log.auditable_type + ' #' + log.auditable_id : '—') + '</td>');
                         $row.append('<td>' + esc(log.ip_address || '—') + '</td>');
-                        if (CRM.isSuperadmin) {
-                            var $actions = $('<td></td>');
-                            var $editBtn = $('<button type="button" class="crm-btn crm-btn-secondary crm-btn-sm">Edit</button>').on('click', function () {
-                                CRM.openAuditLogModal(log);
-                            });
-                            var $delBtn = $('<button type="button" class="crm-btn crm-btn-danger crm-btn-sm">Delete</button>').on('click', function () {
-                                CRM.deleteAuditLog(log.id);
-                            });
-                            $actions.append($editBtn).append(' ').append($delBtn);
-                            $row.append($actions);
-                        }
                         tbody.append($row);
                     });
                 });
             };
 
-            CRM.openAuditLogModal = function (log) {
-                document.getElementById('audit-log-id').value = log ? log.id : '';
-                document.getElementById('audit-log-modal-title').textContent = log ? 'Edit Audit Log' : 'New Audit Log';
-                document.getElementById('audit-log-action').value = log ? (log.action || '') : '';
-                document.getElementById('audit-log-type').value = log ? (log.auditable_type || '') : '';
-                document.getElementById('audit-log-target-id').value = log && log.auditable_id ? log.auditable_id : '';
-                document.getElementById('audit-log-ip').value = log ? (log.ip_address || '') : '';
+            CRM.openAuditLogModal = function () {
+                document.getElementById('audit-log-id').value = '';
+                document.getElementById('audit-log-modal-title').textContent = 'New Audit Log';
+                document.getElementById('audit-log-action').value = '';
+                document.getElementById('audit-log-type').value = '';
+                document.getElementById('audit-log-target-id').value = '';
+                document.getElementById('audit-log-ip').value = '';
                 CRM.modal('audit-log-modal');
             };
 
             CRM.submitAuditLog = function (e) {
                 e.preventDefault();
-                var id = document.getElementById('audit-log-id').value;
                 var targetId = document.getElementById('audit-log-target-id').value;
                 $.ajax({
-                    url: id ? '/ajax/audit-logs/' + id : '{{ route("ajax.audit-logs.store") }}',
-                    method: id ? 'PATCH' : 'POST',
+                    url: '{{ route("ajax.audit-logs.store") }}',
+                    method: 'POST',
                     data: JSON.stringify({
                         action: document.getElementById('audit-log-action').value,
                         auditable_type: document.getElementById('audit-log-type').value || null,
@@ -131,20 +116,6 @@
                     error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error saving audit log.', 'error'); }
                 });
                 return false;
-            };
-
-            CRM.deleteAuditLog = function (id) {
-                if (!confirm('Delete this audit log?')) return;
-                $.ajax({
-                    url: '/ajax/audit-logs/' + id,
-                    method: 'DELETE',
-                    headers: { 'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content') },
-                    success: function () {
-                        CRM.flash('Audit log deleted.', 'success');
-                        CRM.loadAuditLogs();
-                    },
-                    error: function (xhr) { CRM.flash(xhr.responseJSON?.message || 'Error deleting audit log.', 'error'); }
-                });
             };
 
             $(function () { CRM.loadAuditLogs(); });

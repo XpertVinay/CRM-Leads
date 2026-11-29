@@ -96,6 +96,12 @@ class RbacSeeder extends Seeder
 
             // Compliance
             ['slug' => 'audit_logs.view', 'name' => 'View Audit Logs', 'module' => 'Compliance', 'is_menu_item' => true, 'sort_order' => 140, 'roles' => $adminOnly],
+
+            // Invoicing & Billing
+            ['slug' => 'invoices.view', 'name' => 'View Invoices & Billing Reports', 'module' => 'Invoicing & Billing', 'is_menu_item' => true, 'sort_order' => 150, 'roles' => $adminOnly],
+            ['slug' => 'invoices.create', 'name' => 'Create Invoices', 'module' => 'Invoicing & Billing', 'is_menu_item' => false, 'sort_order' => 151, 'roles' => $adminOnly],
+            ['slug' => 'invoices.update', 'name' => 'Update & Notify Invoices', 'module' => 'Invoicing & Billing', 'is_menu_item' => false, 'sort_order' => 152, 'roles' => $adminOnly],
+            ['slug' => 'invoices.delete', 'name' => 'Delete Invoices', 'module' => 'Invoicing & Billing', 'is_menu_item' => false, 'sort_order' => 153, 'roles' => $adminOnly],
         ];
     }
 
@@ -114,6 +120,7 @@ class RbacSeeder extends Seeder
             ['label' => 'Employees', 'route_name' => 'settings.team', 'route_pattern' => 'settings.team', 'icon' => 'group', 'permission_slug' => 'team.manage', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 50],
             ['label' => 'Follow-ups', 'route_name' => 'follow-ups.index', 'route_pattern' => 'follow-ups.*', 'icon' => 'event_upcoming', 'permission_slug' => 'follow_ups.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 60],
             ['label' => 'Reports', 'route_name' => 'reports.index', 'route_pattern' => 'reports.*', 'icon' => 'bar_chart', 'permission_slug' => 'reports.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 70],
+            ['label' => 'Invoices', 'route_name' => 'invoices.index', 'route_pattern' => 'invoices.*', 'icon' => 'receipt_long', 'permission_slug' => 'invoices.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 75],
             ['label' => 'Organization Settings', 'route_name' => 'settings.organization', 'route_pattern' => 'settings.organization', 'icon' => 'settings', 'permission_slug' => 'organization.settings', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 80],
 
             // Pipeline & Channels
@@ -133,6 +140,8 @@ class RbacSeeder extends Seeder
             ['label' => 'Roles & Permissions', 'route_name' => 'superadmin.rbac.index', 'route_pattern' => 'superadmin.rbac.*', 'icon' => 'admin_panel_settings', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 200],
             ['label' => 'Portal Menus', 'route_name' => 'superadmin.menus.index', 'route_pattern' => 'superadmin.menus.*', 'icon' => 'menu_open', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 210],
             ['label' => 'Coupons', 'route_name' => 'coupons.index', 'route_pattern' => 'coupons.*', 'icon' => 'local_offer', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => true, 'sort_order' => 220],
+            ['label' => 'Platform Invoices', 'route_name' => 'superadmin.invoices.index', 'route_pattern' => 'superadmin.invoices.*', 'icon' => 'receipt_long', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 225],
+            ['label' => 'Platform Reports', 'route_name' => 'superadmin.reports.index', 'route_pattern' => 'superadmin.reports.*', 'icon' => 'monitoring', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 230],
         ];
     }
 
@@ -160,6 +169,11 @@ class RbacSeeder extends Seeder
             $rolePermissions[$slug] = [];
         }
 
+        $newPermissionsForRole = [];
+        foreach (TenantRole::values() as $slug) {
+            $newPermissionsForRole[$slug] = [];
+        }
+
         foreach (self::definitions() as $def) {
             $permission = RbacPermission::query()->firstOrCreate(
                 ['slug' => $def['slug']],
@@ -173,12 +187,17 @@ class RbacSeeder extends Seeder
 
             foreach ($def['roles'] as $roleSlug) {
                 $rolePermissions[$roleSlug][] = $permission->id;
+                if ($permission->wasRecentlyCreated) {
+                    $newPermissionsForRole[$roleSlug][] = $permission->id;
+                }
             }
         }
 
         foreach ($roleModels as $slug => $roleModel) {
             if ($roleModel->permissions()->count() === 0 && ! empty($rolePermissions[$slug])) {
                 $roleModel->permissions()->sync($rolePermissions[$slug]);
+            } elseif (! empty($newPermissionsForRole[$slug])) {
+                $roleModel->permissions()->syncWithoutDetaching($newPermissionsForRole[$slug]);
             }
         }
 

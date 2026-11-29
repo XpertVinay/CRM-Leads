@@ -106,9 +106,15 @@ class AuthController extends Controller
             ? trim($requestedPlan)
             : $defaultFreePlanCode;
 
+        $requestedCoupon = $request->query('coupon');
+        $prefillCouponCode = (is_string($requestedCoupon) && trim($requestedCoupon) !== '')
+            ? Str::upper(trim($requestedCoupon))
+            : '';
+
         return view('auth.register', [
             'plans' => $plans,
             'selectedPlanCode' => $selectedPlanCode,
+            'prefillCouponCode' => $prefillCouponCode,
             'referralCode' => is_string($referralCode) ? $referralCode : '',
             'billingSettings' => $billingSettings,
             'taxSummary' => $billingTaxService->summaryNote($billingSettings),

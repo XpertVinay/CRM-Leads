@@ -32,6 +32,7 @@ class Lead extends Model
     protected $hidden = [
         'email_hash',
         'phone_hash',
+        'phone_tail_hash',
     ];
 
     public const TYPES = ['B2B', 'B2C'];
@@ -117,6 +118,7 @@ class Lead extends Model
         return [
             'email' => ['column' => 'email_hash', 'type' => 'email'],
             'phone' => ['column' => 'phone_hash', 'type' => 'phone'],
+            'phone_tail' => ['column' => 'phone_tail_hash', 'type' => 'phone_tail', 'source' => 'phone'],
         ];
     }
 

@@ -168,6 +168,7 @@ class DataEncrypter
         return match ($type) {
             'email' => mb_strtolower($trimmed, 'UTF-8'),
             'phone' => $this->normalizePhone($trimmed),
+            'phone_tail' => $this->normalizePhoneTail($trimmed),
             'token' => $trimmed,
             default => mb_strtolower($trimmed, 'UTF-8'),
         };
@@ -178,6 +179,16 @@ class DataEncrypter
         $digits = preg_replace('/\D+/', '', $phone) ?? '';
 
         return $digits !== '' ? $digits : mb_strtolower(trim($phone), 'UTF-8');
+    }
+
+    private function normalizePhoneTail(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        return strlen($digits) >= 10 ? substr($digits, -10) : $digits;
     }
 
     private function parseKey(string $key, bool $allowArbitraryLength = false): string

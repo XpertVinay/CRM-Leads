@@ -82,5 +82,11 @@
                 </tbody>
             </table>
         </div>
+
+        @if($leads instanceof \Illuminate\Contracts\Pagination\Paginator && $leads->hasPages())
+            <div style="margin-top:0.85rem;">
+                {{ $leads->links() }}
+            </div>
+        @endif
     </div>
 </div>

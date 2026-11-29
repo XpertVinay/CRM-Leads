@@ -6,7 +6,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Modules\Compliance\Services\AuditService;
 use App\Modules\Growth\Services\GrowthEngagementService;
+use App\Modules\Invoicing\Jobs\GenerateSubscriptionInvoiceJob;
 use App\Modules\Subscriptions\Models\Coupon;
+use App\Modules\Tracking\Services\JobTrackingService;
 use App\Modules\Subscriptions\Models\CouponRedemption;
 use App\Modules\Subscriptions\Models\PaymentGatewayLog;
 use App\Modules\Subscriptions\Models\Subscription;
@@ -365,6 +367,20 @@ class SubscriptionService
             $subscription->refresh()->loadMissing(['plan', 'coupon', 'organization']);
 
             app(GrowthEngagementService::class)->rewardPaidReferralIfEligible($subscription);
+
+            $invoiceRun = app(JobTrackingService::class)->createQueuedRun(
+                jobName: 'invoice_generation',
+                jobClass: GenerateSubscriptionInvoiceJob::class,
+                organizationId: (int) $subscription->organization_id,
+                triggeredByUserId: $actor->id,
+            );
+            GenerateSubscriptionInvoiceJob::dispatch(
+                subscriptionId: (int) $subscription->id,
+                status: 'paid',
+                paymentReference: $razorpayPaymentId ?: $razorpaySubscriptionId,
+                triggeredByUserId: $actor->id,
+                jobRunId: $invoiceRun->id,
+            );
 
             $this->notifyOrgAdmins(
                 $subscription->organization,

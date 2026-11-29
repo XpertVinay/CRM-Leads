@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\CustomFields\Services\CustomFieldValidationService;
 use App\Modules\Pipeline\Models\Account;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\SqlSearchHelper;
+use App\Support\Security\DataEncrypter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,8 +44,21 @@ class AccountController extends Controller
 
         $search = $request->query('search');
         if (is_string($search) && trim($search) !== '') {
-            $needle = Str::lower(trim($search));
-            $accounts = $query->get()->filter(function (Account $account) use ($needle): bool {
+            $rawSearch = trim($search);
+            $needle = Str::lower($rawSearch);
+            $nameHash = DataEncrypter::instance()->blindIndex($rawSearch, 'default');
+
+            $exactAndIndustry = (clone $query)
+                ->where(function ($sub) use ($rawSearch, $nameHash): void {
+                    SqlSearchHelper::applyCaseInsensitiveLike($sub, ['industry'], $rawSearch);
+                    if ($nameHash !== null) {
+                        $sub->orWhere('name_hash', $nameHash);
+                    }
+                })
+                ->limit(50)
+                ->get();
+
+            $recent = (clone $query)->limit(300)->get()->filter(function (Account $account) use ($needle): bool {
                 foreach ([$account->name, $account->domain, $account->industry] as $value) {
                     if (is_string($value) && $value !== '' && Str::contains(Str::lower($value), $needle)) {
                         return true;
@@ -51,7 +66,9 @@ class AccountController extends Controller
                 }
 
                 return false;
-            })->take($limit)->values();
+            });
+
+            $accounts = $exactAndIndustry->concat($recent)->unique('id')->take($limit)->values();
 
             return response()->json(['data' => $accounts]);
         }

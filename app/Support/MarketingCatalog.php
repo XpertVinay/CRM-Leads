@@ -57,7 +57,7 @@ class MarketingCatalog
                 'summary_note' => $this->billingTaxService->summaryNote($billingSettings),
                 'short_badge' => ($billingSettings->gst_enabled && $billingSettings->effectiveTaxRate() > 0)
                     ? '+ ' . rtrim(rtrim(number_format($billingSettings->effectiveTaxRate(), 2), '0'), '.') . '% ' . ($billingSettings->tax_label ?: 'GST')
-                    : 'No GST charged currently',
+                    : 'Flat pricing · ₹0 GST extra',
             ],
             'plans' => $plans->values()->all(),
             'freemium' => $freemium,
@@ -235,11 +235,11 @@ class MarketingCatalog
             ],
             [
                 'q' => 'Why are monthly caps set at 10 leads (Freemium), 25 leads (Starter), and 75 leads (Gold)?',
-                'a' => "RELXCRM is built for high-intent, qualified sales enquiries rather than unscreened bulk inquiry blasting. For B2B services, builders, clinics, loan advisors, and wholesale teams, {$freemiumLeads}–{$goldLeads} serious buyer enquiries per month from Instagram, Google, Justdial, and IndiaMART represents a focused, high-value pipeline. Start free on Freemium ({$freemiumLeads} leads/mo), then upgrade to Starter ({$starterLeads} leads/mo) or Gold ({$goldLeads} leads/mo at {$goldPrice}/mo) or approve pay-per-lead top-ups as volume grows.",
+                'a' => "RELXCRM only counts intent-screened, qualified enquiries submitted via /go/slug—raw ad clicks on /l/code links never count toward your cap. For B2B services, builders, clinics, loan advisors, and wholesale teams, {$freemiumLeads}–{$goldLeads} serious buyer enquiries per month from Instagram, Google, Justdial, and IndiaMART represents a focused pipeline where one closed deal covers months of CRM cost. Start free on Freemium ({$freemiumLeads} leads/mo), then upgrade to Starter ({$starterLeads} leads/mo) or Gold ({$goldLeads} leads/mo at {$goldPrice}/mo) as volume grows.",
             ],
             [
                 'q' => 'What happens when my monthly lead limit is reached?',
-                'a' => "New lead capture pauses automatically at 100% so you never get an unexpected bill. The Business Owner (Org Admin) receives alerts at 80% and again at 100% via Email, SMS, WhatsApp, and Push Notification. Extra leads are charged only if an Org Admin approves a pay-per-lead top-up or upgrades to Gold ({$goldPrice}/mo).",
+                'a' => "Metered lead capture pauses automatically at 100% so you never get an unapproved overage bill. The Business Owner (Org Admin) receives alerts at 80% and again at 100% via Email, SMS, WhatsApp, and Push Notification—with one-tap access to approve pay-per-lead top-ups or upgrade to Gold ({$goldPrice}/mo) during weekend or festive spikes.",
             ],
             [
                 'q' => 'How do team seats and extra user charges work?',

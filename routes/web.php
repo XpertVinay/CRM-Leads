@@ -12,6 +12,8 @@ use App\Modules\Compliance\Controllers\GdprController;
 use App\Modules\CustomFields\Controllers\CustomFieldController;
 use App\Modules\FollowUps\Controllers\FollowUpController;
 use App\Modules\Growth\Controllers\GrowthController;
+use App\Modules\Invoicing\Controllers\InvoiceController;
+use App\Modules\Invoicing\Controllers\SuperadminInvoicingController;
 use App\Modules\Leads\Controllers\LeadController;
 use App\Modules\Notifications\Controllers\NotificationController;
 use App\Modules\Pipeline\Controllers\AccountController;
@@ -81,7 +83,7 @@ Route::get('/go/{slug}', [PublicLeadCaptureController::class, 'show'])
     ->middleware('throttle:120,1')
     ->name('tracking-links.capture');
 Route::post('/go/{slug}', [PublicLeadCaptureController::class, 'submit'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:30,1')
     ->name('tracking-links.capture.submit');
 
 Route::middleware('guest')->group(function (): void {
@@ -105,6 +107,10 @@ Route::middleware(['auth'])->group(function (): void {
     Route::post('/organizations', [OrganizationController::class, 'store'])->name('organizations.store');
     Route::post('/ajax/organizations/switch', [OrganizationController::class, 'switch'])->name('ajax.organizations.switch');
 
+    Route::get('/ajax/notifications', [NotificationController::class, 'index'])->name('ajax.notifications.index');
+    Route::patch('/ajax/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('ajax.notifications.read');
+    Route::post('/ajax/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('ajax.notifications.read-all');
+
     Route::middleware(['superadmin'])->group(function (): void {
         Route::patch('/superadmin/organizations/{organization}', [OrganizationController::class, 'superadminUpdate'])->name('superadmin.organizations.update');
         Route::delete('/superadmin/organizations/{organization}', [OrganizationController::class, 'superadminDestroy'])->name('superadmin.organizations.destroy');
@@ -123,6 +129,22 @@ Route::middleware(['auth'])->group(function (): void {
         Route::patch('/superadmin/menus/{menu}', [RbacMenuController::class, 'update'])->name('superadmin.menus.update');
         Route::delete('/superadmin/menus/{menu}', [RbacMenuController::class, 'destroy'])->name('superadmin.menus.destroy');
         Route::patch('/ajax/subscription/tax-settings', [SubscriptionController::class, 'updateTaxSettings'])->name('ajax.subscription.tax-settings');
+
+        Route::get('/superadmin/invoices', [SuperadminInvoicingController::class, 'index'])->name('superadmin.invoices.index');
+        Route::get('/superadmin/invoices/export', [SuperadminInvoicingController::class, 'exportCsv'])->name('superadmin.invoices.export');
+        Route::get('/superadmin/invoices/{invoice}', [SuperadminInvoicingController::class, 'show'])->name('superadmin.invoices.show');
+        Route::get('/ajax/superadmin/invoices', [SuperadminInvoicingController::class, 'list'])->name('ajax.superadmin.invoices.index');
+        Route::post('/ajax/superadmin/invoices', [SuperadminInvoicingController::class, 'store'])->name('ajax.superadmin.invoices.store');
+        Route::post('/ajax/superadmin/invoices/from-subscription', [SuperadminInvoicingController::class, 'generateFromSubscription'])->name('ajax.superadmin.invoices.from-subscription');
+        Route::post('/ajax/superadmin/invoices/alerts/run', [SuperadminInvoicingController::class, 'runOverdueAlerts'])->name('ajax.superadmin.invoices.alerts.run');
+        Route::patch('/ajax/superadmin/invoices/{invoice}/mark-paid', [SuperadminInvoicingController::class, 'markPaid'])->name('ajax.superadmin.invoices.mark-paid');
+        Route::patch('/ajax/superadmin/invoices/{invoice}/void', [SuperadminInvoicingController::class, 'markVoid'])->name('ajax.superadmin.invoices.void');
+        Route::post('/ajax/superadmin/invoices/{invoice}/notify', [SuperadminInvoicingController::class, 'notify'])->name('ajax.superadmin.invoices.notify');
+
+        Route::get('/superadmin/reports', [SuperadminInvoicingController::class, 'reportsIndex'])->name('superadmin.reports.index');
+        Route::get('/superadmin/reports/export', [SuperadminInvoicingController::class, 'reportsExportCsv'])->name('superadmin.reports.export');
+        Route::get('/ajax/superadmin/reports', [SuperadminInvoicingController::class, 'reportsData'])->name('ajax.superadmin.reports.data');
+        Route::post('/ajax/superadmin/follow-ups/alerts/run', [SuperadminInvoicingController::class, 'runFollowUpAlerts'])->name('ajax.superadmin.follow-ups.alerts.run');
     });
 });
 
@@ -153,9 +175,24 @@ Route::middleware(['auth', 'tenant', 'subscription.active'])->group(function ():
 
     Route::get('/follow-ups', [FollowUpController::class, 'index'])->middleware('tenant.permission:follow_ups.view')->name('follow-ups.index');
     Route::get('/ajax/follow-ups', [FollowUpController::class, 'list'])->middleware('tenant.permission:follow_ups.view')->name('ajax.follow-ups.index');
+    Route::get('/ajax/follow-ups/job-runs', [FollowUpController::class, 'jobRuns'])->middleware('tenant.permission:follow_ups.view')->name('ajax.follow-ups.job-runs');
+    Route::post('/ajax/follow-ups/alerts/run', [FollowUpController::class, 'triggerAlerts'])->middleware('tenant.permission:follow_ups.view')->name('ajax.follow-ups.alerts.run');
     Route::post('/ajax/follow-ups', [FollowUpController::class, 'store'])->middleware('tenant.permission:follow_ups.create')->name('ajax.follow-ups.store');
+    Route::post('/ajax/follow-ups/{followUp}/alert', [FollowUpController::class, 'sendAlert'])->middleware('tenant.permission:follow_ups.update')->name('ajax.follow-ups.alert');
     Route::match(['put', 'patch'], '/ajax/follow-ups/{followUp}', [FollowUpController::class, 'update'])->middleware('tenant.permission:follow_ups.update')->name('ajax.follow-ups.update');
     Route::delete('/ajax/follow-ups/{followUp}', [FollowUpController::class, 'destroy'])->middleware('tenant.permission:follow_ups.delete')->name('ajax.follow-ups.destroy');
+
+    Route::get('/invoices', [InvoiceController::class, 'index'])->middleware('tenant.permission:invoices.view')->name('invoices.index');
+    Route::get('/invoices/export', [InvoiceController::class, 'exportCsv'])->middleware('tenant.permission:invoices.view')->name('invoices.export');
+    Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->middleware('tenant.permission:invoices.view')->name('invoices.show');
+    Route::get('/ajax/invoices', [InvoiceController::class, 'list'])->middleware('tenant.permission:invoices.view')->name('ajax.invoices.index');
+    Route::post('/ajax/invoices', [InvoiceController::class, 'store'])->middleware('tenant.permission:invoices.create')->name('ajax.invoices.store');
+    Route::post('/ajax/invoices/from-subscription', [InvoiceController::class, 'generateFromSubscription'])->middleware('tenant.permission:invoices.create')->name('ajax.invoices.from-subscription');
+    Route::post('/ajax/invoices/alerts/run', [InvoiceController::class, 'runOverdueAlerts'])->middleware('tenant.permission:invoices.view')->name('ajax.invoices.alerts.run');
+    Route::get('/ajax/invoices/{invoice}', [InvoiceController::class, 'showJson'])->middleware('tenant.permission:invoices.view')->name('ajax.invoices.show');
+    Route::patch('/ajax/invoices/{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->middleware('tenant.permission:invoices.update')->name('ajax.invoices.mark-paid');
+    Route::patch('/ajax/invoices/{invoice}/void', [InvoiceController::class, 'markVoid'])->middleware('tenant.permission:invoices.update')->name('ajax.invoices.void');
+    Route::post('/ajax/invoices/{invoice}/notify', [InvoiceController::class, 'notify'])->middleware('tenant.permission:invoices.update')->name('ajax.invoices.notify');
 
     Route::get('/reports', [ReportController::class, 'index'])->middleware('tenant.permission:reports.view')->name('reports.index');
     Route::get('/ajax/reports', [ReportController::class, 'data'])->middleware('tenant.permission:reports.view')->name('ajax.reports.data');
@@ -235,10 +272,6 @@ Route::middleware(['auth', 'tenant', 'subscription.active'])->group(function ():
     Route::get('/analytics/whatsapp-health', [AnalyticsDashboardController::class, 'whatsappHealth'])->middleware('tenant.permission:analytics.view')->name('analytics.whatsapp-health');
     Route::get('/ajax/analytics/whatsapp-health', [AnalyticsDashboardController::class, 'whatsappHealthJson'])->middleware('tenant.permission:analytics.view')->name('ajax.analytics.whatsapp-health');
 
-    Route::get('/ajax/notifications', [NotificationController::class, 'index'])->name('ajax.notifications.index');
-    Route::patch('/ajax/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('ajax.notifications.read');
-    Route::post('/ajax/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('ajax.notifications.read-all');
-
     Route::get('/ajax/contacts/{contact}/gdpr-export', [GdprController::class, 'exportContact'])->middleware('tenant.permission:contacts.view')->name('ajax.contacts.gdpr-export');
     Route::get('/ajax/leads/{lead}/gdpr-export', [GdprController::class, 'exportLead'])->middleware('tenant.permission:leads.view')->name('ajax.leads.gdpr-export');
     Route::post('/ajax/contacts/{contact}/gdpr-anonymize', [GdprController::class, 'anonymizeContact'])->middleware('tenant.permission:contacts.delete')->name('ajax.contacts.gdpr-anonymize');
@@ -310,7 +343,5 @@ Route::middleware(['auth', 'tenant', 'subscription.active'])->group(function ():
         Route::delete('/ajax/whatsapp/templates/{template}', [WhatsAppSettingsController::class, 'destroyTemplate'])->name('ajax.whatsapp.templates.destroy');
 
         Route::post('/ajax/audit-logs', [GdprController::class, 'storeAuditLog'])->name('ajax.audit-logs.store');
-        Route::match(['put', 'patch'], '/ajax/audit-logs/{auditLog}', [GdprController::class, 'updateAuditLog'])->name('ajax.audit-logs.update');
-        Route::delete('/ajax/audit-logs/{auditLog}', [GdprController::class, 'destroyAuditLog'])->name('ajax.audit-logs.destroy');
     });
 });

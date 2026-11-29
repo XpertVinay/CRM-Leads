@@ -18,6 +18,8 @@ use App\Modules\Pipeline\Models\Pipeline;
 use App\Modules\Pipeline\Services\ActivityTimelineService;
 use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\SqlSearchHelper;
+use App\Support\Security\DataEncrypter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -73,6 +75,8 @@ class LeadController extends Controller
 
         $pipelines = Pipeline::query()->with('stages')->orderByDesc('is_default')->orderBy('id')->get();
         $accounts = Account::query()
+            ->orderByDesc('id')
+            ->limit(250)
             ->get()
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
@@ -96,40 +100,48 @@ class LeadController extends Controller
             return $query;
         }
 
-        $searchTerm = is_string($request->query('search')) ? Str::lower(trim((string) $request->query('search'))) : '';
-        $perPage = $request->query('per_page');
+        $rawSearch = is_string($request->query('search')) ? trim((string) $request->query('search')) : '';
+        $searchTerm = Str::lower($rawSearch);
+        $perPageParam = $request->query('per_page');
+        $perPageInt = (is_string($perPageParam) && ctype_digit($perPageParam) && (int) $perPageParam > 0)
+            ? min((int) $perPageParam, 100)
+            : 50;
 
         if ($searchTerm !== '') {
-            $filtered = $query->get()->filter(fn (Lead $lead): bool => $this->matchesLeadSearch($lead, $searchTerm))->values();
+            $encrypter = DataEncrypter::instance();
+            $emailHash = $encrypter->blindIndex($rawSearch, 'email');
+            $phoneHash = $encrypter->blindIndex($rawSearch, 'phone');
+            $phoneTailHash = $encrypter->blindIndex($rawSearch, 'phone_tail');
 
-            if (is_string($perPage) && ctype_digit($perPage) && (int) $perPage > 0) {
-                $perPageInt = min((int) $perPage, 100);
-                $page = LengthAwarePaginator::resolveCurrentPage();
-                $paginator = new LengthAwarePaginator(
-                    $filtered->forPage($page, $perPageInt)->values(),
-                    $filtered->count(),
-                    $perPageInt,
-                    $page,
-                );
+            $exactAndRef = (clone $query)
+                ->where(function ($sub) use ($rawSearch, $emailHash, $phoneHash, $phoneTailHash): void {
+                    SqlSearchHelper::applyCaseInsensitiveLike($sub, ['lead_reference'], $rawSearch);
+                    if ($emailHash !== null) {
+                        $sub->orWhere('email_hash', $emailHash);
+                    }
+                    if ($phoneHash !== null) {
+                        $sub->orWhere('phone_hash', $phoneHash);
+                    }
+                    if ($phoneTailHash !== null) {
+                        $sub->orWhere('phone_tail_hash', $phoneTailHash);
+                    }
+                })
+                ->limit(100)
+                ->get();
 
-                return response()->json([
-                    'data' => $paginator->items(),
-                    'meta' => [
-                        'current_page' => $paginator->currentPage(),
-                        'last_page' => $paginator->lastPage(),
-                        'per_page' => $paginator->perPage(),
-                        'total' => $paginator->total(),
-                    ],
-                ]);
-            }
+            $recentMatches = (clone $query)
+                ->limit(300)
+                ->get()
+                ->filter(fn (Lead $lead): bool => $this->matchesLeadSearch($lead, $searchTerm));
 
-            return response()->json([
-                'data' => $filtered,
-            ]);
-        }
-
-        if (is_string($perPage) && ctype_digit($perPage) && (int) $perPage > 0) {
-            $paginator = $query->paginate(min((int) $perPage, 100));
+            $filtered = $exactAndRef->concat($recentMatches)->unique('id')->values();
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $paginator = new LengthAwarePaginator(
+                $filtered->forPage($page, $perPageInt)->values(),
+                $filtered->count(),
+                $perPageInt,
+                $page,
+            );
 
             return response()->json([
                 'data' => $paginator->items(),
@@ -142,8 +154,16 @@ class LeadController extends Controller
             ]);
         }
 
+        $paginator = $query->paginate($perPageInt);
+
         return response()->json([
-            'data' => $query->get(),
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
         ]);
     }
 

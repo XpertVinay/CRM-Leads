@@ -15,12 +15,12 @@
             </div>
 
             <h1 class="lp-hero-title">
-                {{ __('Turn Qualified Enquiries Into Closed Deals.') }}
-                <span>{{ __('Track Every Ad & WhatsApp Follow-Up.') }}</span>
+                {{ __('Turn Serious Ad & WhatsApp Enquiries Into Closed Deals.') }}
+                <span>{{ __('Know Exactly Which Campaign Paid Off.') }}</span>
             </h1>
 
             <p class="lp-hero-sub">
-                {{ __(':brand brings high-intent enquiries from WhatsApp, Instagram, Google, Justdial, and IndiaMART into one focused pipeline. Built for consultative B2B and B2C sales teams—with strict monthly cap protection and zero unapproved overages.', ['brand' => $brandName]) }}
+                {{ __(':brand captures pre-qualified leads from WhatsApp, Instagram, Google, Justdial, and IndiaMART in one fast pipeline. Start free with your existing WhatsApp number—with strict monthly cap alerts and zero unapproved charges.', ['brand' => $brandName]) }}
             </p>
 
             <div class="lp-hero-ctas">
@@ -34,11 +34,11 @@
                     </a>
                 @else
                     <a href="{{ route('register', ['plan' => 'freemium']) }}" class="lp-btn-hero lp-btn-primary">
-                        <span>{{ __('Start Free') }}</span>
+                        <span>{{ __('Start Free — ₹0/mo') }}</span>
                         <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
                     </a>
-                    <a href="#plans" class="lp-btn-hero lp-btn-secondary">
-                        <span>{{ __('Compare Free & Paid (From :price/mo)', ['price' => $starterPrice]) }}</span>
+                    <a href="#attribution-flow" class="lp-btn-hero lp-btn-secondary">
+                        <span>{{ __('Preview 4-Stage Lead Flow') }}</span>
                     </a>
                 @endauth
                 @include('partials.pwa-install-button', [
@@ -50,11 +50,11 @@
 
             <div class="lp-hero-micro">
                 <span><span class="material-symbols-outlined">check_circle</span>
-                    {{ __('10 free leads/mo · No card needed') }}</span>
+                    {{ __('10 qualified leads/mo free · No card or UPI mandate') }}</span>
                 <span><span class="material-symbols-outlined">check_circle</span>
-                    {{ __('Start with your existing WhatsApp number') }}</span>
+                    {{ __('Start on Day 1 with your existing WhatsApp number (₹0 API fee)') }}</span>
                 <span><span class="material-symbols-outlined">check_circle</span>
-                    {{ __('80%/100% alerts & auto-pause protection') }}</span>
+                    {{ __('Raw ad clicks never count toward your monthly cap') }}</span>
             </div>
         </div>
 

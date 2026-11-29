@@ -6,6 +6,10 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\FollowUps\Models\FollowUp;
+use App\Modules\Invoicing\Models\Invoice;
+use App\Modules\Invoicing\Services\InvoiceService;
+use App\Modules\FollowUps\Services\FollowUpAlertService;
+use App\Modules\Tracking\Services\JobTrackingService;
 use App\Modules\Analytics\Livewire\AttributionReportView;
 use App\Modules\Analytics\Livewire\FunnelVelocityDashboard;
 use App\Modules\Analytics\Services\DashboardMetricsService;
@@ -62,6 +66,7 @@ use App\Policies\ContactPolicy;
 use App\Policies\CustomFieldDefinitionPolicy;
 use App\Policies\DealPolicy;
 use App\Policies\FollowUpPolicy;
+use App\Policies\InvoicePolicy;
 use App\Policies\LeadPolicy;
 use App\Policies\OrganizationPolicy;
 use App\Policies\PipelinePolicy;
@@ -107,6 +112,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(WhatsAppHealthService::class);
         $this->app->singleton(CampaignMetricsService::class);
         $this->app->singleton(DashboardMetricsService::class);
+        $this->app->singleton(JobTrackingService::class);
+        $this->app->singleton(FollowUpAlertService::class);
+        $this->app->singleton(InvoiceService::class);
     }
 
     /**
@@ -124,6 +132,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Lead::class, LeadPolicy::class);
         Gate::policy(Campaign::class, CampaignPolicy::class);
         Gate::policy(FollowUp::class, FollowUpPolicy::class);
+        Gate::policy(Invoice::class, InvoicePolicy::class);
         Gate::policy(Account::class, AccountPolicy::class);
         Gate::policy(Contact::class, ContactPolicy::class);
         Gate::policy(Deal::class, DealPolicy::class);

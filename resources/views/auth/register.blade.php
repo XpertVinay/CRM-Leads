@@ -294,7 +294,7 @@
                             <label class="crm-label" for="coupon_code">{{ __('Coupon Code (Optional)') }}</label>
                             <div style="display:flex; gap:0.5rem;">
                                 <input id="coupon_code" class="crm-input" type="text" name="coupon_code"
-                                    value="{{ old('coupon_code') }}" placeholder="{{ $couponPlaceholder }}" style="text-transform:uppercase;">
+                                    value="{{ old('coupon_code', $prefillCouponCode ?? '') }}" placeholder="{{ $couponPlaceholder }}" style="text-transform:uppercase;">
                                 <button type="button" id="reg-apply-coupon-btn" class="crm-btn crm-btn-secondary">
                                     {{ __('Apply') }}
                                 </button>

@@ -12,6 +12,7 @@ use App\Modules\Pipeline\Models\Pipeline;
 use App\Modules\Pipeline\Models\PipelineStage;
 use App\Modules\Tenancy\Scopes\OrganizationScope;
 use App\Modules\Tracking\Models\Touchpoint;
+use App\Support\Security\DataEncrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -118,10 +119,24 @@ class LeadConversionService
         }
 
         $normalizedName = trim($accountName);
-        $existing = Account::withoutGlobalScope(OrganizationScope::class)
-            ->where('organization_id', $organizationId)
-            ->get()
-            ->first(fn (Account $account): bool => Str::lower(trim((string) $account->name)) === Str::lower($normalizedName));
+        $nameHash = DataEncrypter::instance()->blindIndex($normalizedName, 'default');
+
+        $existing = $nameHash !== null
+            ? Account::withoutGlobalScope(OrganizationScope::class)
+                ->where('organization_id', $organizationId)
+                ->where('name_hash', $nameHash)
+                ->first()
+            : null;
+
+        if ($existing === null) {
+            $existing = Account::withoutGlobalScope(OrganizationScope::class)
+                ->where('organization_id', $organizationId)
+                ->whereNull('name_hash')
+                ->orderByDesc('id')
+                ->limit(200)
+                ->get()
+                ->first(fn (Account $account): bool => Str::lower(trim((string) $account->name)) === Str::lower($normalizedName));
+        }
 
         if ($existing !== null) {
             return $existing;

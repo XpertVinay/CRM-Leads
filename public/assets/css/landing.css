@@ -1621,6 +1621,32 @@
     width: fit-content;
 }
 
+.lp-plan-promo-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--crm-success, #047857);
+    background: rgba(5, 150, 105, 0.1);
+    border: 1px solid rgba(5, 150, 105, 0.24);
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    width: fit-content;
+    margin-top: 0.45rem;
+}
+
+.lp-plan-upgrade-hint {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--crm-muted);
+    background: var(--crm-surface-low);
+    border-left: 3px solid var(--crm-primary);
+    padding: 0.55rem 0.75rem;
+    border-radius: 0 var(--crm-radius) var(--crm-radius) 0;
+    margin: 0.25rem 0 0.75rem;
+}
+
 .lp-tax-notice {
     max-width: 960px;
     margin: 1.25rem auto 0;

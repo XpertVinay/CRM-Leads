@@ -71,7 +71,7 @@
                     </div>
                     <p style="font-size:0.82rem;margin:0 0 1rem;color:rgba(255,255,255,0.88);">
                         {{ __('Applies to Cycle 1 for new Org Admin company registrations via Razorpay mandate; standard monthly rate applies from Cycle 2. Cancel anytime.') }}
-                        {{ __($tax['summary_note'] ?? 'No GST charged currently (Businzo Technologies is a GST-unregistered partnership firm below the GST registration threshold).') }}
+                        {{ $tax['gst_enabled'] ? __($tax['summary_note']) : __('Flat pricing — ₹0 GST charged currently.') }}
                     </p>
                 @else
                     <p style="font-size:0.92rem;margin:0 0 1.15rem;color:rgba(255,255,255,0.9);">
@@ -85,9 +85,9 @@
                         <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
                     </a>
                 @else
-                            <a href="{{ route('register') }}" class="lp-btn-hero lp-btn-white">
+                            <a href="{{ route('register', $featuredCoupon ? ['plan' => 'starter', 'coupon' => $featuredCoupon['code']] : []) }}" class="lp-btn-hero lp-btn-white">
                                 <span>{{ $featuredCoupon
-                    ? __('Register & Apply :code', ['code' => $featuredCoupon['code']])
+                    ? __('Claim :code on Cycle 1', ['code' => $featuredCoupon['code']])
                     : __('Create Company Account') }}</span>
                                 <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
                             </a>

@@ -16,10 +16,11 @@ RUN apt-get update && apt-get install -y \
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Point Apache DocumentRoot to Laravel's public directory
+# Point Apache DocumentRoot to Laravel's public directory and disable default /icons/ alias
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
+    && sed -ri -e 's!^([[:space:]]*Alias[[:space:]]+/icons/)!# \1!g' /etc/apache2/mods-available/alias.conf
 
 # Enable Apache mod_rewrite for Laravel routing
 RUN a2enmod rewrite

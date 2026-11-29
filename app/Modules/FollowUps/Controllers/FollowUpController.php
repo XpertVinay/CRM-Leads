@@ -3,11 +3,14 @@
 namespace App\Modules\FollowUps\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\FollowUps\Jobs\ProcessFollowUpAlertsJob;
+use App\Modules\FollowUps\Jobs\SendFollowUpReminderJob;
 use App\Modules\FollowUps\Models\FollowUp;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Services\LeadAssignmentService;
 use App\Modules\Pipeline\Models\Activity;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Modules\Tracking\Services\JobTrackingService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +51,7 @@ class FollowUpController extends Controller
             ->with([
                 'lead:id,lead_reference,first_name,last_name,phone,company_name,status',
                 'assignedUser:id,name,email',
+                'lastJobRun:id,job_name,status,finished_at',
             ])
             ->orderBy('due_at');
 
@@ -75,12 +79,15 @@ class FollowUpController extends Controller
             $query->where('lead_id', (int) $leadId);
         }
 
+        $limit = min(max((int) $request->query('limit', 200), 1), 500);
+
         return response()->json([
-            'data' => $query->get(),
+            'data' => $query->limit($limit)->get(),
             'summary' => [
                 'overdue' => FollowUp::query()->overdue()->count(),
                 'today' => FollowUp::query()->today($timezone)->count(),
                 'upcoming' => FollowUp::query()->upcoming($timezone)->count(),
+                'alerted' => FollowUp::query()->whereNotNull('last_alerted_at')->count(),
             ],
         ]);
     }
@@ -89,6 +96,7 @@ class FollowUpController extends Controller
         Request $request,
         TenantContext $tenantContext,
         LeadAssignmentService $assignmentService,
+        JobTrackingService $jobTracking,
     ): JsonResponse {
         Gate::authorize('create', FollowUp::class);
 
@@ -137,6 +145,18 @@ class FollowUpController extends Controller
             return $fu;
         });
 
+        // If due immediately or already overdue, queue an immediate alert job.
+        if ($dueUtc->lte(now('UTC')->addMinutes(60))) {
+            $kind = $dueUtc->lt(now('UTC')) ? 'overdue' : 'due_soon';
+            $run = $jobTracking->createQueuedRun(
+                jobName: 'follow_up_single_alert',
+                jobClass: SendFollowUpReminderJob::class,
+                organizationId: (int) $organization->id,
+                triggeredByUserId: $request->user()?->id,
+            );
+            SendFollowUpReminderJob::dispatch($followUp->id, $kind, $request->user()?->id, $run->id);
+        }
+
         return response()->json([
             'message' => 'Follow-up scheduled successfully.',
             'data' => $followUp->load(['lead:id,lead_reference,first_name,last_name', 'assignedUser:id,name']),
@@ -174,6 +194,8 @@ class FollowUpController extends Controller
             }
             if (array_key_exists('due_at', $validated)) {
                 $payload['due_at'] = Carbon::parse($validated['due_at'], $timezone)->utc();
+                $payload['due_alert_sent_at'] = null;
+                $payload['overdue_alert_sent_at'] = null;
             }
             if (array_key_exists('next_follow_up_at', $validated) && $validated['next_follow_up_at'] !== null) {
                 $payload['next_follow_up_at'] = Carbon::parse($validated['next_follow_up_at'], $timezone)->utc();
@@ -222,5 +244,81 @@ class FollowUpController extends Controller
         $followUp->delete();
 
         return response()->json(['message' => 'Follow-up deleted successfully.']);
+    }
+
+    public function triggerAlerts(
+        Request $request,
+        TenantContext $tenantContext,
+        JobTrackingService $jobTracking,
+    ): JsonResponse {
+        Gate::authorize('viewAny', FollowUp::class);
+
+        $organization = $tenantContext->getTenant();
+        $windowMinutes = max(1, min(1440, (int) $request->input('window_minutes', 60)));
+
+        $run = $jobTracking->createQueuedRun(
+            jobName: 'follow_up_alerts',
+            jobClass: ProcessFollowUpAlertsJob::class,
+            organizationId: (int) $organization->id,
+            triggeredByUserId: $request->user()?->id,
+        );
+
+        ProcessFollowUpAlertsJob::dispatch(
+            organizationId: (int) $organization->id,
+            dueWindowMinutes: $windowMinutes,
+            triggeredByUserId: $request->user()?->id,
+            jobRunId: $run->id,
+        );
+
+        return response()->json([
+            'message' => 'Follow-up alert background job dispatched.',
+            'job_run' => $run->fresh(),
+        ], 202);
+    }
+
+    public function sendAlert(
+        Request $request,
+        FollowUp $followUp,
+        JobTrackingService $jobTracking,
+    ): JsonResponse {
+        Gate::authorize('update', $followUp);
+
+        if ($followUp->status !== 'pending') {
+            return response()->json([
+                'message' => 'Alerts can only be sent for pending follow-ups.',
+            ], 422);
+        }
+
+        $run = $jobTracking->createQueuedRun(
+            jobName: 'follow_up_single_alert',
+            jobClass: SendFollowUpReminderJob::class,
+            organizationId: (int) $followUp->organization_id,
+            triggeredByUserId: $request->user()?->id,
+        );
+
+        SendFollowUpReminderJob::dispatch(
+            followUpId: (int) $followUp->id,
+            alertKind: 'manual',
+            triggeredByUserId: $request->user()?->id,
+            jobRunId: $run->id,
+        );
+
+        return response()->json([
+            'message' => 'Follow-up reminder job queued.',
+            'job_run' => $run->fresh(),
+        ], 202);
+    }
+
+    public function jobRuns(TenantContext $tenantContext, JobTrackingService $jobTracking): JsonResponse
+    {
+        Gate::authorize('viewAny', FollowUp::class);
+
+        $organization = $tenantContext->getTenant();
+
+        return response()->json([
+            'data' => $jobTracking->recentRuns((int) $organization->id, 15)
+                ->whereIn('job_name', ['follow_up_alerts', 'follow_up_single_alert'])
+                ->values(),
+        ]);
     }
 }

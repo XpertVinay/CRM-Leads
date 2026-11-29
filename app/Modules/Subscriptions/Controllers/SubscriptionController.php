@@ -99,6 +99,16 @@ class SubscriptionController extends Controller
 
         $plan = SubscriptionPlan::query()->where('is_active', true)->findOrFail($validated['subscription_plan_id']);
         $organizationId = $tenantContext->getTenantId();
+        if ($organizationId === null && $request->user() !== null) {
+            $candidateOrgId = $request->header('X-Organization-ID')
+                ?? ($request->hasSession() ? $request->session()->get('active_organization_id') : null);
+            if ($candidateOrgId !== null && ctype_digit((string) $candidateOrgId) && (int) $candidateOrgId > 0) {
+                $org = \App\Models\Organization::query()->find((int) $candidateOrgId);
+                if ($org !== null && ($request->user()->isSuperadmin() || $request->user()->roleIn($org) !== null)) {
+                    $organizationId = (int) $org->id;
+                }
+            }
+        }
 
         $result = $couponService->validateAndCalculate(
             (string) $validated['coupon_code'],

@@ -6,6 +6,7 @@ use App\Modules\CustomFields\Traits\HasCustomFields;
 use App\Modules\Tenancy\Traits\BelongsToOrganization;
 use App\Support\Casts\EncryptedArray;
 use App\Support\Casts\EncryptedString;
+use App\Support\Security\HasBlindIndexes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Account extends Model
 {
-    use BelongsToOrganization, HasCustomFields, HasFactory, SoftDeletes;
+    use BelongsToOrganization, HasBlindIndexes, HasCustomFields, HasFactory, SoftDeletes;
+
+    protected $hidden = [
+        'name_hash',
+    ];
 
     protected string $customFieldEntity = 'account';
 
@@ -37,6 +42,13 @@ class Account extends Model
             'employee_count' => 'integer',
             'billing_address' => EncryptedArray::class,
             'custom_fields' => EncryptedArray::class,
+        ];
+    }
+
+    protected function blindIndexMap(): array
+    {
+        return [
+            'name' => ['column' => 'name_hash', 'type' => 'default'],
         ];
     }
 

@@ -17,6 +17,7 @@ use App\Modules\Tracking\Models\LinkClick;
 use App\Modules\Tracking\Models\Touchpoint;
 use App\Modules\Tracking\Models\TrackingLink;
 use App\Modules\Tracking\Services\LinkShortenerService;
+use App\Support\Security\DataEncrypter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -162,6 +163,7 @@ class PublicLeadCaptureController extends Controller
         $result = DB::transaction(function () use (
             $trackingLink,
             $settings,
+            $quotaService,
             $validated,
             $validatedCustomFields,
             $socialParams,
@@ -172,6 +174,11 @@ class PublicLeadCaptureController extends Controller
             $click,
             $waDigits
         ): array {
+            DB::table('organizations')
+                ->where('id', (int) $trackingLink->organization_id)
+                ->lockForUpdate()
+                ->first();
+
             $existingLead = $this->findDuplicateLead(
                 (int) $trackingLink->organization_id,
                 $normalizedPhone,
@@ -233,6 +240,10 @@ class PublicLeadCaptureController extends Controller
                     'created_at' => $now,
                 ]);
             } else {
+                if (! $quotaService->canCreateLead((int) $trackingLink->organization_id)) {
+                    abort(410, 'Lead quota reached for this organization.');
+                }
+
                 $source = $trackingLink->source
                     ?: $trackingLink->utm_source
                     ?: ($socialParams['utm_source'] ?? null)
@@ -468,19 +479,49 @@ class PublicLeadCaptureController extends Controller
         }
 
         $tail = strlen($normalizedDigits) >= 10 ? substr($normalizedDigits, -10) : $normalizedDigits;
+        $encrypter = DataEncrypter::instance();
+        $fullHash = $encrypter->blindIndex($normalizedDigits, 'phone');
+        $tailHash = $encrypter->blindIndex($tail, 'phone_tail');
 
+        $columns = ['id', 'organization_id', 'lead_reference', 'first_name', 'last_name', 'email', 'phone', 'company_name', 'requirement', 'duplicate_count'];
+
+        $matchesDigits = static function (Lead $candidate) use ($normalizedDigits, $tail): bool {
+            $candDigits = preg_replace('/\D+/', '', (string) $candidate->phone) ?? '';
+            if ($candDigits === '') {
+                return false;
+            }
+
+            return $candDigits === $normalizedDigits
+                || (strlen($candDigits) >= 10 && substr($candDigits, -10) === $tail);
+        };
+
+        $indexedCandidate = Lead::withoutGlobalScope(OrganizationScope::class)
+            ->where('organization_id', $organizationId)
+            ->where(function ($q) use ($fullHash, $tailHash): void {
+                if ($fullHash !== null) {
+                    $q->where('phone_hash', $fullHash);
+                }
+                if ($tailHash !== null) {
+                    $q->orWhere('phone_tail_hash', $tailHash);
+                }
+            })
+            ->orderByDesc('id')
+            ->limit(25)
+            ->get($columns)
+            ->first($matchesDigits);
+
+        if ($indexedCandidate !== null) {
+            return $indexedCandidate;
+        }
+
+        // Bounded fallback only for legacy rows missing phone_tail_hash.
         return Lead::withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $organizationId)
             ->whereNotNull('phone')
-            ->get(['id', 'organization_id', 'lead_reference', 'first_name', 'last_name', 'email', 'phone', 'company_name', 'requirement', 'duplicate_count'])
-            ->first(function (Lead $candidate) use ($normalizedDigits, $tail): bool {
-                $candDigits = preg_replace('/\D+/', '', (string) $candidate->phone) ?? '';
-                if ($candDigits === '') {
-                    return false;
-                }
-
-                return $candDigits === $normalizedDigits
-                    || (strlen($candDigits) >= 10 && substr($candDigits, -10) === $tail);
-            });
+            ->whereNull('phone_tail_hash')
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get($columns)
+            ->first($matchesDigits);
     }
 }

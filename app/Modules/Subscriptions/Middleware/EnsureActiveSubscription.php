@@ -25,6 +25,7 @@ class EnsureActiveSubscription
             $request->routeIs('subscription.*')
             || $request->routeIs('ajax.subscription.*')
             || $request->routeIs('ajax.coupons.*')
+            || $request->routeIs('ajax.notifications.*')
         ) {
             return $next($request);
         }

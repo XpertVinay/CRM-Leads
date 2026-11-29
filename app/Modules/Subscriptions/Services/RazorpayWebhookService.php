@@ -4,8 +4,10 @@ namespace App\Modules\Subscriptions\Services;
 
 use App\Modules\Compliance\Services\AuditService;
 use App\Modules\Growth\Services\GrowthEngagementService;
+use App\Modules\Invoicing\Jobs\GenerateSubscriptionInvoiceJob;
 use App\Modules\Subscriptions\Models\PaymentGatewayLog;
 use App\Modules\Subscriptions\Models\Subscription;
+use App\Modules\Tracking\Services\JobTrackingService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -152,6 +154,21 @@ class RazorpayWebhookService
                 'status' => 'success',
                 'ip_address' => $ipAddress,
             ]);
+
+            if ($subscription instanceof Subscription && in_array($eventName, ['subscription.activated', 'subscription.charged'], true)) {
+                $invoiceRun = app(JobTrackingService::class)->createQueuedRun(
+                    jobName: 'invoice_generation',
+                    jobClass: GenerateSubscriptionInvoiceJob::class,
+                    organizationId: (int) $subscription->organization_id,
+                );
+                GenerateSubscriptionInvoiceJob::dispatch(
+                    subscriptionId: (int) $subscription->id,
+                    status: 'paid',
+                    paymentReference: $razorpayPayId ?: $razorpaySubId,
+                    triggeredByUserId: null,
+                    jobRunId: $invoiceRun->id,
+                );
+            }
 
             return [
                 'http_status' => 200,

@@ -153,7 +153,7 @@
                                     @livewire('tenancy.organization-switcher')
                                 </div>
 
-                                @if(isset($activeOrganization))
+                                @if(isset($activeOrganization) || auth()->user()?->isSuperadmin())
                                     <div class="crm-user-menu-section">
                                         <div class="crm-notif-wrap crm-user-menu-notif">
                                             <button type="button" id="crm-notif-btn" class="crm-user-menu-row-btn"
