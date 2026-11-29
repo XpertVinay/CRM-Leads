@@ -77,6 +77,8 @@ class PwaSupportTest extends TestCase
         $this->assertStringContainsString('beforeinstallprompt', $pwaJs);
         $this->assertStringContainsString('appinstalled', $pwaJs);
         $this->assertStringContainsString('maxTouchPoints', $pwaJs);
+        $this->assertStringContainsString('CriOS', $pwaJs);
+        $this->assertStringContainsString('crm-pwa-ios-modal', $pwaJs);
 
         $htaccess = File::get($htaccessPath);
         $this->assertStringContainsString('application/manifest+json .webmanifest', $htaccess);
@@ -96,7 +98,8 @@ class PwaSupportTest extends TestCase
                 ->assertSee('assets/js/pwa.js', false)
                 ->assertSee('crm-pwa-install-btn', false)
                 ->assertSee('data-pwa-install-btn', false)
-                ->assertSee('crm-pwa-install-banner', false);
+                ->assertSee('crm-pwa-install-banner', false)
+                ->assertSee('crm-pwa-ios-modal', false);
         }
 
         $this->get('/')
@@ -147,6 +150,7 @@ class PwaSupportTest extends TestCase
             ->assertDontSee('crm-pwa-install-btn', false)
             ->assertDontSee('data-pwa-install-btn', false)
             ->assertDontSee('crm-pwa-install-banner', false)
+            ->assertDontSee('crm-pwa-ios-modal', false)
             ->assertDontSee('assets/js/pwa.js', false);
 
         $this->get('/go/' . $inactiveLink->slug)
@@ -155,6 +159,7 @@ class PwaSupportTest extends TestCase
             ->assertDontSee('crm-pwa-install-btn', false)
             ->assertDontSee('data-pwa-install-btn', false)
             ->assertDontSee('crm-pwa-install-banner', false)
+            ->assertDontSee('crm-pwa-ios-modal', false)
             ->assertDontSee('assets/js/pwa.js', false);
     }
 

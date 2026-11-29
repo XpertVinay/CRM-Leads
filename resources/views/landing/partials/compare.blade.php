@@ -7,7 +7,7 @@
     <div class="lp-container">
         <div class="lp-section-head">
             <h2>{{ __('Choosing Between RELXCRM, Broader Suites & Telecallers') }}</h2>
-            </p>
+            <p>{{ __('See how RELXCRM stacks up when you need fast ad-to-WhatsApp attribution without heavy suite setup or auto-dialer overhead.') }}</p>
         </div>
 
         <div class="lp-compare-hint" aria-hidden="true">

@@ -80,6 +80,39 @@ class LocaleHelper
     }
 
     /**
+     * Format a monetary amount using the given or active organization currency.
+     */
+    public static function formatMoney(
+        float|int|string|null $amount,
+        ?string $currency = null,
+        int $decimals = 2,
+    ): string {
+        $resolvedCurrency = strtoupper(trim((string) ($currency ?? '')));
+        if ($resolvedCurrency === '') {
+            $tenant = app()->bound(\App\Modules\Tenancy\Context\TenantContext::class)
+                ? app(\App\Modules\Tenancy\Context\TenantContext::class)->getTenant()
+                : null;
+            $resolvedCurrency = strtoupper(trim((string) ($tenant?->currency ?: 'INR')));
+        }
+
+        if ($resolvedCurrency === 'INR') {
+            return self::formatInr($amount, true, $decimals);
+        }
+
+        $value = (float) ($amount ?? 0);
+        $negative = $value < 0;
+        $formatted = number_format(abs($value), $decimals);
+        $symbol = match ($resolvedCurrency) {
+            'USD' => '$',
+            'EUR' => '€',
+            'GBP' => '£',
+            default => $resolvedCurrency . ' ',
+        };
+
+        return ($negative ? '-' : '') . $symbol . $formatted;
+    }
+
+    /**
      * Format a date/datetime in Indian standard dd/mm/yyyy format.
      */
     public static function formatDate(?CarbonInterface $date, string $format = 'd/m/Y'): string

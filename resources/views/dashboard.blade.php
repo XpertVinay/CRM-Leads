@@ -262,7 +262,7 @@
                 </div>
                 <div class="crm-kpi-card">
                     <div class="crm-kpi-head">
-                        <span class="crm-kpi-label">Qualified Leads</span>
+                        <span class="crm-kpi-label">{{ __('Qualified Leads') }}</span>
                         <span class="crm-kpi-icon"><span class="material-symbols-outlined"
                                 style="font-size:20px;">verified</span></span>
                     </div>
@@ -270,7 +270,7 @@
                 </div>
                 <div class="crm-kpi-card">
                     <div class="crm-kpi-head">
-                        <span class="crm-kpi-label">Won Deals</span>
+                        <span class="crm-kpi-label">{{ __('Won Deals') }}</span>
                         <span class="crm-kpi-icon" style="color: var(--crm-success);"><span
                                 class="material-symbols-outlined" style="font-size:20px;">emoji_events</span></span>
                     </div>
@@ -278,7 +278,7 @@
                 </div>
                 <div class="crm-kpi-card">
                     <div class="crm-kpi-head">
-                        <span class="crm-kpi-label">Lost Deals</span>
+                        <span class="crm-kpi-label">{{ __('Lost Deals') }}</span>
                         <span class="crm-kpi-icon" style="color: var(--crm-danger);"><span class="material-symbols-outlined"
                                 style="font-size:20px;">cancel</span></span>
                     </div>
@@ -286,7 +286,7 @@
                 </div>
                 <div class="crm-kpi-card">
                     <div class="crm-kpi-head">
-                        <span class="crm-kpi-label">Conversion Rate</span>
+                        <span class="crm-kpi-label">{{ __('Conversion Rate') }}</span>
                         <span class="crm-kpi-icon"><span class="material-symbols-outlined"
                                 style="font-size:20px;">trending_up</span></span>
                     </div>
@@ -297,25 +297,25 @@
             <div class="crm-chart-grid">
                 <div class="crm-card">
                     <div class="crm-card-header">
-                        <h3 class="crm-card-title">Leads Over Time</h3>
+                        <h3 class="crm-card-title">{{ __('Leads Over Time') }}</h3>
                     </div>
                     <div id="chart-leads-over-time"></div>
                 </div>
                 <div class="crm-card">
                     <div class="crm-card-header">
-                        <h3 class="crm-card-title">Lead Conversion Funnel</h3>
+                        <h3 class="crm-card-title">{{ __('Lead Conversion Funnel') }}</h3>
                     </div>
                     <div id="chart-conversion-funnel"></div>
                 </div>
                 <div class="crm-card">
                     <div class="crm-card-header">
-                        <h3 class="crm-card-title">Leads by Source</h3>
+                        <h3 class="crm-card-title">{{ __('Leads by Source') }}</h3>
                     </div>
                     <div id="chart-leads-by-source"></div>
                 </div>
                 <div class="crm-card">
                     <div class="crm-card-header">
-                        <h3 class="crm-card-title">Leads by Employee</h3>
+                        <h3 class="crm-card-title">{{ __('Leads by Employee') }}</h3>
                     </div>
                     <div id="chart-leads-by-employee"></div>
                 </div>
@@ -324,7 +324,7 @@
             <div class="crm-chart-grid">
                 <div class="crm-card">
                     <div class="crm-card-header">
-                        <h3 class="crm-card-title">Overdue Follow-ups</h3>
+                        <h3 class="crm-card-title">{{ __('Overdue Follow-ups') }}</h3>
                     </div>
                     <div id="widget-overdue-followups">
                         @forelse($metrics['follow_ups']['overdue'] as $fu)
@@ -335,24 +335,24 @@
                                     class="crm-badge crm-badge-lost">{{ $fu->due_at->timezone($organization->timezone)->format('M d, H:i') }}</span>
                             </div>
                         @empty
-                            <p class="crm-muted">No overdue follow-ups.</p>
+                            <p class="crm-muted">{{ __('No overdue follow-ups.') }}</p>
                         @endforelse
                     </div>
                 </div>
                 <div class="crm-card">
                     <div class="crm-card-header">
-                        <h3 class="crm-card-title">Today's &amp; Upcoming Follow-ups</h3>
+                        <h3 class="crm-card-title">{{ __("Today's & Upcoming Follow-ups") }}</h3>
                     </div>
                     <div id="widget-today-followups">
                         @forelse($metrics['follow_ups']['today'] as $fu)
                             <div class="crm-list-item">
                                 <span><strong>{{ $fu->lead?->fullName() ?? 'Lead' }}</strong> <span
                                         class="crm-muted">({{ $fu->type }})</span></span>
-                                <span class="crm-badge crm-badge-open">Today
+                                <span class="crm-badge crm-badge-open">{{ __('Today') }}
                                     {{ $fu->due_at->timezone($organization->timezone)->format('H:i') }}</span>
                             </div>
                         @empty
-                            <p class="crm-muted">No follow-ups due today.</p>
+                            <p class="crm-muted">{{ __('No follow-ups due today.') }}</p>
                         @endforelse
                     </div>
                 </div>
@@ -360,22 +360,22 @@
 
             <div class="crm-card">
                 <div class="crm-card-header">
-                    <h3 class="crm-card-title">Campaign Performance</h3>
+                    <h3 class="crm-card-title">{{ __('Campaign Performance') }}</h3>
                     <a href="{{ route('campaigns.index') }}" class="crm-muted"
-                        style="font-weight: 600; font-size: 0.82rem;">See all &rsaquo;</a>
+                        style="font-weight: 600; font-size: 0.82rem;">{{ __('See all') }} &rsaquo;</a>
                 </div>
                 <div class="crm-table-wrap">
                     <table class="crm-table">
                         <thead>
                             <tr>
-                                <th>Campaign</th>
-                                <th>Platform</th>
-                                <th>Status</th>
-                                <th>Clicks</th>
-                                <th>Leads</th>
-                                <th>Qualified</th>
-                                <th>Won</th>
-                                <th>Conv. Rate</th>
+                                <th>{{ __('Campaign') }}</th>
+                                <th>{{ __('Platform') }}</th>
+                                <th>{{ __('Status') }}</th>
+                                <th>{{ __('Clicks') }}</th>
+                                <th>{{ __('Leads') }}</th>
+                                <th>{{ __('Qualified') }}</th>
+                                <th>{{ __('Won') }}</th>
+                                <th>{{ __('Conv. Rate') }}</th>
                             </tr>
                         </thead>
                         <tbody id="dashboard-campaign-rows">
@@ -393,7 +393,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="crm-muted">No campaigns created yet.</td>
+                                    <td colspan="8" class="crm-muted">{{ __('No campaigns created yet.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>

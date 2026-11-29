@@ -29,12 +29,12 @@
 
     <div class="crm-card crm-mb-2">
         <div class="crm-toolbar">
-            <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-bucket" data-bucket="">All</button>
+            <button type="button" class="crm-btn crm-btn-primary crm-btn-sm fu-bucket" data-bucket="">{{ __('All') }}</button>
             <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-bucket"
-                data-bucket="overdue">Overdue</button>
-            <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-bucket" data-bucket="today">Today</button>
+                data-bucket="overdue">{{ __('Overdue') }}</button>
+            <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-bucket" data-bucket="today">{{ __('Today') }}</button>
             <button type="button" class="crm-btn crm-btn-secondary crm-btn-sm fu-bucket"
-                data-bucket="upcoming">Upcoming</button>
+                data-bucket="upcoming">{{ __('Upcoming') }}</button>
         </div>
     </div>
 
@@ -124,18 +124,27 @@
                     }
                     var html = rows.map(function (f) {
                         var leadName = f.lead ? ((f.lead.lead_reference ? '[' + f.lead.lead_reference + '] ' : '') + f.lead.first_name) : 'Lead #' + f.lead_id;
-                        var owner = f.assigned_user ? f.assigned_user.name : 'Unassigned';
+                        var rawPhone = f.lead && f.lead.phone ? String(f.lead.phone) : '';
+                        var digitsPhone = rawPhone.replace(/[^\d]/g, '');
+                        var quickContact = '';
+                        if (rawPhone) {
+                            quickContact += '<a href="tel:' + CRM.escapeHtml(rawPhone) + '" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">' + CRM.escapeHtml(CRM.t('Call')) + '</a>';
+                        }
+                        if (digitsPhone) {
+                            quickContact += '<a href="https://wa.me/' + encodeURIComponent(digitsPhone) + '" target="_blank" rel="noopener" class="crm-btn crm-btn-secondary crm-btn-sm" style="margin-right:0.25rem;">WhatsApp</a>';
+                        }
+                        var owner = f.assigned_user ? f.assigned_user.name : CRM.t('Unassigned');
                         var actionBtn = f.status === 'pending'
-                            ? '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm fu-complete" data-id="' + f.id + '">Mark Complete</button>'
+                            ? '<button type="button" class="crm-btn crm-btn-primary crm-btn-sm fu-complete" data-id="' + f.id + '">' + CRM.escapeHtml(CRM.t('Mark Complete')) + '</button>'
                             : '';
                         return '<tr>' +
                             '<td><a href="/leads/' + encodeURIComponent(f.lead_id) + '">' + CRM.escapeHtml(leadName) + '</a></td>' +
                             '<td>' + CRM.escapeHtml(f.type) + '</td>' +
-                            '<td>' + CRM.escapeHtml(new Date(f.due_at).toLocaleString()) + '</td>' +
+                            '<td>' + CRM.escapeHtml(new Date(f.due_at).toLocaleString('en-IN')) + '</td>' +
                             '<td>' + CRM.escapeHtml(owner) + '</td>' +
                             '<td><span class="crm-badge">' + CRM.escapeHtml(f.status) + '</span></td>' +
                             '<td>' + CRM.escapeHtml(f.notes || '') + '</td>' +
-                            '<td>' + actionBtn + '</td>' +
+                            '<td style="white-space:nowrap;">' + quickContact + actionBtn + '</td>' +
                             '</tr>';
                     }).join('');
                     $('#followups-tbody').html(html);
@@ -144,6 +153,8 @@
 
             $('.fu-bucket').on('click', function () {
                 activeBucket = $(this).data('bucket');
+                $('.fu-bucket').removeClass('crm-btn-primary').addClass('crm-btn-secondary');
+                $(this).removeClass('crm-btn-secondary').addClass('crm-btn-primary');
                 loadFollowUps();
             });
 

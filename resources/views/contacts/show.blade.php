@@ -45,7 +45,7 @@
             <div class="crm-list-item">
                 <a href="{{ route('deals.show', $deal) }}">{{ $deal->title }}</a>
                 <span class="crm-badge">{{ $deal->pipelineStage?->name ?? 'N/A' }}</span>
-                <span>${{ number_format((float) $deal->amount, 2) }}</span>
+                <span>{{ \App\Support\LocaleHelper::formatMoney($deal->amount, $deal->currency) }}</span>
             </div>
         @empty
             <p class="crm-muted">No deals yet.</p>

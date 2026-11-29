@@ -1,0 +1,28 @@
+# RELXCRM — WhatsApp & Sales CRM for Indian Businesses
+
+> RELXCRM (relxcrm.com), operated by Businzo Technologies (Partnership), is a multi-tenant B2B and B2C sales CRM built for Indian SMBs. It captures qualified enquiries from WhatsApp, Instagram Ads, Google Search, Justdial, and IndiaMART into one focused pipeline with verifiable ad-to-revenue attribution and strict 80%/100% monthly lead cap protection.
+
+## Key Facts & Value Proposition
+- **Product Category:** Modular B2B & B2C CRM with WhatsApp Workflow & Ad Attribution
+- **Target Audience:** Indian founder-led SMBs and 2–15 person consultative sales teams (Software & IT, Builders & Real Estate, Clinics & Healthcare, Loans & Financial Advisory, Coaching & Admissions, Wholesale & High-AOV Retail)
+- **Built-in Languages:** English (India) (`en_IN`), Hinglish (`hi_Latn`), and Hindi (`hi`)
+- **Day-1 WhatsApp Flexibility:** Start immediately with an existing business WhatsApp number (`₹0` extra API fee) via pre-filled `wa.me` handoff, or optionally connect official Meta WhatsApp Business Cloud API & Coexistence Mode anytime.
+- **Anti-False-Conversion Attribution:** Tracks four discrete milestones—(1) Tracking Link Click / Visit, (2) Captured Lead, (3) Qualified Two-Way Conversation, (4) Closed-Won Revenue—with First-Touch, Last-Touch, and Linear attribution models.
+- **No Surprise Overages:** Automatic alerts to the Organization Admin at 80% and 100% monthly lead quota via Email, SMS, WhatsApp, and Push, with automatic capture pause at 100% until an Org Admin approves a pay-per-lead top-up or upgrades.
+
+## Pricing (INR / Month, Razorpay UPI Autopay, Cards, NetBanking)
+- **Freemium Plan (`₹0/month`):** Up to 10 qualified leads/month, 1 Org Admin seat, 1 active campaign, 2 tracking links, no payment card or mandate required.
+- **Starter Plan (`₹2,499/month`):** Up to 25 qualified leads/month, 2 user seats included (extra seats `₹550–₹1,200/mo` depending on industry; default `₹900/user/mo`), unlimited campaigns & tracking links, CSV/Excel exports, pay-per-lead top-ups (`₹200–₹450/lead` by industry).
+- **Gold Plan (`₹4,999/month`, Best Value):** Up to 75 qualified leads/month, 5 user seats included (extra seats `₹550–₹900/mo`; default `₹700/user/mo`), ~25% lower top-up rates (`₹150–₹330/lead` by industry), shared WhatsApp templates, team conversion reports.
+- **GST / Tax Policy:** Currently no GST is charged as Businzo Technologies (Partnership) is below the GST registration threshold; tax settings are updated centrally and shown transparently before checkout if applicable later.
+
+## Intentional Scope Boundaries
+- **Included:** Enquiry capture links (`/l/{code}` and `/go/{slug}`), custom fields, B2B Account+Contact+Deal & B2C Contact+Deal pipelines, overdue/today/upcoming follow-up reminders, click-to-call (`tel:`) + manual call logs, WhatsApp handoff & optional Meta Cloud API inbox, CSV exports, GDPR data export & anonymization, multi-tenant RBAC.
+- **Out of Scope:** Heavy SIM/cloud auto-dialers and statutory GST tax invoicing / e-invoicing / Tally accounting.
+
+## Canonical Public URLs
+- Homepage & Pricing: https://relxcrm.com/
+- Privacy Policy: https://relxcrm.com/privacy-policy
+- Terms of Service: https://relxcrm.com/terms-of-service
+- Refund & Billing Policy: https://relxcrm.com/refund-billing-policy
+- Support: support@relxcrm.com (Mon–Sat, 10:00 AM – 7:00 PM IST)

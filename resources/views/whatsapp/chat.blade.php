@@ -1,11 +1,14 @@
 @extends('layouts.crm')
 
-@section('title', 'WhatsApp Inbox')
+@section('title', __('WhatsApp Inbox') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
 <div class="crm-page-header">
-    <h1>WhatsApp Inbox</h1>
-    <a href="{{ route('whatsapp.settings') }}" class="crm-btn crm-btn-secondary btn-sm">Settings</a>
+    <div>
+        <h1 class="crm-page-title">{{ __('WhatsApp Inbox') }}</h1>
+        <p class="crm-muted" style="margin:0;">{{ __('Reply inside the 24-hour customer window or send approved Meta templates when a thread expires.') }}</p>
+    </div>
+    <a href="{{ route('whatsapp.settings') }}" class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('WhatsApp Settings') }}</a>
 </div>
 
 @livewire('whatsapp.chat-widget')

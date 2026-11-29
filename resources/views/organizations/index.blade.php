@@ -99,12 +99,12 @@
                 </div>
                 <div class="crm-grid crm-grid-2">
                     <div class="crm-form-group">
-                        <label class="crm-label" for="org_timezone">Timezone</label>
-                        <input id="org_timezone" class="crm-input" type="text" name="timezone" value="UTC">
+                        <label class="crm-label" for="org_timezone">{{ __('Timezone') }}</label>
+                        <input id="org_timezone" class="crm-input" type="text" name="timezone" value="Asia/Kolkata">
                     </div>
                     <div class="crm-form-group">
-                        <label class="crm-label" for="org_currency">Currency</label>
-                        <input id="org_currency" class="crm-input" type="text" name="currency" value="USD" maxlength="3">
+                        <label class="crm-label" for="org_currency">{{ __('Currency') }}</label>
+                        <input id="org_currency" class="crm-input" type="text" name="currency" value="INR" maxlength="3" style="text-transform:uppercase;">
                     </div>
                 </div>
                 <button type="submit" class="crm-btn crm-btn-primary">Create Organization</button>

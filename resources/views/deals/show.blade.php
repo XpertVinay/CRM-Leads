@@ -17,7 +17,7 @@
     <div class="crm-card">
         <h3>Deal Details</h3>
         <dl class="crm-dl">
-            <dt>Amount</dt><dd>{{ $deal->currency }} {{ number_format((float) $deal->amount, 2) }}</dd>
+            <dt>{{ __('Amount') }}</dt><dd>{{ \App\Support\LocaleHelper::formatMoney($deal->amount, $deal->currency) }}</dd>
             <dt>Pipeline</dt><dd>{{ $deal->pipeline?->name ?? '—' }}</dd>
             <dt>Stage</dt>
             <dd>

@@ -4,13 +4,13 @@
             <h2 class="crm-card-title">{{ __('Leads') }}</h2>
             <div class="crm-flex" style="flex:1 1 auto; justify-content:flex-end;">
                 <input type="text" class="crm-input" wire:model.live.debounce.300ms="search" placeholder="{{ __('Search leads...') }}" style="flex:1 1 200px; min-width:0; max-width:260px;">
-                <select class="crm-select" wire:model.live="typeFilter" style="width:auto;">
-                    <option value="">{{ __('All Statuses') }}</option>
+                <select class="crm-select" wire:model.live="typeFilter" style="width:auto;" aria-label="{{ __('Filter by Lead Mode') }}">
+                    <option value="">{{ __('All Modes') }}</option>
                     @foreach($types as $type)
                         <option value="{{ $type }}">{{ $type }}</option>
                     @endforeach
                 </select>
-                <select class="crm-select" wire:model.live="statusFilter" style="width:auto;">
+                <select class="crm-select" wire:model.live="statusFilter" style="width:auto;" aria-label="{{ __('Filter by Lead Status') }}">
                     <option value="">{{ __('All Statuses') }}</option>
                     @foreach($statuses as $status)
                         <option value="{{ $status }}">{{ __(ucfirst($status)) }}</option>

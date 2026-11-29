@@ -1,10 +1,31 @@
 @extends('layouts.crm')
 
-@section('title', 'WhatsApp Cloud API Settings')
+@section('title', __('WhatsApp Cloud API Settings') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
 <div class="crm-page-header">
-    <h1>WhatsApp Cloud API Settings</h1>
+    <div>
+        <h1 class="crm-page-title">{{ __('WhatsApp Cloud API Settings') }}</h1>
+        <p class="crm-muted" style="margin:0;">{{ __('Optional official Meta integration for shared team inbox, approved templates, and Coexistence sync.') }}</p>
+    </div>
+    <a href="{{ route('settings.organization') }}" class="crm-btn crm-btn-secondary crm-btn-sm">{{ __('Organization Settings') }}</a>
+</div>
+
+<div class="crm-card crm-mb-2" style="padding:1rem 1.15rem; background:var(--crm-surface-low);">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:0.85rem; font-size:0.84rem;">
+        <div>
+            <strong>1. {{ __('Optional on Day 1') }}</strong>
+            <div class="crm-muted">{{ __('You do not need Meta Cloud API to use RELXCRM. Set your existing WhatsApp number in Organization Settings for instant ₹0 lead handoff.') }}</div>
+        </div>
+        <div>
+            <strong>2. {{ __('Where to Find Meta IDs') }}</strong>
+            <div class="crm-muted">{{ __('In Meta Business Suite → WhatsApp Accounts, copy your WABA ID, Phone Number ID, and a permanent System User Access Token.') }}</div>
+        </div>
+        <div>
+            <strong>3. {{ __('Coexistence & Webhook URL') }}</strong>
+            <div class="crm-muted">{{ __('Enable Coexistence to keep using the WhatsApp Business mobile app alongside CRM sync. Meta Webhook URL:') }} <code>{{ url('/api/webhooks/whatsapp') }}</code></div>
+        </div>
+    </div>
 </div>
 
 <div class="crm-grid crm-grid-2">

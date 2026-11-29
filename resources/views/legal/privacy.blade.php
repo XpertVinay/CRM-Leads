@@ -27,8 +27,11 @@
     <h2>{{ __('3. Encryption, Audit Trails & GDPR / Data Export Rights') }}</h2>
     <p>{{ __('Sensitive contact fields (such as emails and phone numbers) are encrypted at rest with blind-index search support, and organization actions are recorded in audit logs. Org Admins can export lead and contact records as CSV anytime or trigger contact anonymization where permitted.') }}</p>
 
-    <h2>{{ __('4. Support & Privacy Requests') }}</h2>
-    <p>{{ __('For privacy questions or data deletion requests, contact :email during support hours (:hours).', [
+    <h2>{{ __('4. Cookies, Tracking Links & Anonymized Click Analytics') }}</h2>
+    <p>{{ __('We store an essential locale cookie (crm_locale) and authenticated session cookie to preserve your preferred language and active workspace. Public tracking links (/l/{code} and /go/{slug}) log campaign attribution metadata and anonymize visitor IP addresses according to your organization privacy settings.') }}</p>
+
+    <h2>{{ __('5. Data Retention & Grievance / Privacy Requests') }}</h2>
+    <p>{{ __('In line with applicable Indian data protection principles (including the Digital Personal Data Protection Act) and GDPR data-subject rights, workspace owners can export or anonymize customer PII at any time. For privacy questions, grievance redressal, or account deletion requests, contact :email during support hours (:hours).', [
         'email' => $legal['support_email'],
         'hours' => $legal['support_hours'],
     ]) }}</p>

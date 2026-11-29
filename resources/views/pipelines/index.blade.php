@@ -1,11 +1,14 @@
 @extends('layouts.crm')
 
-@section('title', 'Pipeline Settings')
+@section('title', __('Pipeline Settings') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
     <div class="crm-page-header">
-        <h1>Pipelines</h1>
-        <button class="crm-btn crm-btn-primary" onclick="CRM.modal('create-pipeline-modal')">+ New Pipeline</button>
+        <div>
+            <h1 class="crm-page-title">{{ __('Pipelines & Deal Stages') }}</h1>
+            <p class="crm-muted" style="margin:0;">{{ __('Customize sales stages for B2B or B2C workflows and set Stale Days thresholds to flag inactive deals automatically.') }}</p>
+        </div>
+        <button type="button" class="crm-btn crm-btn-primary" onclick="CRM.modal('create-pipeline-modal')">+ {{ __('New Pipeline') }}</button>
     </div>
 
     <div class="crm-card">

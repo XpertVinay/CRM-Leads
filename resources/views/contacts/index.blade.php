@@ -1,11 +1,14 @@
 @extends('layouts.crm')
 
-@section('title', 'Contacts')
+@section('title', __('Contacts') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
     <div class="crm-page-header">
-        <h1>Contacts</h1>
-        <button class="crm-btn crm-btn-primary" onclick="CRM.modal('create-contact-modal')">+ New Contact</button>
+        <div>
+            <h1 class="crm-page-title">{{ __('Contacts') }}</h1>
+            <p class="crm-muted" style="margin:0;">{{ __('People you sell to—both individual B2C buyers and decision-makers linked to B2B company accounts.') }}</p>
+        </div>
+        <button type="button" class="crm-btn crm-btn-primary" onclick="CRM.modal('create-contact-modal')">+ {{ __('New Contact') }}</button>
     </div>
 
     <div class="crm-card">
@@ -58,8 +61,13 @@
                     <input type="text" id="contact-phone" name="phone" class="crm-input">
                 </div>
                 <div class="crm-form-group">
-                    <label for="contact-account">Account ID (optional)</label>
-                    <input type="number" id="contact-account" name="account_id" class="crm-input">
+                    <label class="crm-label" for="contact-account">{{ __('Company / Account (Optional)') }}</label>
+                    <select id="contact-account" name="account_id" class="crm-select">
+                        <option value="">{{ __('-- Standalone Individual (B2C) --') }}</option>
+                        @foreach(($accounts ?? collect()) as $account)
+                            <option value="{{ $account->id }}">{{ $account->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="crm-form-group">
                     <label for="contact-job-title">Job Title</label>

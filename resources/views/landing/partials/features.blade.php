@@ -44,6 +44,36 @@
             </article>
         </div>
 
+        {{-- 4-Milestone Anti-False-Conversion Attribution Flow --}}
+        <div class="lp-scope-panel" style="margin-bottom:1.5rem;">
+            <div class="lp-scope-header">
+                <h3>{{ __('How Ad-to-Revenue Attribution Works (Zero False Conversions)') }}</h3>
+                <p class="crm-muted">{{ __('A link click is never counted as a deal. Every enquiry progresses through four verifiable stages so your ad ROI stays accurate.') }}</p>
+            </div>
+            <div class="lp-scope-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));">
+                <div class="lp-scope-item">
+                    <span class="lp-scope-badge is-optional">1. {{ __('Click / Visit') }}</span>
+                    <strong>{{ __('Ad or Listing Click') }}</strong>
+                    <p>{{ __('Visitor taps your short tracking link (/l/code) from Instagram, Google, Justdial, or IndiaMART. Logged as a visit, not a conversion.') }}</p>
+                </div>
+                <div class="lp-scope-item">
+                    <span class="lp-scope-badge is-included">2. {{ __('Qualified Lead') }}</span>
+                    <strong>{{ __('Intent Capture Form') }}</strong>
+                    <p>{{ __('Buyer fills budget, locality, or requirement fields on /go/slug before jumping to WhatsApp, filtering out accidental taps.') }}</p>
+                </div>
+                <div class="lp-scope-item">
+                    <span class="lp-scope-badge is-included">3. {{ __('2-Way Follow-Up') }}</span>
+                    <strong>{{ __('WhatsApp & Call Notes') }}</strong>
+                    <p>{{ __('Sales reps reply on WhatsApp or click-to-call, log discussion briefs, and schedule due-today follow-ups.') }}</p>
+                </div>
+                <div class="lp-scope-item">
+                    <span class="lp-scope-badge is-included">4. {{ __('Closed-Won Revenue') }}</span>
+                    <strong>{{ __('Deal Closure & ROAS') }}</strong>
+                    <p>{{ __('Revenue is attributed to the originating ad campaign only when a deal moves to a Won stage.') }}</p>
+                </div>
+            </div>
+        </div>
+
         {{-- Post-Lead Workflow & Intentional Scope Clarity --}}
         <div class="lp-scope-panel">
             <div class="lp-scope-header">

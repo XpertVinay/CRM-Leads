@@ -71,7 +71,15 @@ class MarketingCatalog
             'workflow_modes' => config('relxcrm.workflow_modes', []),
             'competitors' => config('relxcrm.competitors', []),
             'testimonials' => config('relxcrm.testimonials', []),
-            'faqs' => $this->buildFaqs($freemium, $starter, $gold, $billingSettings, $featuredCoupon),
+            'faqs' => $faqs = $this->buildFaqs($freemium, $starter, $gold, $billingSettings, $featuredCoupon),
+            'json_ld' => $this->buildLandingJsonLd(
+                $this->brandName($billingSettings->brand_name ?? null),
+                $billingSettings->domain ?: (string) config('relxcrm.brand.domain', 'relxcrm.com'),
+                $billingSettings->legal_entity_name ?: (string) config('relxcrm.brand.legal_entity', 'Businzo Technologies (Partnership)'),
+                $billingSettings->support_email ?: (string) config('relxcrm.support.email', 'support@relxcrm.com'),
+                $plans->values()->all(),
+                $faqs,
+            ),
         ];
     }
 
@@ -252,6 +260,97 @@ class MarketingCatalog
             [
                 'q' => 'Does RELXCRM include built-in cloud calling or GST invoicing?',
                 'a' => 'RELXCRM keeps your team fast by focusing on enquiry capture, ad ROI, follow-up reminders, pipeline stages through payment closure, click-to-call with manual call logging, and one-click CSV/Excel exports. Heavy SIM/cloud auto-dialers (like TeleCRM) and statutory GST tax invoicing or accounting (such as Tally or Zoho Books) are intentionally out of scope.',
+            ],
+        ];
+    }
+
+    /**
+     * Build Schema.org JSON-LD graph for search engines and AI answer engines (SEO / GEO).
+     *
+     * @param  array<int, array<string, mixed>>  $plans
+     * @param  array<int, array{q: string, a: string}>  $faqs
+     * @return array<string, mixed>
+     */
+    private function buildLandingJsonLd(
+        string $brandName,
+        string $domain,
+        string $legalEntity,
+        string $supportEmail,
+        array $plans,
+        array $faqs,
+    ): array {
+        $baseUrl = 'https://' . ltrim(preg_replace('#^https?://#i', '', $domain) ?: 'relxcrm.com', '/');
+        $offers = [];
+
+        foreach ($plans as $plan) {
+            $priceInr = number_format(((int) ($plan['price_paise'] ?? 0)) / 100, 2, '.', '');
+            $offers[] = [
+                '@type' => 'Offer',
+                'name' => (string) ($plan['name'] ?? 'Plan'),
+                'description' => (string) ($plan['description'] ?? ''),
+                'price' => $priceInr,
+                'priceCurrency' => (string) ($plan['currency'] ?? 'INR'),
+                'availability' => 'https://schema.org/InStock',
+                'url' => $baseUrl . '/register?plan=' . urlencode((string) ($plan['code'] ?? 'freemium')),
+            ];
+        }
+
+        $faqEntities = [];
+        foreach ($faqs as $faq) {
+            $faqEntities[] = [
+                '@type' => 'Question',
+                'name' => $faq['q'],
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $faq['a'],
+                ],
+            ];
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => $baseUrl . '/#organization',
+                    'name' => $brandName,
+                    'legalName' => $legalEntity,
+                    'url' => $baseUrl,
+                    'email' => $supportEmail,
+                    'contactPoint' => [
+                        [
+                            '@type' => 'ContactPoint',
+                            'email' => $supportEmail,
+                            'contactType' => 'customer support',
+                            'areaServed' => 'IN',
+                            'availableLanguage' => ['English', 'Hindi'],
+                        ],
+                    ],
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => $baseUrl . '/#website',
+                    'url' => $baseUrl,
+                    'name' => $brandName,
+                    'publisher' => ['@id' => $baseUrl . '/#organization'],
+                    'inLanguage' => ['en-IN', 'hi-IN'],
+                ],
+                [
+                    '@type' => 'SoftwareApplication',
+                    '@id' => $baseUrl . '/#software',
+                    'name' => $brandName,
+                    'applicationCategory' => 'BusinessApplication',
+                    'operatingSystem' => 'Web, Android, iOS',
+                    'description' => 'WhatsApp and B2B/B2C sales CRM for Indian businesses with ad-to-revenue attribution and strict 80%/100% monthly lead cap protection.',
+                    'url' => $baseUrl,
+                    'provider' => ['@id' => $baseUrl . '/#organization'],
+                    'offers' => $offers,
+                ],
+                [
+                    '@type' => 'FAQPage',
+                    '@id' => $baseUrl . '/#faq',
+                    'mainEntity' => $faqEntities,
+                ],
             ],
         ];
     }

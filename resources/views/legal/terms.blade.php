@@ -26,7 +26,10 @@
     <h2>{{ __('3. Monthly Lead Quotas & Auto-Pause Protection') }}</h2>
     <p>{{ __('Each plan includes a fixed monthly lead quota and included user seats. At 80% and 100% usage, Organization Admins receive alerts, and new lead capture pauses automatically at 100% until an Org Admin approves a top-up or upgrades plans.') }}</p>
 
-    <h2>{{ __('4. Support Contact') }}</h2>
+    <h2>{{ __('4. Fair Use, Security & Account Suspension') }}</h2>
+    <p>{{ __('Organizations must not use tracking links, lead forms, or WhatsApp templates for unsolicited spam, unlawful outreach, or unauthorized scraping. :entity may suspend workspaces that violate Meta commerce/messaging rules or abuse shared platform infrastructure.', ['entity' => $legal['legal_entity']]) }}</p>
+
+    <h2>{{ __('5. Support Contact') }}</h2>
     <p>{{ __('Reach our support team at :email (:hours) for workspace assistance.', [
         'email' => $legal['support_email'],
         'hours' => $legal['support_hours'],

@@ -16,7 +16,7 @@
         <dl class="crm-dl">
             <dt>Domain</dt><dd>{{ $account->domain ?? '—' }}</dd>
             <dt>Industry</dt><dd>{{ $account->industry ?? '—' }}</dd>
-            <dt>Annual Revenue</dt><dd>{{ $account->annual_revenue ? '$'.number_format((float) $account->annual_revenue, 2) : '—' }}</dd>
+            <dt>{{ __('Annual Revenue') }}</dt><dd>{{ $account->annual_revenue ? \App\Support\LocaleHelper::formatMoney($account->annual_revenue) : '—' }}</dd>
             <dt>Employees</dt><dd>{{ $account->employee_count ?? '—' }}</dd>
             <dt>Created</dt><dd>{{ $account->created_at?->format('M j, Y') }}</dd>
         </dl>
@@ -49,7 +49,7 @@
             <div class="crm-list-item">
                 <a href="{{ route('deals.show', $deal) }}">{{ $deal->title }}</a>
                 <span class="crm-badge">{{ $deal->pipelineStage?->name ?? 'N/A' }}</span>
-                <span>${{ number_format((float) $deal->amount, 2) }}</span>
+                <span>{{ \App\Support\LocaleHelper::formatMoney($deal->amount, $deal->currency) }}</span>
             </div>
         @empty
             <p class="crm-muted">No deals yet.</p>

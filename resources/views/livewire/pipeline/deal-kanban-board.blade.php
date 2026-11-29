@@ -30,7 +30,7 @@
                                  ondragstart="event.dataTransfer.setData('text/plain', '{{ $deal->id }}')">
                                 <a href="{{ route('deals.show', $deal) }}" class="crm-kanban-card-title">{{ $deal->title }}</a>
                                 <div class="crm-kanban-card-meta">
-                                    <span>${{ number_format((float) $deal->amount, 2) }}</span>
+                                    <span>{{ \App\Support\LocaleHelper::formatMoney($deal->amount, $deal->currency) }}</span>
                                     @if($deal->contact)
                                         <span>{{ $deal->contact->fullName() }}</span>
                                     @endif
@@ -39,8 +39,19 @@
                                     <div class="crm-kanban-card-owner">{{ $deal->assignedUser->name }}</div>
                                 @endif
                                 @if($deal->is_stale)
-                                    <div class="crm-kanban-card-stale">⚠ Stale</div>
+                                    <div class="crm-kanban-card-stale">⚠ {{ __('Stale') }}</div>
                                 @endif
+                                <div style="margin-top:0.45rem;">
+                                    <label class="crm-sr-only" for="deal-stage-move-{{ $deal->id }}">{{ __('Move stage') }}</label>
+                                    <select id="deal-stage-move-{{ $deal->id }}" class="crm-select" style="font-size:0.75rem; padding:0.25rem 0.45rem;"
+                                        onchange="CRM.selectKanbanStage({{ $deal->id }}, this.value, this)">
+                                        @foreach($pipeline->stages as $optStage)
+                                            <option value="{{ $optStage->id }}" data-category="{{ $optStage->category }}" @selected($optStage->id === $stage->id)>
+                                                {{ $optStage->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -86,6 +97,20 @@ CRM.kanbanDrop = function(event, stageId) {
         CRM.modal('lost-reason-modal');
     } else {
         @this.call('moveToStage', dealId, stageId, null);
+    }
+};
+
+CRM.selectKanbanStage = function(dealId, stageId, selectEl) {
+    var opt = selectEl?.options?.[selectEl.selectedIndex];
+    var isLost = opt?.dataset?.category === 'lost';
+    var parsedStageId = parseInt(stageId, 10);
+    if (!parsedStageId) return;
+
+    if (isLost) {
+        CRM._pendingKanbanMove = { dealId: dealId, stageId: parsedStageId };
+        CRM.modal('lost-reason-modal');
+    } else {
+        @this.call('moveToStage', dealId, parsedStageId, null);
     }
 };
 

@@ -1,6 +1,6 @@
 @extends('layouts.crm')
 
-@section('title', __('Accept Invitation') . ' — CRM')
+@section('title', __('Accept Invitation') . ' — ' . config('app.name', 'RELXCRM'))
 
 @section('content')
     <div style="margin-bottom: 1.5rem;">
@@ -12,6 +12,9 @@
         <p class="crm-muted" style="margin: 0;">
             {{ __('Invited email') }}: <strong>{{ $invitation->email }}</strong> &middot;
             {{ __('Role') }}: <x-role-badge :role="$invitation->role" />
+        </p>
+        <p class="crm-muted" style="margin: 0.45rem 0 0; font-size: 0.84rem;">
+            {{ __('New to :brand? Enter your name and choose a password below. Already have an account with this email? Just enter your existing password to join this workspace.', ['brand' => config('app.name', 'RELXCRM')]) }}
         </p>
     </div>
 

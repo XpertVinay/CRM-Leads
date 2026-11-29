@@ -86,8 +86,8 @@
                                     <div style="font-weight:700;font-size:0.95rem;">{{ $metrics['won_deals_count'] ?? 0 }}</div>
                                 </div>
                                 <div style="padding:0.45rem 0.55rem;border-radius:var(--crm-radius-sm);background:var(--crm-surface);border:1px solid var(--crm-ghost-border);">
-                                    <div class="crm-muted" style="font-size:11px;">Revenue</div>
-                                    <div style="font-weight:700;font-size:0.95rem;">${{ number_format((float) ($metrics['attributed_revenue'] ?? 0), 2) }}</div>
+                                    <div class="crm-muted" style="font-size:11px;">{{ __('Revenue') }}</div>
+                                    <div style="font-weight:700;font-size:0.95rem;">{{ \App\Support\LocaleHelper::formatMoney($metrics['attributed_revenue'] ?? 0) }}</div>
                                 </div>
                             </div>
 

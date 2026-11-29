@@ -24,13 +24,30 @@
             || window.navigator.standalone === true;
     }
 
-    function isIosSafari() {
+    function getIosContext() {
         var ua = window.navigator.userAgent || '';
         var isIpadOs = /Macintosh/i.test(ua) && Number(window.navigator.maxTouchPoints || 0) > 1;
         var isIos = /iPhone|iPad|iPod/i.test(ua) || isIpadOs;
-        var isWebkit = /WebKit/i.test(ua);
-        var isOtherIosBrowser = /CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
-        return isIos && isWebkit && !isOtherIosBrowser;
+        if (!isIos) {
+            return { isIos: false, browser: null };
+        }
+        if (/CriOS/i.test(ua)) {
+            return { isIos: true, browser: 'chrome' };
+        }
+        if (/EdgiOS/i.test(ua)) {
+            return { isIos: true, browser: 'edge' };
+        }
+        if (/FxiOS/i.test(ua)) {
+            return { isIos: true, browser: 'firefox' };
+        }
+        if (/OPiOS/i.test(ua)) {
+            return { isIos: true, browser: 'opera' };
+        }
+        if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|Twitter|LinkedInApp/i.test(ua)
+            || (!/Safari/i.test(ua) && /AppleWebKit/i.test(ua))) {
+            return { isIos: true, browser: 'inapp' };
+        }
+        return { isIos: true, browser: 'safari' };
     }
 
     function wasRecentlyDismissed() {
@@ -71,9 +88,51 @@
         }
     }
 
+    function closeIosModal() {
+        var modal = document.getElementById('crm-pwa-ios-modal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    function openIosModal(browser) {
+        var modal = document.getElementById('crm-pwa-ios-modal');
+        if (!modal) {
+            return;
+        }
+
+        var noteEl = document.getElementById('crm-pwa-ios-browser-note');
+        if (noteEl) {
+            var attr = 'data-note-safari';
+            if (browser === 'chrome') {
+                attr = 'data-note-chrome';
+            } else if (browser === 'inapp') {
+                attr = 'data-note-inapp';
+            } else if (browser !== 'safari') {
+                attr = 'data-note-other';
+            }
+            var noteText = noteEl.getAttribute(attr);
+            if (noteText) {
+                noteEl.textContent = noteText;
+            }
+        }
+
+        var openNav = document.querySelector('.lp-nav.is-open');
+        if (openNav) {
+            openNav.classList.remove('is-open');
+            var toggle = openNav.querySelector('[data-lp-nav-toggle]');
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        }
+
+        modal.style.display = 'flex';
+    }
+
     function hideAllInstallPrompts() {
         bannerShownManually = false;
         hideBanner();
+        closeIosModal();
         var buttons = getInstallButtons();
         for (var i = 0; i < buttons.length; i++) {
             buttons[i].style.display = 'none';
@@ -99,8 +158,9 @@
             return;
         }
 
+        var ios = getIosContext();
         var canInstallViaPrompt = Boolean(deferredPrompt);
-        var canInstallOnIos = isIosSafari();
+        var canInstallOnIos = ios.isIos;
         var canShowButton = canInstallViaPrompt || canInstallOnIos;
 
         var buttons = getInstallButtons();
@@ -120,6 +180,10 @@
             }
             if (triggerBtn) {
                 triggerBtn.style.display = '';
+                var defaultLabel = triggerBtn.getAttribute('data-default-label');
+                if (defaultLabel) {
+                    triggerBtn.textContent = defaultLabel;
+                }
             }
             banner.style.display = wasRecentlyDismissed() ? 'none' : 'flex';
             return;
@@ -127,7 +191,11 @@
 
         if (canInstallOnIos) {
             if (triggerBtn) {
-                triggerBtn.style.display = 'none';
+                triggerBtn.style.display = '';
+                var iosLabel = triggerBtn.getAttribute('data-ios-label');
+                if (iosLabel) {
+                    triggerBtn.textContent = iosLabel;
+                }
             }
             if (bannerShownManually && subtitle) {
                 subtitle.textContent = t(
@@ -169,9 +237,11 @@
             return;
         }
 
-        if (isIosSafari()) {
+        var ios = getIosContext();
+        if (ios.isIos) {
             bannerShownManually = true;
             syncInstallUi();
+            openIosModal(ios.browser);
         }
     }
 
@@ -233,6 +303,23 @@
                 bannerShownManually = false;
                 markDismissed();
                 hideBanner();
+                return;
+            }
+
+            if (target.closest('#crm-pwa-ios-modal-close, #crm-pwa-ios-modal-done')) {
+                closeIosModal();
+                return;
+            }
+
+            var iosModal = document.getElementById('crm-pwa-ios-modal');
+            if (iosModal && target === iosModal) {
+                closeIosModal();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeIosModal();
             }
         });
     }

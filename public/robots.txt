@@ -1,2 +1,35 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /privacy-policy
+Allow: /terms-of-service
+Allow: /refund-billing-policy
+Allow: /llms.txt
+
+Disallow: /ajax/
+Disallow: /api/
+Disallow: /livewire/
+Disallow: /login
+Disallow: /register
+Disallow: /logout
+Disallow: /invitations/
+Disallow: /go/
+Disallow: /l/
+Disallow: /dashboard
+Disallow: /organizations
+Disallow: /leads
+Disallow: /contacts
+Disallow: /accounts
+Disallow: /deals
+Disallow: /follow-ups
+Disallow: /campaigns
+Disallow: /tracking-links
+Disallow: /reports
+Disallow: /analytics/
+Disallow: /whatsapp/
+Disallow: /settings/
+Disallow: /subscription
+Disallow: /audit-logs
+Disallow: /coupons
+Disallow: /superadmin/
+
+Sitemap: https://relxcrm.com/sitemap.xml

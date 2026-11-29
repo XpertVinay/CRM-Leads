@@ -13,18 +13,21 @@
             </div>
             <form id="js-invite-form">
                 <div class="crm-form-group">
-                    <label class="crm-label" for="invite_email">Email</label>
-                    <input id="invite_email" class="crm-input" type="email" name="email" required>
+                    <label class="crm-label" for="invite_email">{{ __('Email') }}</label>
+                    <input id="invite_email" class="crm-input" type="email" name="email" placeholder="priya@company.in" required>
                 </div>
                 <div class="crm-form-group">
-                    <label class="crm-label" for="invite_role">Role</label>
+                    <label class="crm-label" for="invite_role">{{ __('Role') }}</label>
                     <select id="invite_role" class="crm-select" name="role">
                         @foreach($roles as $role)
                             <option value="{{ $role->slug }}">{{ $role->name }}</option>
                         @endforeach
                     </select>
+                    <small class="crm-muted" style="display:block; margin-top:0.35rem; line-height:1.4;">
+                        {{ __('Org Admin: full settings & billing · Sales Manager: team pipeline & analytics · Sales Rep: assigned leads & deals · Auditor: read-only.') }}
+                    </small>
                 </div>
-                <button type="submit" class="crm-btn crm-btn-primary">Send Invitation</button>
+                <button type="submit" class="crm-btn crm-btn-primary">{{ __('Send Invitation') }}</button>
             </form>
             <div id="js-invite-result" class="crm-mt-1"></div>
         </div>

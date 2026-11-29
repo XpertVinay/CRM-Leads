@@ -42,6 +42,30 @@ Route::get('/', function (MarketingCatalog $catalog) {
     ]);
 })->name('home');
 
+Route::get('/sitemap.xml', function () {
+    $urls = [
+        ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'weekly'],
+        ['loc' => route('legal.privacy'), 'priority' => '0.4', 'changefreq' => 'monthly'],
+        ['loc' => route('legal.terms'), 'priority' => '0.4', 'changefreq' => 'monthly'],
+        ['loc' => route('legal.billing'), 'priority' => '0.5', 'changefreq' => 'monthly'],
+    ];
+
+    $lastmod = now()->toDateString();
+    $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+    $xml .= "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+    foreach ($urls as $item) {
+        $xml .= "  <url>\n";
+        $xml .= '    <loc>' . e($item['loc']) . "</loc>\n";
+        $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+        $xml .= "    <changefreq>{$item['changefreq']}</changefreq>\n";
+        $xml .= "    <priority>{$item['priority']}</priority>\n";
+        $xml .= "  </url>\n";
+    }
+    $xml .= "</urlset>\n";
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap');
+
 Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms-of-service', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/refund-billing-policy', [LegalController::class, 'billing'])->name('legal.billing');

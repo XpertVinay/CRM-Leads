@@ -32,9 +32,9 @@
                             <td>{{ $row['leads'] }}</td>
                             <td>{{ $row['qualified_conversations'] }}</td>
                             <td>{{ $row['won_deals'] }}</td>
-                            <td>${{ number_format($row['ad_spend'], 2) }}</td>
-                            <td>${{ number_format($row['revenue'], 2) }}</td>
-                            <td>${{ number_format($row['cpa'], 2) }}</td>
+                            <td>{{ \App\Support\LocaleHelper::formatMoney($row['ad_spend']) }}</td>
+                            <td>{{ \App\Support\LocaleHelper::formatMoney($row['revenue']) }}</td>
+                            <td>{{ \App\Support\LocaleHelper::formatMoney($row['cpa']) }}</td>
                             <td>{{ $row['roas'] }}x</td>
                         </tr>
                     @empty

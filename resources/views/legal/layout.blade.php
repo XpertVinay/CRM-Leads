@@ -7,10 +7,50 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>@yield('title') — {{ $brandName }}</title>
-    <meta name="description"
-        content="@yield('meta_description', __(':brand legal and billing policies.', ['brand' => $brandName]))">
+    @php
+        $legalPageTitle = trim((string) $__env->yieldContent('title')) . ' — ' . $brandName;
+        $legalMetaDesc = trim((string) $__env->yieldContent('meta_description')) ?: __(':brand legal and billing policies.', ['brand' => $brandName]);
+        $legalSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebPage',
+            'name' => $legalPageTitle,
+            'description' => $legalMetaDesc,
+            'url' => url()->current(),
+            'isPartOf' => [
+                '@type' => 'WebSite',
+                'name' => $brandName,
+                'url' => route('home'),
+            ],
+            'breadcrumb' => [
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => 'Home',
+                        'item' => route('home'),
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => trim((string) $__env->yieldContent('title')),
+                        'item' => url()->current(),
+                    ],
+                ],
+            ],
+        ];
+    @endphp
+    <title>{{ $legalPageTitle }}</title>
+    @include('partials.seo-head', [
+        'seoTitle' => $legalPageTitle,
+        'seoDescription' => $legalMetaDesc,
+        'seoRobots' => 'index, follow',
+        'seoCanonical' => url()->current(),
+        'seoBrand' => $brandName,
+        'includeHreflang' => true,
+    ])
     @include('partials.pwa-head')
+    <script type="application/ld+json">{!! json_encode($legalSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link

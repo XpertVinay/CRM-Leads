@@ -10,10 +10,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>{{ __(':brand — WhatsApp & Sales CRM for Indian Businesses', ['brand' => $brandName]) }}</title>
-    <meta name="description"
-        content="{{ __('Capture high-intent enquiries from WhatsApp, Instagram, Google, Justdial, and IndiaMART in one focused pipeline. Built for Indian B2B & consultative B2C teams with 80%/100% cap alerts and zero surprise overages.') }}">
+    @php
+        $landingTitle = __(':brand — WhatsApp & Sales CRM for Indian Businesses', ['brand' => $brandName]);
+        $landingDesc = __('Capture high-intent enquiries from WhatsApp, Instagram, Google, Justdial, and IndiaMART in one focused pipeline. Built for Indian B2B & consultative B2C teams with 80%/100% cap alerts and zero surprise overages.');
+    @endphp
+    <title>{{ $landingTitle }}</title>
+    @include('partials.seo-head', [
+        'seoTitle' => $landingTitle,
+        'seoDescription' => $landingDesc,
+        'seoRobots' => 'index, follow',
+        'seoCanonical' => route('home'),
+        'seoBrand' => $brandName,
+        'includeHreflang' => true,
+    ])
     @include('partials.pwa-head')
+    @if(!empty($catalog['json_ld']))
+        <script type="application/ld+json">{!! json_encode($catalog['json_ld'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link

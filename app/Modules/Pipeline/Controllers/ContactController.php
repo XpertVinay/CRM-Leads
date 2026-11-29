@@ -4,6 +4,7 @@ namespace App\Modules\Pipeline\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\CustomFields\Services\CustomFieldValidationService;
+use App\Modules\Pipeline\Models\Account;
 use App\Modules\Pipeline\Models\Contact;
 use App\Modules\Tenancy\Context\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,9 @@ class ContactController extends Controller
     {
         Gate::authorize('viewAny', Contact::class);
 
-        return view('contacts.index');
+        $accounts = Account::query()->orderBy('name')->limit(250)->get(['id', 'name']);
+
+        return view('contacts.index', ['accounts' => $accounts]);
     }
 
     public function show(Contact $contact): View

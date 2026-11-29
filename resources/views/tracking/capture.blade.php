@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#3525cd">
+    <meta name="robots" content="noindex, nofollow">
     <title>{{ __('Connect With Us') }} — {{ $organization?->name ?? config('app.name') }}</title>
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192x192.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('icons/apple-touch-icon.png') }}">
@@ -107,7 +108,7 @@
 
                         <div class="crm-field">
                             <label for="phone">{{ __('Mobile / WhatsApp Number') }} <span class="crm-required">*</span></label>
-                            <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required autocomplete="tel" inputmode="tel" placeholder="e.g. +91 98765 43210">
+                            <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required autocomplete="tel" inputmode="tel" placeholder="{{ __('e.g. +91 98765 43210') }}">
                         </div>
 
                         <div class="crm-field">
@@ -192,6 +193,10 @@
                             </button>
                             <p class="crm-capture-footer-hint">
                                 {{ __('You will be redirected to WhatsApp with your details ready to send.') }}
+                                <span style="display:block; margin-top:0.35rem; font-size:0.75rem;">
+                                    {{ __('Powered by :brand', ['brand' => config('app.name', 'RELXCRM')]) }} &middot;
+                                    <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener">{{ __('Privacy Policy') }}</a>
+                                </span>
                             </p>
                         </div>
                     </div>

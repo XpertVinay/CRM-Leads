@@ -18,13 +18,21 @@ use Illuminate\View\View;
 
 class DealController extends Controller
 {
-    public function index(): View
+    public function index(TenantContext $tenantContext): View
     {
         Gate::authorize('viewAny', Deal::class);
 
         $pipelines = Pipeline::query()->with('stages')->orderByDesc('is_default')->orderBy('id')->get();
+        $contacts = Contact::query()->orderBy('first_name')->limit(250)->get(['id', 'first_name', 'last_name', 'email', 'phone']);
+        $accounts = Account::query()->orderBy('name')->limit(250)->get(['id', 'name']);
+        $orgCurrency = strtoupper((string) ($tenantContext->getTenant()?->currency ?: 'INR'));
 
-        return view('deals.index', ['pipelines' => $pipelines]);
+        return view('deals.index', [
+            'pipelines' => $pipelines,
+            'contacts' => $contacts,
+            'accounts' => $accounts,
+            'orgCurrency' => $orgCurrency,
+        ]);
     }
 
     public function show(Deal $deal): View
