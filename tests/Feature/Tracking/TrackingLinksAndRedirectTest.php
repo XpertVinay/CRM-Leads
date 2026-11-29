@@ -316,4 +316,218 @@ class TrackingLinksAndRedirectTest extends TestCase
             ->call('startConfigure', $link->id)
             ->assertForbidden();
     }
+
+    public function test_single_session_lead_submission_records_only_one_click_across_redirect_locale_and_validation_retries(): void
+    {
+        $tenant = $this->createOrgWithUser(TenantRole::OrgAdmin->value);
+        $org = $tenant['organization'];
+
+        \App\Modules\Tenancy\Models\OrganizationSetting::forOrganization($org)->update([
+            'whatsapp_phone' => '+91 98765 43210',
+        ]);
+
+        $link1 = TrackingLink::create([
+            'organization_id' => $org->id,
+            'code' => 'single-sess-1',
+            'slug' => 'single-sess-slug-1',
+            'name' => 'Single Session Link 1',
+            'destination_url' => url('/go/single-sess-slug-1'),
+            'channel' => 'social',
+            'is_active' => true,
+        ]);
+
+        $link2 = TrackingLink::create([
+            'organization_id' => $org->id,
+            'code' => 'single-sess-2',
+            'slug' => 'single-sess-slug-2',
+            'name' => 'Single Session Link 2',
+            'destination_url' => url('/go/single-sess-slug-2'),
+            'channel' => 'ad',
+            'is_active' => true,
+        ]);
+
+        $cookieJar = [];
+        $collectCookies = static function (\Illuminate\Testing\TestResponse $response) use (&$cookieJar): void {
+            foreach ($response->headers->getCookies() as $cookie) {
+                $cookieJar[$cookie->getName()] = $cookie->getValue();
+            }
+        };
+
+        $uaHeaders = [
+            'User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+        ];
+
+        // 1. Visitor clicks short URL /l/{code} -> 302 to /go/{slug}
+        $r1 = $this->withHeaders($uaHeaders)->get('/l/'.$link1->code);
+        $r1->assertRedirect($link1->destination_url);
+        $r1->assertCookie('click_token');
+        $r1->assertCookie('click_session');
+        $collectCookies($r1);
+
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->count());
+
+        // 2. Browser follows redirect to /go/{slug}
+        $r2 = $this->withHeaders($uaHeaders)->withUnencryptedCookies($cookieJar)->get('/go/'.$link1->slug);
+        $r2->assertOk();
+        $collectCookies($r2);
+
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->count());
+
+        // 3. Visitor selects language in popup -> POST /locale -> redirects back to /go/{slug}
+        $r3 = $this->withHeaders(array_merge($uaHeaders, ['Referer' => url('/go/'.$link1->slug)]))
+            ->withUnencryptedCookies($cookieJar)
+            ->post('/locale', ['locale' => 'en_IN']);
+        $r3->assertRedirect();
+        $collectCookies($r3);
+
+        $r4 = $this->withHeaders($uaHeaders)->withUnencryptedCookies($cookieJar)->get('/go/'.$link1->slug);
+        $r4->assertOk();
+        $collectCookies($r4);
+
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->count());
+
+        // 4. Visitor submits form with validation error (short phone) -> redirects back to /go/{slug}
+        $r5 = $this->withHeaders(array_merge($uaHeaders, ['Referer' => url('/go/'.$link1->slug)]))
+            ->withUnencryptedCookies($cookieJar)
+            ->post('/go/'.$link1->slug, [
+                'full_name' => 'Asha Verma',
+                'phone' => '123',
+            ]);
+        $r5->assertRedirect();
+        $collectCookies($r5);
+
+        $r6 = $this->withHeaders($uaHeaders)->withUnencryptedCookies($cookieJar)->get('/go/'.$link1->slug);
+        $r6->assertOk();
+        $collectCookies($r6);
+
+        // 5. Visitor refreshes /go/{slug} and clicks /l/{code} again in the same session
+        $r7 = $this->withHeaders($uaHeaders)->withUnencryptedCookies($cookieJar)->get('/l/'.$link1->code);
+        $r7->assertRedirect($link1->destination_url);
+        $collectCookies($r7);
+
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->count());
+        $this->assertSame(1, Touchpoint::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->where('event_milestone', 'click')->count());
+
+        // 6. Visitor submits valid lead form -> lead and touchpoints bind to the single click
+        $r8 = $this->withHeaders($uaHeaders)
+            ->withUnencryptedCookies($cookieJar)
+            ->post('/go/'.$link1->slug, [
+                'full_name' => 'Asha Verma',
+                'phone' => '+91 98765 11223',
+                'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            ]);
+        $r8->assertStatus(302);
+
+        $singleClick = LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->firstOrFail();
+        $lead = Lead::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->firstOrFail();
+        $this->assertSame(
+            $singleClick->id,
+            Touchpoint::withoutGlobalScopes()
+                ->where('lead_id', $lead->id)
+                ->where('event_milestone', 'lead_captured')
+                ->value('link_click_id')
+        );
+
+        // 7. Same browser session visiting a DIFFERENT tracking link records 1 click for link2
+        $r9 = $this->withHeaders($uaHeaders)->withUnencryptedCookies($cookieJar)->get('/l/'.$link2->code);
+        $r9->assertRedirect($link2->destination_url);
+        $collectCookies($r9);
+        $this->withHeaders($uaHeaders)->withUnencryptedCookies($cookieJar)->get('/go/'.$link2->slug)->assertOk();
+
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->count());
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link2->id)->count());
+
+        // 8. A brand new session (different device / no cookies) increments link1 by 1 (to 2 total)
+        $this->unencryptedCookies = [];
+        $this->defaultCookies = [];
+        $this->withHeaders([
+            'User-Agent' => 'Mozilla/5.0 (Linux; Android 14) Chrome/124.0 Mobile Safari/537.36',
+        ])->get('/l/'.$link1->code)->assertRedirect($link1->destination_url);
+
+        $this->assertSame(2, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link1->id)->count());
+    }
+
+    public function test_prefetch_head_and_preview_bot_requests_do_not_increment_click_counter(): void
+    {
+        $tenant = $this->createOrgWithUser(TenantRole::OrgAdmin->value);
+        $org = $tenant['organization'];
+
+        $link = TrackingLink::create([
+            'organization_id' => $org->id,
+            'code' => 'bot-guard-1',
+            'slug' => 'bot-guard-slug',
+            'name' => 'Bot Guard Link',
+            'destination_url' => url('/go/bot-guard-slug'),
+            'channel' => 'social',
+            'is_active' => true,
+        ]);
+
+        $this->head('/l/'.$link->code)->assertStatus(302);
+        $this->head('/go/'.$link->slug)->assertOk();
+        $this->withHeader('Purpose', 'prefetch')->get('/l/'.$link->code)->assertStatus(302);
+        $this->withHeader('Sec-Purpose', 'prefetch')->get('/go/'.$link->slug)->assertOk();
+        $this->withHeader('User-Agent', 'facebookexternalhit/1.1')->get('/go/'.$link->slug)->assertOk();
+        $this->withHeader('User-Agent', 'WhatsApp/2.23.20 A')->get('/l/'.$link->code)->assertStatus(302);
+
+        $this->assertSame(0, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link->id)->count());
+        $this->assertSame(0, Touchpoint::withoutGlobalScopes()->where('tracking_link_id', $link->id)->count());
+    }
+
+    public function test_proxied_https_redirect_normalizes_internal_capture_destination_and_records_one_click(): void
+    {
+        $tenant = $this->createOrgWithUser(TenantRole::OrgAdmin->value);
+        $org = $tenant['organization'];
+
+        \App\Modules\Tenancy\Models\OrganizationSetting::forOrganization($org)->update([
+            'whatsapp_phone' => '+91 98765 43210',
+        ]);
+
+        // Simulate a link created when APP_URL/host used http:// or www. while visited via https://relxcrm.com
+        $link = TrackingLink::create([
+            'organization_id' => $org->id,
+            'code' => 'proxy-1',
+            'slug' => 'proxy-slug-1',
+            'name' => 'Proxied Link',
+            'destination_url' => 'http://www.relxcrm.com/go/proxy-slug-1',
+            'channel' => 'social',
+            'is_active' => true,
+        ]);
+
+        $proxyHeaders = [
+            'Host' => 'relxcrm.com',
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'relxcrm.com',
+            'X-Forwarded-For' => '203.0.113.55',
+            'User-Agent' => 'Mozilla/5.0 (Linux; Android 14) Chrome/124.0 Mobile Safari/537.36',
+        ];
+
+        $redirectRes = $this->withHeaders($proxyHeaders)->get('https://relxcrm.com/l/'.$link->code);
+        $redirectRes->assertRedirect('https://relxcrm.com/go/proxy-slug-1');
+
+        $cookieJar = [];
+        foreach ($redirectRes->headers->getCookies() as $cookie) {
+            $cookieJar[$cookie->getName()] = $cookie->getValue();
+        }
+
+        $captureRes = $this->withHeaders($proxyHeaders)
+            ->withUnencryptedCookies($cookieJar)
+            ->get('https://relxcrm.com/go/proxy-slug-1');
+        $captureRes->assertOk();
+        $captureRes->assertSee('action="/go/proxy-slug-1"', false);
+
+        foreach ($captureRes->headers->getCookies() as $cookie) {
+            $cookieJar[$cookie->getName()] = $cookie->getValue();
+        }
+
+        $submitRes = $this->withHeaders($proxyHeaders)
+            ->withUnencryptedCookies($cookieJar)
+            ->post('https://relxcrm.com/go/proxy-slug-1', [
+                'full_name' => 'Riya Sen',
+                'phone' => '+91 98765 43219',
+                'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+            ]);
+        $submitRes->assertStatus(302);
+
+        $this->assertSame(1, LinkClick::withoutGlobalScopes()->where('tracking_link_id', $link->id)->count());
+    }
 }

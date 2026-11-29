@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="{{ config('localization.supported.' . app()->getLocale() . '.html_lang', 'en-IN') }}">
+@php
+    $brandName = $legal['brand_name'] ?? 'RELXCRM';
+@endphp
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>@yield('title') — {{ $brandName }}</title>
+    <meta name="description" content="@yield('meta_description', __(':brand legal and billing policies.', ['brand' => $brandName]))">
+    @include('partials.pwa-head')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/crm.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/landing.css') }}">
+</head>
+
+<body class="lp-body">
+    <header class="lp-nav">
+        <div class="lp-container lp-nav-inner">
+            <a href="{{ route('home') }}" class="lp-logo">
+                <span class="lp-logo-badge">
+                    <span class="material-symbols-outlined" style="font-size:21px;font-variation-settings:'FILL' 1;">dataset</span>
+                </span>
+                <span>{{ $brandName }}</span>
+            </a>
+
+            <button type="button" class="lp-mobile-toggle" data-lp-nav-toggle aria-label="{{ __('Open menu') }}" aria-expanded="false">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+
+            <ul class="lp-nav-links">
+                <li><a href="{{ route('home') }}">{{ __('Home') }}</a></li>
+                <li><a href="{{ route('legal.privacy') }}">{{ __('Privacy Policy') }}</a></li>
+                <li><a href="{{ route('legal.terms') }}">{{ __('Terms of Service') }}</a></li>
+                <li><a href="{{ route('legal.billing') }}">{{ __('Refund & Billing Policy') }}</a></li>
+            </ul>
+
+            <div class="lp-nav-actions">
+                @include('partials.language-switcher', ['switcherId' => 'legal'])
+                @auth
+                    <a href="{{ url('/dashboard') }}" class="crm-btn crm-btn-primary">{{ __('Dashboard') }}</a>
+                @else
+                    <a href="{{ route('login') }}" class="crm-btn crm-btn-secondary">{{ __('Login') }}</a>
+                    <a href="{{ route('register') }}" class="crm-btn crm-btn-primary">{{ __('Get Started') }}</a>
+                @endauth
+            </div>
+        </div>
+    </header>
+
+    <main class="lp-section">
+        <div class="lp-container">
+            <article class="lp-legal-card">
+                @yield('content')
+            </article>
+        </div>
+    </main>
+
+    @include('landing.partials.footer', [
+        'brandName' => $brandName,
+        'legalEntity' => $legal['legal_entity'] ?? 'Businzo Technologies (Unregistered)',
+        'supportEmail' => $legal['support_email'] ?? 'support@relxcrm.com',
+        'supportHours' => $legal['support_hours'] ?? 'Mon–Sat, 10:00 AM – 7:00 PM IST',
+        'domain' => $legal['domain'] ?? 'relxcrm.com',
+        'taxSummary' => $legal['tax_summary'] ?? '',
+    ])
+
+    @include('partials.language-selection-popup')
+    @include('partials.pwa-ui')
+
+    <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
+    <script src="{{ asset('assets/js/landing.js') }}"></script>
+    <script src="{{ asset('assets/js/pwa.js') }}"></script>
+</body>
+
+</html>

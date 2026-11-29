@@ -5,6 +5,7 @@ namespace App\Modules\Tracking\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Leads\Services\LeadAssignmentService;
+use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
 use App\Modules\Tracking\Models\LinkClick;
 use App\Modules\Tracking\Models\Touchpoint;
@@ -58,7 +59,7 @@ class TrackingLinkController extends Controller
 
         $channel = $request->query('channel');
         if (is_string($channel) && $channel !== '') {
-            if (! in_array($channel, TrackingLink::CHANNELS, true)) {
+            if (!in_array($channel, TrackingLink::CHANNELS, true)) {
                 return response()->json(['message' => 'Invalid channel filter.'], 422);
             }
             $query->where('channel', $channel);
@@ -83,11 +84,29 @@ class TrackingLinkController extends Controller
         Request $request,
         LinkShortenerService $shortener,
         TenantContext $tenantContext,
+        PlanQuotaService $quotaService,
     ): JsonResponse {
         Gate::authorize('create', TrackingLink::class);
 
+        $organization = $tenantContext->getTenant();
+        if (! $quotaService->canCreateTrackingLink($organization)) {
+            $usage = $quotaService->usageSummary($organization);
+
+            return response()->json([
+                'message' => sprintf(
+                    'Tracking link limit reached (%d/%d on %s). Upgrade to Starter or Gold for unlimited tracking links.',
+                    $usage['tracking_links_used'],
+                    $usage['tracking_link_limit'],
+                    $usage['plan_name'] ?? 'Freemium Plan',
+                ),
+                'upgrade_url' => route('subscription.index'),
+            ], 402);
+        }
+
+        $tenantId = (int) $organization->id;
+
         $validated = $request->validate([
-            'campaign_id' => ['nullable', 'integer'],
+            'campaign_id' => ['nullable', 'integer', \App\Support\Validation\TenantValidationRules::existsInOrganization('campaigns', $tenantId)],
             'name' => ['required', 'string', 'max:191'],
             'code' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9_-]+$/', 'unique:tracking_links,code'],
             'slug' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', 'unique:tracking_links,slug'],
@@ -127,7 +146,7 @@ class TrackingLinkController extends Controller
         Gate::authorize('update', $trackingLink);
 
         $validated = $request->validate([
-            'campaign_id' => ['nullable', 'integer'],
+            'campaign_id' => ['nullable', 'integer', \App\Support\Validation\TenantValidationRules::existsInOrganization('campaigns', (int) $trackingLink->organization_id)],
             'name' => ['sometimes', 'required', 'string', 'max:191'],
             'code' => ['sometimes', 'required', 'string', 'max:32', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('tracking_links', 'code')->ignore($trackingLink->id)],
             'slug' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('tracking_links', 'slug')->ignore($trackingLink->id)],
@@ -156,10 +175,10 @@ class TrackingLinkController extends Controller
             if ($destinationUrl === '') {
                 $resolvedSlug = array_key_exists('slug', $validated) ? ($validated['slug'] ?: null) : $trackingLink->slug;
                 $resolvedCode = $validated['code'] ?? $trackingLink->code;
-                $validated['destination_url'] = url('/go/'.($resolvedSlug ?: $resolvedCode));
+                $validated['destination_url'] = url('/go/' . ($resolvedSlug ?: $resolvedCode));
             } else {
                 $scheme = strtolower((string) parse_url($destinationUrl, PHP_URL_SCHEME));
-                if (! in_array($scheme, ['http', 'https'], true)) {
+                if (!in_array($scheme, ['http', 'https'], true)) {
                     return response()->json([
                         'message' => 'Destination URL must use http or https.',
                         'errors' => ['destination_url' => ['Destination URL must use http or https.']],
@@ -211,7 +230,7 @@ class TrackingLinkController extends Controller
         Gate::authorize('viewAny', TrackingLink::class);
 
         $model = (string) $request->query('model', 'first_touch');
-        if (! in_array($model, AttributionCalculationService::MODELS, true)) {
+        if (!in_array($model, AttributionCalculationService::MODELS, true)) {
             return response()->json(['message' => 'Invalid attribution model.'], 422);
         }
 

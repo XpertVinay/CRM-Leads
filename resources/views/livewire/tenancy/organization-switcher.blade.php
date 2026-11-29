@@ -9,7 +9,7 @@
         >
             @foreach($organizations as $org)
                 <option value="{{ $org->id }}" {{ (int) $activeOrganizationId === (int) $org->id ? 'selected' : '' }}>
-                    {{ $org->name }} ({{ $org->pivot->role }})
+                    {{ $org->name }}
                 </option>
             @endforeach
         </select>
