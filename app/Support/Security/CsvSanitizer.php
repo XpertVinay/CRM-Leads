@@ -2,27 +2,17 @@
 
 namespace App\Support\Security;
 
+use DevlupSoft\SafeCsvExporter\Contracts\CsvSanitizerInterface;
+use DevlupSoft\SafeCsvExporter\Security\FormulaSafeCsvSanitizer;
+
+/**
+ * Backward-compatible static wrapper delegating to devlupsoft/laravel-safe-csv-exporter.
+ */
 final class CsvSanitizer
 {
-    /**
-     * Neutralize spreadsheet formula prefixes (=, +, -, @, tab, CR) in a single CSV cell.
-     */
     public static function sanitizeCell(mixed $value): string
     {
-        if ($value === null) {
-            return '';
-        }
-
-        $stringValue = (string) $value;
-        if ($stringValue === '') {
-            return '';
-        }
-
-        if (preg_match('/^[\t\r\n ]*[=+\-@]/', $stringValue) === 1 || str_starts_with($stringValue, "\t") || str_starts_with($stringValue, "\r")) {
-            return "'".$stringValue;
-        }
-
-        return $stringValue;
+        return self::resolver()->sanitizeCell($value);
     }
 
     /**
@@ -33,6 +23,15 @@ final class CsvSanitizer
      */
     public static function sanitizeRow(array $row): array
     {
-        return array_map([self::class, 'sanitizeCell'], $row);
+        return self::resolver()->sanitizeRow($row);
+    }
+
+    private static function resolver(): CsvSanitizerInterface
+    {
+        if (app()->bound(CsvSanitizerInterface::class)) {
+            return app(CsvSanitizerInterface::class);
+        }
+
+        return new FormulaSafeCsvSanitizer();
     }
 }

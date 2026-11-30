@@ -7,9 +7,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Modules\Tenancy\Models\UserAccessLog;
 use App\Modules\Tenancy\Services\UserAccessTrackingService;
-use App\Support\Security\CsvSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use DevlupSoft\SafeCsvExporter\Contracts\TabularExporterInterface;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -64,8 +64,11 @@ class SuperadminAccessHeatmapController extends Controller
         return response()->json($payload);
     }
 
-    public function exportCsv(Request $request, UserAccessTrackingService $trackingService): StreamedResponse
-    {
+    public function exportCsv(
+        Request $request,
+        UserAccessTrackingService $trackingService,
+        TabularExporterInterface $exporter,
+    ): StreamedResponse {
         $filters = $request->only(self::FILTER_KEYS);
         $query = $trackingService->applyFilters(UserAccessLog::query(), $filters)
             ->with(['organization:id,name', 'user:id,name,email'])
@@ -73,70 +76,60 @@ class SuperadminAccessHeatmapController extends Controller
             ->orderByDesc('id');
 
         $filename = 'superadmin-access-heatmap-' . now()->format('Y-m-d-His') . '.csv';
+        $headers = [
+            'ID',
+            'Accessed At',
+            'User Name',
+            'User Email',
+            'Role',
+            'Organization',
+            'Event Type',
+            'Auth Method',
+            'Status',
+            'Country',
+            'Country Code',
+            'Region',
+            'City',
+            'IP Address',
+            'Device Type',
+            'OS',
+            'Browser',
+            'Identifier Type',
+            'Identifier Value',
+            'Device Fingerprint',
+            'Session ID',
+            'Request Path',
+        ];
 
-        return response()->streamDownload(function () use ($query): void {
-            $handle = fopen('php://output', 'w');
-            if ($handle === false) {
-                return;
+        $rows = (function () use ($query): \Generator {
+            foreach ($query->lazy(500) as $row) {
+                yield [
+                    $row->id,
+                    $row->accessed_at?->format('Y-m-d H:i:s'),
+                    $row->user_name ?? $row->user?->name ?? 'Guest',
+                    $row->user_email ?? $row->user?->email ?? '',
+                    $row->user_role ?? '',
+                    $row->organization?->name ?? 'Platform / Global',
+                    $row->event_type,
+                    $row->auth_method,
+                    $row->status,
+                    $row->country,
+                    $row->country_code,
+                    $row->region,
+                    $row->city,
+                    $row->ip_address,
+                    $row->device_type,
+                    $row->os,
+                    $row->browser,
+                    $row->identifier_type,
+                    $row->identifier_value,
+                    $row->device_fingerprint,
+                    $row->session_id,
+                    $row->request_path,
+                ];
             }
+        })();
 
-            fputcsv($handle, [
-                'ID',
-                'Accessed At',
-                'User Name',
-                'User Email',
-                'Role',
-                'Organization',
-                'Event Type',
-                'Auth Method',
-                'Status',
-                'Country',
-                'Country Code',
-                'Region',
-                'City',
-                'IP Address',
-                'Device Type',
-                'OS',
-                'Browser',
-                'Identifier Type',
-                'Identifier Value',
-                'Device Fingerprint',
-                'Session ID',
-                'Request Path',
-            ]);
-
-            $query->chunk(500, function ($rows) use ($handle): void {
-                foreach ($rows as $row) {
-                    fputcsv($handle, CsvSanitizer::sanitizeRow([
-                        $row->id,
-                        $row->accessed_at?->format('Y-m-d H:i:s'),
-                        $row->user_name ?? $row->user?->name ?? 'Guest',
-                        $row->user_email ?? $row->user?->email ?? '',
-                        $row->user_role ?? '',
-                        $row->organization?->name ?? 'Platform / Global',
-                        $row->event_type,
-                        $row->auth_method,
-                        $row->status,
-                        $row->country,
-                        $row->country_code,
-                        $row->region,
-                        $row->city,
-                        $row->ip_address,
-                        $row->device_type,
-                        $row->os,
-                        $row->browser,
-                        $row->identifier_type,
-                        $row->identifier_value,
-                        $row->device_fingerprint,
-                        $row->session_id,
-                        $row->request_path,
-                    ]));
-                }
-            });
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return $exporter->streamCsv($filename, $headers, $rows);
     }
 }

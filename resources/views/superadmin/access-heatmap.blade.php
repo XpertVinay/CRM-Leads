@@ -261,12 +261,11 @@
     </div>
 
     {{-- Detail Modal --}}
-    <div id="sa-access-detail-modal" class="crm-modal" style="display:none;">
-        <div class="crm-modal-backdrop" onclick="CrmUi.closeModal('#sa-access-detail-modal')"></div>
-        <div class="crm-modal-dialog" style="max-width:640px;">
+    <div id="sa-access-detail-modal" class="crm-modal-backdrop">
+        <div class="crm-modal" style="max-width:640px;">
             <div class="crm-modal-header">
                 <h3>{{ __('Access Telemetry Details') }}</h3>
-                <button type="button" class="crm-modal-close" onclick="CrmUi.closeModal('#sa-access-detail-modal')">&times;</button>
+                <button type="button" class="crm-modal-close" data-crm-modal-close>&times;</button>
             </div>
             <div class="crm-modal-body" id="sa-access-detail-body"></div>
         </div>

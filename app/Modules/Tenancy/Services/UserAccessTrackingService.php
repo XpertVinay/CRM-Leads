@@ -8,12 +8,36 @@ use App\Support\Queries\SqlSearchHelper;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use DevlupSoft\GeoIpAdapter\Adapters\GeoIpResolverAdapter;
+use DevlupSoft\GeoIpAdapter\Contracts\GeoIpResolverInterface;
+use DevlupSoft\UaAdapter\Adapters\UaDetectorAdapter;
+use DevlupSoft\UaAdapter\Contracts\UserAgentParserInterface;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class UserAccessTrackingService
 {
+    private GeoIpResolverInterface $geoIpResolver;
+
+    private UserAgentParserInterface $userAgentParser;
+
+    public function __construct(
+        ?GeoIpResolverInterface $geoIpResolver = null,
+        ?UserAgentParserInterface $userAgentParser = null,
+    ) {
+        $this->geoIpResolver = $geoIpResolver
+            ?? (app()->bound(GeoIpResolverInterface::class)
+                ? app(GeoIpResolverInterface::class)
+                : new GeoIpResolverAdapter());
+
+        $this->userAgentParser = $userAgentParser
+            ?? (app()->bound(UserAgentParserInterface::class)
+                ? app(UserAgentParserInterface::class)
+                : new UaDetectorAdapter());
+    }
     /**
      * Country code => [name, lat, lon] fallback centroids for map plotting.
      *
@@ -50,7 +74,7 @@ class UserAccessTrackingService
             return null;
         }
 
-        $ip = $overrides['ip_address'] ?? $request?->ip();
+        $ip = $this->resolveClientIp($request, $overrides);
         $userAgent = $overrides['user_agent'] ?? $request?->userAgent();
         $uaString = is_string($userAgent) ? Str::limit($userAgent, 500, '') : null;
 
@@ -532,76 +556,127 @@ class UserAccessTrackingService
      */
     public function parseUserAgent(string $ua): array
     {
-        $lower = strtolower($ua);
+        return $this->userAgentParser->parse($ua);
+    }
 
-        $device = match (true) {
-            $lower === '' => 'Desktop',
-            str_contains($lower, 'postman') || str_contains($lower, 'curl') || str_contains($lower, 'python-requests') || str_contains($lower, 'guzzle') => 'API Client',
-            str_contains($lower, 'ipad') || str_contains($lower, 'tablet') => 'Tablet',
-            str_contains($lower, 'mobile') || str_contains($lower, 'android') || str_contains($lower, 'iphone') => 'Mobile',
-            str_contains($lower, 'bot') || str_contains($lower, 'crawl') || str_contains($lower, 'spider') => 'Bot',
-            default => 'Desktop',
-        };
+    /**
+     * Resolve the client's IP address, preferring proxy/CDN public IP headers when available.
+     *
+     * @param  array<string, mixed>  $overrides
+     */
+    private function resolveClientIp(?Request $request, array $overrides = []): ?string
+    {
+        if (! empty($overrides['ip_address']) && is_string($overrides['ip_address'])) {
+            return trim($overrides['ip_address']);
+        }
 
-        $os = match (true) {
-            str_contains($lower, 'iphone') || str_contains($lower, 'ipad') || str_contains($lower, 'ios') => 'iOS',
-            str_contains($lower, 'android') => 'Android',
-            str_contains($lower, 'windows') => 'Windows',
-            str_contains($lower, 'macintosh') || str_contains($lower, 'mac os') => 'macOS',
-            str_contains($lower, 'cros') => 'ChromeOS',
-            str_contains($lower, 'linux') => 'Linux',
-            default => 'Other',
-        };
+        if ($request === null) {
+            return null;
+        }
 
-        $browser = match (true) {
-            str_contains($lower, 'postman') || str_contains($lower, 'curl') => 'Postman / cURL',
-            str_contains($lower, 'whatsapp') => 'WhatsApp',
-            str_contains($lower, 'edg') => 'Edge',
-            str_contains($lower, 'chrome') && ! str_contains($lower, 'edg') => 'Chrome',
-            str_contains($lower, 'safari') && ! str_contains($lower, 'chrome') => 'Safari',
-            str_contains($lower, 'firefox') => 'Firefox',
-            default => 'Other',
-        };
+        $candidates = [
+            $request->header('CF-Connecting-IP'),
+            $request->header('True-Client-IP'),
+            $request->header('X-Real-IP'),
+        ];
 
-        return [$device, $os, $browser];
+        $forwardedFor = $request->header('X-Forwarded-For');
+        if (is_string($forwardedFor) && $forwardedFor !== '') {
+            foreach (explode(',', $forwardedFor) as $part) {
+                $candidates[] = trim($part);
+            }
+        }
+
+        $candidates[] = $request->ip();
+
+        $firstValid = null;
+        foreach ($candidates as $candidate) {
+            if (! is_string($candidate)) {
+                continue;
+            }
+            $ip = trim($candidate);
+            if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+                continue;
+            }
+            if ($firstValid === null) {
+                $firstValid = $ip;
+            }
+            if (! $this->isPrivateIp($ip)) {
+                return $ip;
+            }
+        }
+
+        return $firstValid;
     }
 
     /**
      * @param  array<string, mixed>  $overrides
      * @return array{country: string, country_code: string, region: ?string, city: string, latitude: float, longitude: float, timezone: ?string}
      */
-    private function resolveLocation(?Request $request, ?string $ip, array $overrides = []): array
+    public function resolveLocation(?Request $request, ?string $ip, array $overrides = []): array
     {
         $countryCode = strtoupper((string) ($overrides['country_code']
-            ?? $request?->header('CF-IPCountry')
-            ?? $request?->header('X-Country-Code')
-            ?? $request?->header('X-Geo-Country-Code')
+            ?? $this->firstHeader($request, ['CF-IPCountry', 'X-Vercel-IP-Country', 'CloudFront-Viewer-Country', 'X-Country-Code', 'X-Geo-Country-Code'])
             ?? ''));
 
+        if ($countryCode === 'XX' || $countryCode === 'T1') {
+            $countryCode = '';
+        }
+
         $country = $overrides['country']
-            ?? $request?->header('X-Country-Name')
-            ?? $request?->header('X-Geo-Country')
-            ?? null;
+            ?? $this->firstHeader($request, ['X-Country-Name', 'X-Geo-Country']);
 
         $region = $overrides['region']
-            ?? $request?->header('X-Region-Name')
-            ?? $request?->header('X-Geo-Region')
-            ?? null;
+            ?? $this->firstHeader($request, ['CF-Region', 'X-Vercel-IP-Country-Region', 'CloudFront-Viewer-Country-Region-Name', 'X-Region-Name', 'X-Geo-Region']);
 
         $city = $overrides['city']
-            ?? $request?->header('X-City')
-            ?? $request?->header('X-Geo-City')
-            ?? null;
+            ?? $this->firstHeader($request, ['CF-IPCity', 'X-Vercel-IP-City', 'CloudFront-Viewer-City', 'X-City', 'X-Geo-City']);
 
-        $lat = $overrides['latitude'] ?? $request?->header('X-Geo-Latitude');
-        $lon = $overrides['longitude'] ?? $request?->header('X-Geo-Longitude');
-        $timezone = $overrides['timezone'] ?? $request?->header('X-Timezone') ?? config('app.timezone');
+        if (is_string($city) && str_contains($city, '%')) {
+            $city = rawurldecode($city);
+        }
+        if (is_string($region) && str_contains($region, '%')) {
+            $region = rawurldecode($region);
+        }
+
+        $lat = $overrides['latitude']
+            ?? $this->firstHeader($request, ['CF-IPLatitude', 'X-Vercel-IP-Latitude', 'CloudFront-Viewer-Latitude', 'X-Geo-Latitude']);
+        $lon = $overrides['longitude']
+            ?? $this->firstHeader($request, ['CF-IPLongitude', 'X-Vercel-IP-Longitude', 'CloudFront-Viewer-Longitude', 'X-Geo-Longitude']);
+        $timezone = $overrides['timezone']
+            ?? $this->firstHeader($request, ['CF-Timezone', 'X-Vercel-IP-Timezone', 'CloudFront-Viewer-Time-Zone', 'X-Timezone'])
+            ?? config('app.timezone');
 
         if ($countryCode === '' && $ip !== null && $this->isPrivateIp($ip)) {
             $countryCode = 'LO';
             $country = $country ?? 'Local Network';
             $region = $region ?? 'Internal';
             $city = $city ?? 'Localhost';
+        } elseif ($ip !== null && ! $this->isPrivateIp($ip) && ($countryCode === '' || $city === null || trim((string) $city) === '' || ! is_numeric($lat) || ! is_numeric($lon))) {
+            $geo = $this->lookupIpLocation($ip);
+            if ($geo !== null) {
+                if ($countryCode === '' && ! empty($geo['country_code'])) {
+                    $countryCode = $geo['country_code'];
+                }
+                if ($country === null && ! empty($geo['country'])) {
+                    $country = $geo['country'];
+                }
+                if ($region === null && ! empty($geo['region'])) {
+                    $region = $geo['region'];
+                }
+                if (($city === null || trim((string) $city) === '') && ! empty($geo['city'])) {
+                    $city = $geo['city'];
+                }
+                if (! is_numeric($lat) && is_numeric($geo['latitude'] ?? null)) {
+                    $lat = $geo['latitude'];
+                }
+                if (! is_numeric($lon) && is_numeric($geo['longitude'] ?? null)) {
+                    $lon = $geo['longitude'];
+                }
+                if (! empty($geo['timezone']) && empty($overrides['timezone'])) {
+                    $timezone = $geo['timezone'];
+                }
+            }
         }
 
         if ($countryCode === '' || $countryCode === 'XX') {
@@ -632,6 +707,35 @@ class UserAccessTrackingService
             'longitude' => $resolvedLon,
             'timezone' => is_string($timezone) ? $timezone : null,
         ];
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    private function firstHeader(?Request $request, array $names): ?string
+    {
+        if ($request === null) {
+            return null;
+        }
+
+        foreach ($names as $name) {
+            $val = $request->header($name);
+            if (is_string($val) && trim($val) !== '') {
+                return trim($val);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Lookup public IP geolocation via the upgrade-resilient GeoIpResolverInterface adapter.
+     *
+     * @return ?array{country_code: string, country: ?string, region: ?string, city: ?string, latitude: ?float, longitude: ?float, timezone: ?string}
+     */
+    public function lookupIpLocation(string $ip): ?array
+    {
+        return $this->geoIpResolver->resolve($ip);
     }
 
     private function isPrivateIp(string $ip): bool

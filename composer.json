@@ -10,6 +10,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "devlupsoft/laravel-blind-encrypter": "@dev",
+        "devlupsoft/laravel-geoip-adapter": "@dev",
+        "devlupsoft/laravel-safe-csv-exporter": "@dev",
+        "devlupsoft/laravel-ua-adapter": "@dev",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^3.8"
@@ -30,6 +34,36 @@
             "Database\\Seeders\\": "database/seeders/"
         }
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../packages/laravel-blind-encrypter",
+            "options": {
+                "symlink": false
+            }
+        },
+        {
+            "type": "path",
+            "url": "../packages/laravel-safe-csv-exporter",
+            "options": {
+                "symlink": false
+            }
+        },
+        {
+            "type": "path",
+            "url": "../packages/laravel-geoip-adapter",
+            "options": {
+                "symlink": false
+            }
+        },
+        {
+            "type": "path",
+            "url": "../packages/laravel-ua-adapter",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/"

@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\UserAccessLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SuperadminAccessHeatmapTest extends TestCase
@@ -231,5 +232,96 @@ class SuperadminAccessHeatmapTest extends TestCase
         $this->assertSame('US', $successLog->country_code);
         $this->assertSame('New York', $successLog->city);
         $this->assertNotEmpty($successLog->device_fingerprint);
+    }
+
+    public function test_public_ip_without_geo_headers_resolves_location_instead_of_unknown_xx(): void
+    {
+        Http::fake([
+            'https://ipwho.is/49.36.120.15' => Http::response([
+                'success' => true,
+                'country' => 'India',
+                'country_code' => 'IN',
+                'region' => 'Karnataka',
+                'city' => 'Bengaluru',
+                'latitude' => 12.9716,
+                'longitude' => 77.5946,
+                'timezone' => ['id' => 'Asia/Kolkata'],
+            ], 200),
+        ]);
+
+        $org = $this->createOrg('Geo Org', 'geo-org');
+        $user = User::factory()->create([
+            'email' => 'geo@crm.local',
+            'password' => Hash::make('Secret@12345'),
+            'is_superadmin' => false,
+        ]);
+        $org->users()->attach($user->id, ['role' => TenantRole::OrgAdmin->value]);
+
+        $this->withHeaders([
+            'X-Forwarded-For' => '49.36.120.15',
+            'CF-IPCountry' => 'XX',
+        ])->post('/login', [
+            'email' => 'geo@crm.local',
+            'password' => 'Secret@12345',
+        ])->assertRedirect('/dashboard');
+
+        $log = UserAccessLog::query()->where('user_id', $user->id)->latest('id')->first();
+        $this->assertNotNull($log);
+        $this->assertSame('49.36.120.15', $log->ip_address);
+        $this->assertSame('IN', $log->country_code);
+        $this->assertSame('India', $log->country);
+        $this->assertSame('Karnataka', $log->region);
+        $this->assertSame('Bengaluru', $log->city);
+        $this->assertEqualsWithDelta(12.9716, (float) $log->latitude, 0.001);
+        $this->assertEqualsWithDelta(77.5946, (float) $log->longitude, 0.001);
+        $this->assertSame('Asia/Kolkata', $log->timezone);
+    }
+
+    public function test_resolve_access_locations_command_backfills_unknown_xx_rows(): void
+    {
+        Http::fake([
+            'https://ipwho.is/8.8.8.8' => Http::response(['success' => false], 500),
+            'http://ip-api.com/json/8.8.8.8*' => Http::response([
+                'status' => 'success',
+                'country' => 'United States',
+                'countryCode' => 'US',
+                'regionName' => 'Virginia',
+                'city' => 'Ashburn',
+                'lat' => 39.03,
+                'lon' => -77.5,
+                'timezone' => 'America/New_York',
+            ], 200),
+        ]);
+
+        $log = UserAccessLog::query()->create([
+            'user_name' => 'Backfill User',
+            'user_email' => 'backfill@crm.local',
+            'event_type' => 'login',
+            'auth_method' => 'web_session',
+            'status' => 'success',
+            'ip_address' => '8.8.8.8',
+            'country' => 'Unknown',
+            'country_code' => 'XX',
+            'city' => 'Unknown',
+            'latitude' => 20.5937,
+            'longitude' => 78.9629,
+            'device_type' => 'Desktop',
+            'os' => 'Linux',
+            'browser' => 'Chrome',
+            'identifier_type' => 'email',
+            'identifier_value' => 'backfill@crm.local',
+            'accessed_at' => now(),
+        ]);
+
+        $this->artisan('crm:resolve-access-locations')
+            ->assertExitCode(0);
+
+        $log->refresh();
+        $this->assertSame('US', $log->country_code);
+        $this->assertSame('United States', $log->country);
+        $this->assertSame('Virginia', $log->region);
+        $this->assertSame('Ashburn', $log->city);
+        $this->assertEqualsWithDelta(39.03, (float) $log->latitude, 0.001);
+        $this->assertEqualsWithDelta(-77.5, (float) $log->longitude, 0.001);
     }
 }

@@ -82,6 +82,11 @@ use App\Policies\TrackingLinkPolicy;
 use App\Policies\WhatsAppPolicy;
 use App\Modules\Tenancy\Auth\EncryptedEloquentUserProvider;
 use App\Support\Security\DataEncrypter;
+use DevlupSoft\BlindEncrypter\BlindEncrypterServiceProvider;
+use DevlupSoft\BlindEncrypter\Contracts\DataEncrypterInterface;
+use DevlupSoft\GeoIpAdapter\GeoIpAdapterServiceProvider;
+use DevlupSoft\SafeCsvExporter\SafeCsvExporterServiceProvider;
+use DevlupSoft\UaAdapter\UaAdapterServiceProvider;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -94,7 +99,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->register(BlindEncrypterServiceProvider::class);
+        $this->app->register(SafeCsvExporterServiceProvider::class);
+        $this->app->register(GeoIpAdapterServiceProvider::class);
+        $this->app->register(UaAdapterServiceProvider::class);
+
         $this->app->singleton(DataEncrypter::class);
+        $this->app->alias(DataEncrypter::class, DataEncrypterInterface::class);
         $this->app->singleton(TenantContext::class);
         $this->app->singleton(RbacService::class);
         $this->app->singleton(TenantProvisioningService::class);
