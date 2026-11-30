@@ -10,10 +10,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "devlupsoft/laravel-blind-encrypter": "@dev",
-        "devlupsoft/laravel-geoip-adapter": "@dev",
-        "devlupsoft/laravel-safe-csv-exporter": "@dev",
-        "devlupsoft/laravel-ua-adapter": "@dev",
+        "devlupsoft/laravel-blind-encrypter": "^1.0",
+        "devlupsoft/laravel-geoip-adapter": "^1.0",
+        "devlupsoft/laravel-safe-csv-exporter": "^1.0",
+        "devlupsoft/laravel-ua-adapter": "^1.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^3.8"
@@ -37,28 +37,28 @@
     "repositories": [
         {
             "type": "path",
-            "url": "../packages/laravel-blind-encrypter",
+            "url": "packages/laravel-blind-encrypter",
             "options": {
                 "symlink": false
             }
         },
         {
             "type": "path",
-            "url": "../packages/laravel-safe-csv-exporter",
+            "url": "packages/laravel-safe-csv-exporter",
             "options": {
                 "symlink": false
             }
         },
         {
             "type": "path",
-            "url": "../packages/laravel-geoip-adapter",
+            "url": "packages/laravel-geoip-adapter",
             "options": {
                 "symlink": false
             }
         },
         {
             "type": "path",
-            "url": "../packages/laravel-ua-adapter",
+            "url": "packages/laravel-ua-adapter",
             "options": {
                 "symlink": false
             }

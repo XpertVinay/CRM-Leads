@@ -1,0 +1,25 @@
+{
+    "name": "devlupsoft/laravel-ua-adapter",
+    "version": "1.0.0",
+    "description": "Reusable User-Agent parser extending Matomo DeviceDetector with heuristic fallback.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^12.0|^13.0",
+        "matomo/device-detector": "^6.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "DevlupSoft\\UaAdapter\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "DevlupSoft\\UaAdapter\\UaAdapterServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

@@ -1,0 +1,26 @@
+{
+    "name": "devlupsoft/laravel-geoip-adapter",
+    "version": "1.0.0",
+    "description": "Reusable GeoIP resolver extending MaxMind GeoIp2 Reader with cached HTTP fallback.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "geoip2/geoip2": "^2.13|^3.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "DevlupSoft\\GeoIpAdapter\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "DevlupSoft\\GeoIpAdapter\\GeoIpAdapterServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

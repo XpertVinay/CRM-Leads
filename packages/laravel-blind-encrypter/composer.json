@@ -1,0 +1,26 @@
+{
+    "name": "devlupsoft/laravel-blind-encrypter",
+    "version": "1.0.0",
+    "description": "Reusable Laravel encryption + key-rotation + HMAC-SHA256 blind-index package extending Illuminate Encrypter.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/encryption": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "DevlupSoft\\BlindEncrypter\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "DevlupSoft\\BlindEncrypter\\BlindEncrypterServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

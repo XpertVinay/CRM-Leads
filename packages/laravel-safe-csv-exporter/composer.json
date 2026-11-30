@@ -1,0 +1,26 @@
+{
+    "name": "devlupsoft/laravel-safe-csv-exporter",
+    "version": "1.0.0",
+    "description": "Reusable formula-safe streaming CSV/tabular exporter extending OpenSpout with native fputcsv fallback.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "openspout/openspout": "^4.24"
+    },
+    "autoload": {
+        "psr-4": {
+            "DevlupSoft\\SafeCsvExporter\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "DevlupSoft\\SafeCsvExporter\\SafeCsvExporterServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

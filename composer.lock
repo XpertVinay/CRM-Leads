@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ede77d35a1a5ad1a1620ee8bc1d3a6e8",
+    "content-hash": "4bdf5eeca8ac452eea8f6c6034241a7b",
     "packages": [
         {
             "name": "brick/math",
@@ -214,11 +214,11 @@
         },
         {
             "name": "devlupsoft/laravel-blind-encrypter",
-            "version": "dev-main",
+            "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "../packages/laravel-blind-encrypter",
-                "reference": "f3dd1d7135a2978d840edda35d57166b24870be4"
+                "url": "packages/laravel-blind-encrypter",
+                "reference": "7e4aac638601bba29ee194a40d6f83413ff3c93d"
             },
             "require": {
                 "illuminate/contracts": "^12.0|^13.0",
@@ -250,11 +250,11 @@
         },
         {
             "name": "devlupsoft/laravel-geoip-adapter",
-            "version": "dev-main",
+            "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "../packages/laravel-geoip-adapter",
-                "reference": "5ba5bc0354fe62187e1f519a77e23038366685b9"
+                "url": "packages/laravel-geoip-adapter",
+                "reference": "aeac4bbec9933f68508d3cc9192c85cedd8004dc"
             },
             "require": {
                 "geoip2/geoip2": "^2.13|^3.0",
@@ -286,11 +286,11 @@
         },
         {
             "name": "devlupsoft/laravel-safe-csv-exporter",
-            "version": "dev-main",
+            "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "../packages/laravel-safe-csv-exporter",
-                "reference": "f71e998437cb63c319bbff95e94e5d844453be1d"
+                "url": "packages/laravel-safe-csv-exporter",
+                "reference": "ee2a06ab51d3c931d7d7af9d574ae32d6334c9c5"
             },
             "require": {
                 "illuminate/http": "^12.0|^13.0",
@@ -322,11 +322,11 @@
         },
         {
             "name": "devlupsoft/laravel-ua-adapter",
-            "version": "dev-main",
+            "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "../packages/laravel-ua-adapter",
-                "reference": "25ea8d0959f7342748717ad993717dc8c40c11d4"
+                "url": "packages/laravel-ua-adapter",
+                "reference": "8bd2ba691b44f392dac1d31aab499cc2f7f8fb56"
             },
             "require": {
                 "illuminate/support": "^12.0|^13.0",
@@ -9205,12 +9205,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "devlupsoft/laravel-blind-encrypter": 20,
-        "devlupsoft/laravel-geoip-adapter": 20,
-        "devlupsoft/laravel-safe-csv-exporter": 20,
-        "devlupsoft/laravel-ua-adapter": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
