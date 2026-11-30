@@ -103,6 +103,88 @@
                 }).join('');
                 $el.html(html);
             });
+        },
+        renderPagination: function (selector, meta, onChange) {
+            var $el = $(selector);
+            if (!$el.length) return;
+            if (!meta || !meta.total || meta.total <= 0) {
+                $el.empty();
+                return;
+            }
+            var esc = window.CRM.escapeHtml;
+            var current = parseInt(meta.current_page, 10) || 1;
+            var last = parseInt(meta.last_page, 10) || 1;
+            var perPage = parseInt(meta.per_page, 10) || 25;
+            var total = parseInt(meta.total, 10) || 0;
+            var from = meta.from ? parseInt(meta.from, 10) : ((current - 1) * perPage + 1);
+            var to = meta.to ? parseInt(meta.to, 10) : Math.min(current * perPage, total);
+
+            // Build smart page list with ellipsis (e.g. 1 ... 4 5 [6] 7 8 ... 100)
+            var pages = [];
+            if (last <= 7) {
+                for (var p = 1; p <= last; p++) pages.push(p);
+            } else {
+                pages.push(1);
+                var start = Math.max(2, current - 1);
+                var end = Math.min(last - 1, current + 1);
+                if (start > 2) pages.push('...');
+                for (var i = start; i <= end; i++) pages.push(i);
+                if (end < last - 1) pages.push('...');
+                pages.push(last);
+            }
+
+            var pageButtonsHtml = pages.map(function (p) {
+                if (p === '...') {
+                    return '<span class="crm-page-ellipsis" aria-hidden="true">&hellip;</span>';
+                }
+                var isActive = p === current;
+                return '<button type="button" class="crm-page-btn js-crm-page-num' + (isActive ? ' active' : '') + '" data-page="' + p + '"' +
+                    (isActive ? ' aria-current="page"' : '') + '>' + p.toLocaleString() + '</button>';
+            }).join('');
+
+            var prevDisabled = current <= 1 ? ' disabled' : '';
+            var nextDisabled = current >= last ? ' disabled' : '';
+            var html = '<nav class="crm-pagination" role="navigation" aria-label="' + esc(window.CRM.t('Pagination Navigation')) + '">' +
+                '<div class="crm-pagination-info">' +
+                esc(window.CRM.t('Showing')) + ' <strong>' + from.toLocaleString() + '</strong>&ndash;<strong>' + to.toLocaleString() + '</strong> ' +
+                esc(window.CRM.t('of')) + ' <strong>' + total.toLocaleString() + '</strong>' +
+                '</div>' +
+                '<div class="crm-pagination-controls">' +
+                '<select class="crm-select crm-pagination-per-page js-crm-per-page" aria-label="' + esc(window.CRM.t('Rows per page')) + '">' +
+                [15, 25, 50, 100].map(function (n) {
+                    return '<option value="' + n + '"' + (n === perPage ? ' selected' : '') + '>' + n + ' / ' + esc(window.CRM.t('page')) + '</option>';
+                }).join('') +
+                '</select>' +
+                '<div class="crm-pagination-pages">' +
+                '<button type="button" class="crm-page-btn js-crm-page-prev"' + prevDisabled + '>&lsaquo; ' + esc(window.CRM.t('Prev')) + '</button>' +
+                pageButtonsHtml +
+                '<button type="button" class="crm-page-btn js-crm-page-next"' + nextDisabled + '>' + esc(window.CRM.t('Next')) + ' &rsaquo;</button>' +
+                '</div>' +
+                '</div>' +
+                '</nav>';
+            $el.html(html);
+            $el.find('.js-crm-page-prev').on('click', function () {
+                if (current > 1 && typeof onChange === 'function') {
+                    onChange(current - 1, perPage);
+                }
+            });
+            $el.find('.js-crm-page-next').on('click', function () {
+                if (current < last && typeof onChange === 'function') {
+                    onChange(current + 1, perPage);
+                }
+            });
+            $el.find('.js-crm-page-num').on('click', function () {
+                var targetPage = parseInt($(this).data('page'), 10);
+                if (targetPage && targetPage !== current && typeof onChange === 'function') {
+                    onChange(targetPage, perPage);
+                }
+            });
+            $el.find('.js-crm-per-page').on('change', function () {
+                var nextPerPage = parseInt($(this).val(), 10) || 25;
+                if (typeof onChange === 'function') {
+                    onChange(1, nextPerPage);
+                }
+            });
         }
     };
 

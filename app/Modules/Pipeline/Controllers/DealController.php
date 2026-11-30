@@ -11,6 +11,8 @@ use App\Modules\Pipeline\Models\Pipeline;
 use App\Modules\Pipeline\Models\PipelineStage;
 use App\Modules\Pipeline\Services\DealStageTransitionService;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\PaginationHelper;
+use App\Support\Queries\SqlSearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -67,9 +69,28 @@ class DealController extends Controller
             $query->where('is_stale', true);
         }
 
-        $limit = min(max((int) $request->query('limit', 200), 1), 500);
+        $assignedUserId = $request->query('assigned_user_id');
+        if (is_string($assignedUserId) && ctype_digit($assignedUserId)) {
+            $query->where('assigned_user_id', (int) $assignedUserId);
+        }
 
-        return response()->json(['data' => $query->limit($limit)->get()]);
+        $accountId = $request->query('account_id');
+        if (is_string($accountId) && ctype_digit($accountId)) {
+            $query->where('account_id', (int) $accountId);
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        if ($search !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['title'], $search);
+        }
+
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
+        ]);
     }
 
     public function store(

@@ -15,6 +15,11 @@ class AccountList extends Component
 {
     use WithPagination;
 
+    public function paginationView(): string
+    {
+        return 'pagination.livewire-crm';
+    }
+
     public string $search = '';
 
     public function updatingSearch(): void

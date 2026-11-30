@@ -94,6 +94,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="invoices-pagination"></div>
     </div>
 
     <div class="crm-card">
@@ -269,11 +270,18 @@
                 return sym + val;
             }
 
-            function loadInvoices() {
+            var invPage = 1;
+            var invPerPage = 25;
+
+            function loadInvoices(page, perPage) {
+                if (page) invPage = page;
+                if (perPage) invPerPage = perPage;
                 $.get('/ajax/invoices', {
                     search: $('#inv-search').val(),
                     invoice_type: $('#inv-type-filter').val(),
-                    status: $('#inv-status-filter').val()
+                    status: $('#inv-status-filter').val(),
+                    page: invPage,
+                    per_page: invPerPage
                 }, function (resp) {
                     var rows = resp.data || [];
                     var k = (resp.summary && resp.summary.kpis) ? resp.summary.kpis : {};
@@ -285,6 +293,7 @@
 
                     if (!rows.length) {
                         $('#invoices-tbody').html('<tr><td colspan="9" class="crm-muted">' + CRM.escapeHtml(CRM.t('No invoices found.')) + '</td></tr>');
+                        CRM.renderPagination('#invoices-pagination', null);
                         return;
                     }
 
@@ -309,6 +318,9 @@
                             '</tr>';
                     }).join('');
                     $('#invoices-tbody').html(html);
+                    CRM.renderPagination('#invoices-pagination', resp.meta, function (nextPage, nextPerPage) {
+                        loadInvoices(nextPage, nextPerPage);
+                    });
                 });
             }
 

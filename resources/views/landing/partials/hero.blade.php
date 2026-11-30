@@ -227,42 +227,17 @@
             <p class="lp-video-modal-sub">{{ __('Track leads from Instagram, Google & WhatsApp — all in one visual pipeline. Zero tech required.') }}</p>
         </div>
 
-        {{-- Video player placeholder
-             ─────────────────────────
-             REPLACE the <div class="lp-video-placeholder"> block below
-             with an <iframe> once you have your YouTube / Vimeo link:
-
-             <iframe
-                 id="lp-demo-iframe"
-                 class="lp-video-iframe"
-                 src=""                     ← paste embed URL here (no autoplay yet)
-                 data-src="https://www.youtube.com/embed/VIDEO_ID?autoplay=1&rel=0"
-                 title="CRM Product Demo"
-                 frameborder="0"
-                 allow="autoplay; fullscreen; picture-in-picture"
-                 allowfullscreen>
-             </iframe>
-        --}}
+        {{-- YouTube Demo Video (https://youtu.be/E2QL0PpbQsc) --}}
         <div class="lp-video-player-wrap">
-            <div class="lp-video-placeholder" id="lp-video-placeholder" role="img" aria-label="{{ __('Demo video placeholder') }}">
-                <div class="lp-vp-bg-anim" aria-hidden="true">
-                    <div class="lp-vp-glow lp-vp-glow-a"></div>
-                    <div class="lp-vp-glow lp-vp-glow-b"></div>
-                </div>
-                <div class="lp-vp-content">
-                    <span class="lp-vp-play-ring" aria-hidden="true">
-                        <span class="material-symbols-outlined" style="font-size:48px;font-variation-settings:'FILL' 1;color:#fff;">play_circle</span>
-                    </span>
-                    <p class="lp-vp-label">{{ __('Demo video coming soon') }}</p>
-                    <small class="lp-vp-hint">{{ __('Replace this block with your YouTube or Vimeo embed URL') }}</small>
-                </div>
-                {{-- Animated mock dashboard elements inside placeholder --}}
-                <div class="lp-vp-mock" aria-hidden="true">
-                    <div class="lp-vp-mock-bar" style="width:62%;--delay:0s;"></div>
-                    <div class="lp-vp-mock-bar" style="width:38%;--delay:.4s;"></div>
-                    <div class="lp-vp-mock-bar" style="width:80%;--delay:.8s;"></div>
-                </div>
-            </div>
+            <iframe
+                id="lp-demo-iframe"
+                class="lp-video-iframe"
+                data-src="https://www.youtube.com/embed/E2QL0PpbQsc?autoplay=1&rel=0&modestbranding=1&color=white"
+                title="{{ __('CRM Product Demo — See How Deals Get Closed in Minutes') }}"
+                frameborder="0"
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowfullscreen>
+            </iframe>
         </div>
 
         {{-- Footer trust row --}}

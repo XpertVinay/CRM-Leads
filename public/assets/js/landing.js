@@ -318,9 +318,10 @@
         modal.classList.add('lp-modal-entering');
         document.body.style.overflow = 'hidden';
 
-        // If a real iframe exists and has data-src, load it now (lazy autoplay)
-        if (iframe && iframe.dataset.src && !iframe.src) {
-            iframe.src = iframe.dataset.src;
+        // Always inject the YouTube src fresh on every open
+        // (src="" in HTML resolves to the page URL in browsers, so we never store src there)
+        if (iframe && iframe.dataset.src) {
+            iframe.setAttribute('src', iframe.dataset.src);
         }
 
         // Focus the close button for keyboard users
@@ -334,9 +335,9 @@
         modal.classList.remove('lp-modal-entering');
         document.body.style.overflow = '';
 
-        // Stop video by blanking the src so audio doesn't keep playing
-        if (iframe && iframe.src) {
-            iframe.src = '';
+        // Blank the src — stops YouTube audio/video immediately
+        if (iframe) {
+            iframe.removeAttribute('src');
         }
 
         // Return focus to the button that opened the modal

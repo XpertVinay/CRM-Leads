@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\CustomFields\Services\CustomFieldValidationService;
 use App\Modules\Pipeline\Models\Account;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\PaginationHelper;
 use App\Support\Queries\SqlSearchHelper;
 use App\Support\Security\DataEncrypter;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +41,12 @@ class AccountController extends Controller
             ->withCount('contacts', 'deals')
             ->orderByDesc('id');
 
-        $limit = min(max((int) $request->query('limit', 200), 1), 500);
+        $industry = $request->query('industry');
+        if (is_string($industry) && trim($industry) !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['industry'], trim($industry));
+        }
+
+        $perPage = PaginationHelper::perPage($request, 25, 100);
 
         $search = $request->query('search');
         if (is_string($search) && trim($search) !== '') {
@@ -55,7 +61,7 @@ class AccountController extends Controller
                         $sub->orWhere('name_hash', $nameHash);
                     }
                 })
-                ->limit(50)
+                ->limit(100)
                 ->get();
 
             $recent = (clone $query)->limit(300)->get()->filter(function (Account $account) use ($needle): bool {
@@ -68,12 +74,21 @@ class AccountController extends Controller
                 return false;
             });
 
-            $accounts = $exactAndIndustry->concat($recent)->unique('id')->take($limit)->values();
+            $accounts = $exactAndIndustry->concat($recent)->unique('id')->values();
+            $paginator = PaginationHelper::paginateCollection($accounts, $perPage);
 
-            return response()->json(['data' => $accounts]);
+            return response()->json([
+                'data' => $paginator->items(),
+                'meta' => PaginationHelper::meta($paginator),
+            ]);
         }
 
-        return response()->json(['data' => $query->limit($limit)->get()]);
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
+        ]);
     }
 
     public function store(

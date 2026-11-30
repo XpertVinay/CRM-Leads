@@ -33,10 +33,16 @@
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/css/crm.css') }}">
+    @auth
+        @if(config('ai-copilot.enabled'))
+            <link rel="stylesheet" href="{{ asset('assets/css/ai-copilot.css') }}">
+        @endif
+    @endauth
+    @stack('styles')
     @livewireStyles
 </head>
 
-<body>
+<body data-route="{{ request()->route()?->getName() }}">
     @auth
         <div class="crm-shell">
             <div id="crm-sidebar-backdrop" class="crm-sidebar-backdrop"></div>
@@ -290,6 +296,12 @@
 
     @include('partials.language-selection-popup')
     @include('partials.pwa-ui')
+
+    @auth
+        @if(config('ai-copilot.enabled') && isset($activeOrganization))
+            @livewire('ai-copilot.widget', ['organizationId' => $activeOrganization->id])
+        @endif
+    @endauth
 
     <script>
         window.CRM_I18N = @json(\App\Support\LocaleHelper::jsTranslations());

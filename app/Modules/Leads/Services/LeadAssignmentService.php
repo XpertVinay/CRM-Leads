@@ -8,6 +8,7 @@ use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadAssignment;
 use App\Modules\Notifications\Notifications\LeadAssignedNotification;
 use App\Modules\Pipeline\Models\Activity;
+use App\Modules\Scheduler\Services\TeamAvailabilityService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,36 +45,10 @@ class LeadAssignmentService
             return null;
         }
 
-        $memberIds = DB::table('organization_user')
-            ->where('organization_id', $organizationId)
-            ->orderBy('user_id')
-            ->pluck('user_id')
-            ->map(static fn ($id): int => (int) $id)
-            ->values();
-
-        if ($memberIds->isEmpty()) {
-            return null;
-        }
-
-        $counts = LeadAssignment::withoutGlobalScopes()
-            ->where('organization_id', $organizationId)
-            ->whereIn('assigned_to_user_id', $memberIds->all())
-            ->selectRaw('assigned_to_user_id, COUNT(*) as assignment_count, MAX(assigned_at) as last_assigned_at')
-            ->groupBy('assigned_to_user_id')
-            ->get()
-            ->keyBy('assigned_to_user_id');
-
-        $chosenId = $memberIds->sortBy(function (int $userId) use ($counts): array {
-            $row = $counts->get($userId);
-
-            return [
-                $row ? (int) $row->assignment_count : 0,
-                $row && $row->last_assigned_at ? (string) $row->last_assigned_at : '',
-                $userId,
-            ];
-        })->first();
-
-        return $chosenId !== null ? (int) $chosenId : null;
+        return app(TeamAvailabilityService::class)->pickNextRoundRobinMemberId(
+            organizationId: $organizationId,
+            entityType: 'lead',
+        );
     }
 
     public function assign(Lead $lead, ?int $assignedUserId): Lead

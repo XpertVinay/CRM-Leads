@@ -33,6 +33,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="campaigns-pagination"></div>
     </div>
 
     <div id="campaign-modal" class="crm-modal-backdrop">
@@ -88,11 +89,17 @@
 @push('scripts')
     <script>
         $(function () {
-            function loadCampaigns() {
-                $.get('/ajax/campaigns', function (resp) {
+            var campPage = 1;
+            var campPerPage = 25;
+
+            function loadCampaigns(page, perPage) {
+                if (page) campPage = page;
+                if (perPage) campPerPage = perPage;
+                $.get('/ajax/campaigns', { page: campPage, per_page: campPerPage }, function (resp) {
                     var rows = resp.data || [];
                     if (!rows.length) {
                         $('#campaigns-tbody').html('<tr><td colspan="8" class="crm-muted">' + CRM.escapeHtml(CRM.t('No campaigns yet.')) + '</td></tr>');
+                        CRM.renderPagination('#campaigns-pagination', null);
                         return;
                     }
                     var html = rows.map(function (c) {
@@ -109,6 +116,9 @@
                             '</tr>';
                     }).join('');
                     $('#campaigns-tbody').html(html);
+                    CRM.renderPagination('#campaigns-pagination', resp.meta, function (nextPage, nextPerPage) {
+                        loadCampaigns(nextPage, nextPerPage);
+                    });
                 });
             }
 

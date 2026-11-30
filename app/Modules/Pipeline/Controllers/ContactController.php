@@ -7,6 +7,7 @@ use App\Modules\CustomFields\Services\CustomFieldValidationService;
 use App\Modules\Pipeline\Models\Account;
 use App\Modules\Pipeline\Models\Contact;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\PaginationHelper;
 use App\Support\Security\DataEncrypter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class ContactController extends Controller
             $query->where('account_id', (int) $accountId);
         }
 
-        $limit = min(max((int) $request->query('limit', 200), 1), 500);
+        $perPage = PaginationHelper::perPage($request, 25, 100);
 
         $search = $request->query('search');
         if (is_string($search) && trim($search) !== '') {
@@ -69,7 +70,7 @@ class ContactController extends Controller
                             $sub->orWhere('phone_hash', $phoneHash);
                         }
                     })
-                    ->limit(50)
+                    ->limit(100)
                     ->get()
                 : collect();
 
@@ -83,12 +84,21 @@ class ContactController extends Controller
                 return false;
             });
 
-            $contacts = $exact->concat($recent)->unique('id')->take($limit)->values();
+            $contacts = $exact->concat($recent)->unique('id')->values();
+            $paginator = PaginationHelper::paginateCollection($contacts, $perPage);
 
-            return response()->json(['data' => $contacts]);
+            return response()->json([
+                'data' => $paginator->items(),
+                'meta' => PaginationHelper::meta($paginator),
+            ]);
         }
 
-        return response()->json(['data' => $query->limit($limit)->get()]);
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
+        ]);
     }
 
     public function store(

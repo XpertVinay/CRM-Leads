@@ -8,6 +8,8 @@ use App\Modules\Compliance\Services\GdprComplianceService;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Pipeline\Models\Contact;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\PaginationHelper;
+use App\Support\Queries\SqlSearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -50,15 +52,36 @@ class GdprController extends Controller
         return view('compliance.audit-logs');
     }
 
-    public function auditLogsJson(): JsonResponse
+    public function auditLogsJson(Request $request): JsonResponse
     {
-        $logs = AuditLog::with('user:id,name,email')
+        $query = AuditLog::with('user:id,name,email')
             ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get();
+            ->orderByDesc('id');
 
-        return response()->json(['data' => $logs]);
+        $action = trim((string) $request->query('action', ''));
+        if ($action !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['action'], $action);
+        }
+
+        $userId = $request->query('user_id');
+        if (is_string($userId) && ctype_digit($userId)) {
+            $query->where('user_id', (int) $userId);
+        }
+
+        $auditableType = trim((string) $request->query('auditable_type', ''));
+        if ($auditableType !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['auditable_type'], $auditableType);
+        }
+
+        PaginationHelper::applyDateRange($query, $request, 'created_at');
+
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
+        ]);
     }
 
     public function storeAuditLog(Request $request, TenantContext $tenantContext): JsonResponse

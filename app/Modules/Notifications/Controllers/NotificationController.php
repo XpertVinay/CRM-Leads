@@ -4,6 +4,7 @@ namespace App\Modules\Notifications\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\PaginationHelper;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class NotificationController extends Controller
         }
 
         $category = $request->query('category');
-        if (is_string($category) && in_array($category, ['follow_up', 'invoice'], true)) {
+        if (is_string($category) && in_array($category, ['follow_up', 'invoice', 'scheduler'], true)) {
             $query->where('data->category', $category);
         }
 
@@ -35,8 +36,12 @@ class NotificationController extends Controller
             $query->whereNull('read_at');
         }
 
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
+
         return response()->json([
-            'data' => $query->limit(50)->get(),
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
             'unread_count' => $unreadQuery->count(),
         ]);
     }

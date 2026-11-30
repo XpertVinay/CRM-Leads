@@ -19,3 +19,8 @@ Schedule::command('crm:process-overdue-invoices')
 Schedule::command('crm:detect-stale-deals')
     ->daily()
     ->withoutOverlapping();
+
+Schedule::command('crm:run-assignment-scheduler')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();

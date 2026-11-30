@@ -12,6 +12,8 @@ use App\Modules\Tracking\Models\Touchpoint;
 use App\Modules\Tracking\Models\TrackingLink;
 use App\Modules\Tracking\Services\AttributionCalculationService;
 use App\Modules\Tracking\Services\LinkShortenerService;
+use App\Support\Queries\PaginationHelper;
+use App\Support\Queries\SqlSearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,21 +40,6 @@ class TrackingLinkController extends Controller
 
         $tenant = $tenantContext->getTenant();
 
-        $leadCounts = Touchpoint::query()
-            ->where('organization_id', $tenant->id)
-            ->whereNotNull('tracking_link_id')
-            ->whereNotNull('lead_id')
-            ->selectRaw('tracking_link_id, COUNT(DISTINCT lead_id) as leads_count')
-            ->groupBy('tracking_link_id')
-            ->pluck('leads_count', 'tracking_link_id');
-
-        $uniqueVisitors = LinkClick::query()
-            ->where('organization_id', $tenant->id)
-            ->whereNotNull('visitor_hash')
-            ->selectRaw('tracking_link_id, COUNT(DISTINCT visitor_hash) as visitors_count')
-            ->groupBy('tracking_link_id')
-            ->pluck('visitors_count', 'tracking_link_id');
-
         $query = TrackingLink::query()
             ->with('campaign:id,name')
             ->withCount('clicks')
@@ -66,7 +53,37 @@ class TrackingLinkController extends Controller
             $query->where('channel', $channel);
         }
 
-        $links = $query->get()->map(function (TrackingLink $link) use ($leadCounts, $uniqueVisitors): array {
+        $campaignId = $request->query('campaign_id');
+        if (is_string($campaignId) && ctype_digit($campaignId)) {
+            $query->where('campaign_id', (int) $campaignId);
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        if ($search !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['name', 'code', 'utm_campaign'], $search);
+        }
+
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
+        $pageLinkIds = $paginator->getCollection()->pluck('id')->all();
+
+        $leadCounts = empty($pageLinkIds) ? collect() : Touchpoint::query()
+            ->where('organization_id', $tenant->id)
+            ->whereIn('tracking_link_id', $pageLinkIds)
+            ->whereNotNull('lead_id')
+            ->selectRaw('tracking_link_id, COUNT(DISTINCT lead_id) as leads_count')
+            ->groupBy('tracking_link_id')
+            ->pluck('leads_count', 'tracking_link_id');
+
+        $uniqueVisitors = empty($pageLinkIds) ? collect() : LinkClick::query()
+            ->where('organization_id', $tenant->id)
+            ->whereIn('tracking_link_id', $pageLinkIds)
+            ->whereNotNull('visitor_hash')
+            ->selectRaw('tracking_link_id, COUNT(DISTINCT visitor_hash) as visitors_count')
+            ->groupBy('tracking_link_id')
+            ->pluck('visitors_count', 'tracking_link_id');
+
+        $links = $paginator->getCollection()->map(function (TrackingLink $link) use ($leadCounts, $uniqueVisitors): array {
             return array_merge($link->toArray(), [
                 'short_url' => $link->shortUrl(),
                 'capture_url' => $link->captureUrl(),
@@ -74,10 +91,11 @@ class TrackingLinkController extends Controller
                 'unique_visitors' => (int) ($uniqueVisitors[$link->id] ?? 0),
                 'leads_count' => (int) ($leadCounts[$link->id] ?? 0),
             ]);
-        });
+        })->values();
 
         return response()->json([
             'data' => $links,
+            'meta' => PaginationHelper::meta($paginator),
         ]);
     }
 

@@ -11,6 +11,8 @@ use App\Modules\Communications\WhatsApp\Models\WhatsAppMessage;
 use App\Modules\Communications\WhatsApp\Models\WhatsAppTemplate;
 use App\Modules\Communications\WhatsApp\Services\ConsentService;
 use App\Modules\Communications\WhatsApp\Services\WindowEnforcementService;
+use App\Support\Queries\PaginationHelper;
+use App\Support\Queries\SqlSearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,25 +28,47 @@ class WhatsAppChatController extends Controller
         return view('whatsapp.chat');
     }
 
-    public function conversations(): JsonResponse
+    public function conversations(Request $request): JsonResponse
     {
         Gate::authorize('viewConversations', WhatsAppAccount::class);
 
-        $conversations = WhatsAppConversation::with('contact:id,first_name,last_name,email,phone')
+        $query = WhatsAppConversation::with('contact:id,first_name,last_name,email,phone')
             ->orderByDesc('last_message_at')
-            ->orderByDesc('id')
-            ->limit(200)
-            ->get();
+            ->orderByDesc('id');
 
-        return response()->json(['data' => $conversations]);
-    }
+        $search = trim((string) $request->query('search', ''));
+        if ($search !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['customer_phone'], $search);
+        }
 
-    public function messages(WhatsAppConversation $conversation): JsonResponse
-    {
-        Gate::authorize('viewConversations', WhatsAppAccount::class);
+        $windowActive = $request->query('window_active');
+        if ($windowActive === '1' || $windowActive === 'true') {
+            $query->where('window_expires_at', '>', now());
+        } elseif ($windowActive === '0' || $windowActive === 'false') {
+            $query->where(function ($q): void {
+                $q->whereNull('window_expires_at')->orWhere('window_expires_at', '<=', now());
+            });
+        }
+
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
 
         return response()->json([
-            'data' => $conversation->messages()->orderBy('id')->limit(500)->get(),
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
+        ]);
+    }
+
+    public function messages(Request $request, WhatsAppConversation $conversation): JsonResponse
+    {
+        Gate::authorize('viewConversations', WhatsAppAccount::class);
+
+        $perPage = PaginationHelper::perPage($request, 50, 100);
+        $paginator = $conversation->messages()->orderBy('id')->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
             'is_window_active' => $conversation->isWindowActive(),
         ]);
     }

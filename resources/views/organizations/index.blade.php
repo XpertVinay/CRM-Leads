@@ -156,18 +156,6 @@
                 </form>
             </div>
         </div>
-        <script>
-            window.CRM = window.CRM || {};
-            window.CRM.openEditOrg = function (id, name, email, timezone, currency, status) {
-                document.getElementById('superadmin-edit-org-form').action = '/superadmin/organizations/' + id;
-                document.getElementById('sa-org-name').value = name || '';
-                document.getElementById('sa-org-email').value = email || '';
-                document.getElementById('sa-org-timezone').value = timezone || 'UTC';
-                document.getElementById('sa-org-currency').value = currency || 'INR';
-                document.getElementById('sa-org-status').value = status || 'active';
-                CRM.modal('superadmin-edit-org-modal');
-            };
-        </script>
     @endif
 
     @if($activeOrganization && $activeRole === 'org_admin')
@@ -208,6 +196,19 @@
 
 @push('scripts')
     <script>
+        @if(auth()->user()?->isSuperadmin())
+            window.CRM = window.CRM || {};
+            window.CRM.openEditOrg = function (id, name, email, timezone, currency, status) {
+                document.getElementById('superadmin-edit-org-form').action = '/superadmin/organizations/' + id;
+                document.getElementById('sa-org-name').value = name || '';
+                document.getElementById('sa-org-email').value = email || '';
+                document.getElementById('sa-org-timezone').value = timezone || 'UTC';
+                document.getElementById('sa-org-currency').value = currency || 'INR';
+                document.getElementById('sa-org-status').value = status || 'active';
+                CRM.modal('superadmin-edit-org-modal');
+            };
+        @endif
+
         $(function () {
             $('.js-switch-org').on('click', function () {
                 var orgId = $(this).data('org-id');

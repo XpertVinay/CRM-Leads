@@ -125,6 +125,132 @@ class LocaleHelper
     }
 
     /**
+     * Translation keys used on the client side via window.CRM.t() / jQuery Validator.
+     * Scoped to JS-consumed keys so HTML-only strings never leak into DOM markup or bloat pages.
+     *
+     * @var array<int, string>
+     */
+    private const JS_TRANSLATION_KEYS = [
+        'Account created successfully.',
+        'Account deleted.',
+        'Account updated.',
+        'Alerted',
+        'Audit log saved.',
+        'Call',
+        'Campaign created successfully.',
+        'Cannot delete.',
+        'Connection failed.',
+        'Contact created.',
+        'Contact deleted.',
+        'Contact updated.',
+        'Deal created.',
+        'Delete',
+        'Delete this account?',
+        'Delete this contact?',
+        'Delete this pipeline?',
+        'Delete this template?',
+        'Due Alerted',
+        'Edit',
+        'Edit WhatsApp Template',
+        'Error creating account.',
+        'Error deleting account.',
+        'Error deleting template.',
+        'Error saving audit log.',
+        'Error saving template.',
+        'Error updating account.',
+        'Feedback saved!',
+        'Follow-up alert background job dispatched.',
+        'Follow-up alert job queued.',
+        'Follow-up marked completed.',
+        'Follow-up reminder job queued.',
+        'Follow-up scheduled.',
+        'Global overdue invoice alerts queued.',
+        'Invite link:',
+        'Invoice created and notification queued.',
+        'Invoice marked as paid.',
+        'Lead',
+        'Lead message note deleted.',
+        'Lead message note saved.',
+        'Lost',
+        'Mark Complete',
+        'Mark Paid',
+        'Mark all read',
+        'Member role updated.',
+        'New Audit Log',
+        'New WhatsApp Template',
+        'Next',
+        'No activities recorded yet.',
+        'No campaigns yet.',
+        'No data for selected filters.',
+        'No discussion messages recorded yet.',
+        'No follow-up alert jobs run yet.',
+        'No follow-ups found.',
+        'No invoices found.',
+        'No matches found.',
+        'No notifications.',
+        'Not yet alerted',
+        'Notification',
+        'Notification dispatched.',
+        'Notification sent.',
+        'Notifications',
+        'Notify',
+        'Open',
+        'Org',
+        'Organization invoice issued and notification sent.',
+        'Overdue Alerted',
+        'Overdue invoice alerts job queued.',
+        'Overdue invoice job queued.',
+        'Pagination Navigation',
+        'Password and confirmation do not match.',
+        'Password must be at least 8 characters.',
+        'Pipeline created.',
+        'Pipeline deleted.',
+        'Pipeline updated.',
+        'Platform-wide',
+        'Please enter :field.',
+        'Please enter a valid URL.',
+        'Please enter a valid date.',
+        'Please enter a valid email address.',
+        'Please enter a valid number.',
+        'Please enter a valid phone or WhatsApp number.',
+        'Please enter a valid step value.',
+        'Please enter a value between {0} and {1} characters long.',
+        'Please enter a value between {0} and {1}.',
+        'Please enter a value greater than or equal to {0}.',
+        'Please enter a value less than or equal to {0}.',
+        'Please enter at least {0} characters.',
+        'Please enter no more than {0} characters.',
+        'Please enter only digits.',
+        'Please enter the same value again.',
+        'Please fix this field.',
+        'Please select :field.',
+        'Prev',
+        'Request failed.',
+        'Rows per page',
+        'Saved!',
+        'Send Alert',
+        'Showing',
+        'Stage name',
+        'Stale days',
+        'Subscription invoice generation queued.',
+        'Sync failed.',
+        'System',
+        'Tap Share then "Add to Home Screen" for quick app access.',
+        'Tap the Share icon and choose "Add to Home Screen" to install.',
+        'This field is required.',
+        'Token (copy now):',
+        'Unable to save profile.',
+        'Unable to submit feedback.',
+        'Unassigned',
+        'Use lowercase letters, numbers, and underscores, starting with a letter.',
+        'View',
+        'Won',
+        'ms',
+        'of',
+        'page',
+    ];
+
+    /**
      * @var array<string, array<string, string>>
      */
     private static array $jsTranslationCache = [];
@@ -150,7 +276,13 @@ class LocaleHelper
         }
 
         $decoded = json_decode((string) file_get_contents($path), true);
+        if (!is_array($decoded)) {
+            return self::$jsTranslationCache[$locale] = [];
+        }
 
-        return self::$jsTranslationCache[$locale] = is_array($decoded) ? $decoded : [];
+        return self::$jsTranslationCache[$locale] = array_intersect_key(
+            $decoded,
+            array_flip(self::JS_TRANSLATION_KEYS)
+        );
     }
 }

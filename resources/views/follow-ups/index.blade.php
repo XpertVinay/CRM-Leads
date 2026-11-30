@@ -66,6 +66,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="followups-pagination"></div>
     </div>
 
     <div class="crm-card">
@@ -140,9 +141,13 @@
     <script>
         $(function () {
             var activeBucket = '';
+            var fuPage = 1;
+            var fuPerPage = 25;
 
-            function loadFollowUps() {
-                $.get('/ajax/follow-ups', { bucket: activeBucket }, function (resp) {
+            function loadFollowUps(page, perPage) {
+                if (page) fuPage = page;
+                if (perPage) fuPerPage = perPage;
+                $.get('/ajax/follow-ups', { bucket: activeBucket, page: fuPage, per_page: fuPerPage }, function (resp) {
                     var summary = resp.summary || {};
                     $('#fu-count-overdue').text(summary.overdue || 0);
                     $('#fu-count-today').text(summary.today || 0);
@@ -152,6 +157,7 @@
                     var rows = resp.data || [];
                     if (!rows.length) {
                         $('#followups-tbody').html('<tr><td colspan="8" class="crm-muted">' + CRM.escapeHtml(CRM.t('No follow-ups found.')) + '</td></tr>');
+                        CRM.renderPagination('#followups-pagination', null);
                         return;
                     }
                     var html = rows.map(function (f) {
@@ -189,6 +195,9 @@
                             '</tr>';
                     }).join('');
                     $('#followups-tbody').html(html);
+                    CRM.renderPagination('#followups-pagination', resp.meta, function (nextPage, nextPerPage) {
+                        loadFollowUps(nextPage, nextPerPage);
+                    });
                 });
             }
 

@@ -13,6 +13,7 @@ use App\Modules\Pipeline\Models\Deal;
 use App\Modules\Subscriptions\Models\Subscription;
 use App\Modules\Tenancy\Context\TenantContext;
 use App\Modules\Tracking\Services\JobTrackingService;
+use App\Support\Queries\PaginationHelper;
 use App\Support\Queries\SqlSearchHelper;
 use App\Support\Security\CsvSanitizer;
 use Illuminate\Http\JsonResponse;
@@ -77,15 +78,19 @@ class InvoiceController extends Controller
             SqlSearchHelper::applyCaseInsensitiveLike($query, ['invoice_number', 'buyer_name', 'payment_reference'], $search);
         }
 
+        PaginationHelper::applyDateRange($query, $request, 'issue_date');
+
         $summary = $invoiceService->buildReportSummary(
             (int) $organization->id,
             $request->only(['invoice_type', 'status', 'date_from', 'date_to']),
         );
 
-        $limit = min(max((int) $request->query('limit', 200), 1), 500);
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
 
         return response()->json([
-            'data' => $query->limit($limit)->get(),
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
             'summary' => $summary,
         ]);
     }

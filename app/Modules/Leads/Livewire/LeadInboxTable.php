@@ -17,6 +17,11 @@ class LeadInboxTable extends Component
 {
     use AuthorizesRequests, WithPagination;
 
+    public function paginationView(): string
+    {
+        return 'pagination.livewire-crm';
+    }
+
     public string $search = '';
 
     public string $typeFilter = '';

@@ -4,6 +4,14 @@ namespace App\Providers;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\Modules\Tenancy\Services\UserAccessTrackingService;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\FollowUps\Models\FollowUp;
 use App\Modules\Invoicing\Models\Invoice;
@@ -115,6 +123,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(JobTrackingService::class);
         $this->app->singleton(FollowUpAlertService::class);
         $this->app->singleton(InvoiceService::class);
+        $this->app->singleton(UserAccessTrackingService::class);
     }
 
     /**
@@ -160,6 +169,14 @@ class AppServiceProvider extends ServiceProvider
             return $tenant !== null && $user->hasPermissionIn($tenant, 'reports.view');
         });
 
+        Paginator::defaultView('pagination.crm');
+
+        RateLimiter::for('scheduler-alerts', static function (object $job): Limit {
+            $perMinute = max(10, (int) config('scheduler.rate_limit_per_minute', 60));
+
+            return Limit::perMinute($perMinute)->by('org:' . ($job->organizationId ?? 'global'));
+        });
+
         if (class_exists(Livewire::class)) {
             Livewire::addPersistentMiddleware([
                 EnsureTenantContext::class,
@@ -181,5 +198,61 @@ class AppServiceProvider extends ServiceProvider
             Livewire::component('analytics.funnel-velocity-dashboard', FunnelVelocityDashboard::class);
             Livewire::component('analytics.attribution-report-view', AttributionReportView::class);
         }
+
+        Event::listen(Login::class, function (Login $event): void {
+            if (! $event->user instanceof User) {
+                return;
+            }
+            try {
+                app(UserAccessTrackingService::class)->recordFromRequest(
+                    request(),
+                    $event->user,
+                    'login',
+                    'success',
+                    'web_session',
+                );
+            } catch (\Throwable) {
+                // Never block authentication on access logging
+            }
+        });
+
+        Event::listen(Failed::class, function (Failed $event): void {
+            try {
+                $user = $event->user instanceof User ? $event->user : null;
+                $email = is_string($event->credentials['email'] ?? null) ? $event->credentials['email'] : null;
+
+                app(UserAccessTrackingService::class)->recordFromRequest(
+                    request(),
+                    $user,
+                    'login_failed',
+                    'failed',
+                    'web_session',
+                    [
+                        'user_email' => $email,
+                        'identifier_type' => 'email',
+                        'identifier_value' => $email ?? 'unknown',
+                    ],
+                );
+            } catch (\Throwable) {
+                // Never block authentication on access logging
+            }
+        });
+
+        Event::listen(Logout::class, function (Logout $event): void {
+            if (! $event->user instanceof User) {
+                return;
+            }
+            try {
+                app(UserAccessTrackingService::class)->recordFromRequest(
+                    request(),
+                    $event->user,
+                    'logout',
+                    'success',
+                    'web_session',
+                );
+            } catch (\Throwable) {
+                // Never block logout on access logging
+            }
+        });
     }
 }

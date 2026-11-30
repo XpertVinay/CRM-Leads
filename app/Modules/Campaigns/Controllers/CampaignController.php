@@ -7,6 +7,8 @@ use App\Modules\Campaigns\Models\Campaign;
 use App\Modules\Campaigns\Services\CampaignMetricsService;
 use App\Modules\Subscriptions\Services\PlanQuotaService;
 use App\Modules\Tenancy\Context\TenantContext;
+use App\Support\Queries\PaginationHelper;
+use App\Support\Queries\SqlSearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -55,15 +57,24 @@ class CampaignController extends Controller
             $query->where('platform', $platform);
         }
 
-        $search = $request->query('search');
-        if (is_string($search) && trim($search) !== '') {
-            $needle = '%'.Str::lower(trim($search)).'%';
-            $query->whereRaw('LOWER(name) LIKE ?', [$needle]);
+        $type = $request->query('type');
+        if (is_string($type) && in_array($type, Campaign::TYPES, true)) {
+            $query->where('type', $type);
         }
 
-        $campaigns = $metrics->attachSummaries($query->get());
+        $search = $request->query('search');
+        if (is_string($search) && trim($search) !== '') {
+            SqlSearchHelper::applyCaseInsensitiveLike($query, ['name'], trim($search));
+        }
 
-        return response()->json(['data' => $campaigns]);
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
+        $campaigns = $metrics->attachSummaries($paginator->getCollection());
+
+        return response()->json([
+            'data' => $campaigns->values(),
+            'meta' => PaginationHelper::meta($paginator),
+        ]);
     }
 
     public function store(Request $request, TenantContext $tenantContext, CampaignMetricsService $metrics, PlanQuotaService $quotaService): JsonResponse

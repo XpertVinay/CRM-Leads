@@ -57,6 +57,11 @@ class RbacSeeder extends Seeder
             ['slug' => 'follow_ups.update', 'name' => 'Update Follow-ups', 'module' => 'Follow-ups', 'is_menu_item' => false, 'sort_order' => 62, 'roles' => $writers],
             ['slug' => 'follow_ups.delete', 'name' => 'Delete Follow-ups', 'module' => 'Follow-ups', 'is_menu_item' => false, 'sort_order' => 63, 'roles' => $adminAndManager],
 
+            // Round-Robin Scheduler
+            ['slug' => 'scheduler.view', 'name' => 'View Round-Robin Scheduler', 'module' => 'Scheduler', 'is_menu_item' => true, 'sort_order' => 65, 'roles' => $adminAndManager],
+            ['slug' => 'scheduler.manage', 'name' => 'Manage Scheduler & Team Availability', 'module' => 'Scheduler', 'is_menu_item' => false, 'sort_order' => 66, 'roles' => $adminAndManager],
+            ['slug' => 'scheduler.run', 'name' => 'Run Scheduler Manually', 'module' => 'Scheduler', 'is_menu_item' => false, 'sort_order' => 67, 'roles' => $adminAndManager],
+
             // Reports & Analytics (Manager, Viewer & Org Admin by default; Sales Rep excluded by default)
             ['slug' => 'reports.view', 'name' => 'View Reports & Export', 'module' => 'Analytics & Reports', 'is_menu_item' => true, 'sort_order' => 70, 'roles' => [TenantRole::OrgAdmin->value, TenantRole::SalesManager->value, TenantRole::ReadOnly->value]],
             ['slug' => 'analytics.view', 'name' => 'View Analytics Dashboards', 'module' => 'Analytics & Reports', 'is_menu_item' => true, 'sort_order' => 71, 'roles' => [TenantRole::OrgAdmin->value, TenantRole::SalesManager->value, TenantRole::ReadOnly->value]],
@@ -119,6 +124,7 @@ class RbacSeeder extends Seeder
             ['label' => 'Campaigns', 'route_name' => 'campaigns.index', 'route_pattern' => 'campaigns.*', 'icon' => 'campaign', 'permission_slug' => 'campaigns.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 40],
             ['label' => 'Employees', 'route_name' => 'settings.team', 'route_pattern' => 'settings.team', 'icon' => 'group', 'permission_slug' => 'team.manage', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 50],
             ['label' => 'Follow-ups', 'route_name' => 'follow-ups.index', 'route_pattern' => 'follow-ups.*', 'icon' => 'event_upcoming', 'permission_slug' => 'follow_ups.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 60],
+            ['label' => 'Scheduler', 'route_name' => 'scheduler.index', 'route_pattern' => 'scheduler.*', 'icon' => 'schedule_send', 'permission_slug' => 'scheduler.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 65],
             ['label' => 'Reports', 'route_name' => 'reports.index', 'route_pattern' => 'reports.*', 'icon' => 'bar_chart', 'permission_slug' => 'reports.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 70],
             ['label' => 'Invoices', 'route_name' => 'invoices.index', 'route_pattern' => 'invoices.*', 'icon' => 'receipt_long', 'permission_slug' => 'invoices.view', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 75],
             ['label' => 'Organization Settings', 'route_name' => 'settings.organization', 'route_pattern' => 'settings.organization', 'icon' => 'settings', 'permission_slug' => 'organization.settings', 'section' => 'main', 'superadmin_only' => false, 'requires_org' => true, 'sort_order' => 80],
@@ -139,9 +145,12 @@ class RbacSeeder extends Seeder
             ['label' => 'Organizations', 'route_name' => 'organizations.index', 'route_pattern' => 'organizations.*', 'icon' => 'corporate_fare', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 190],
             ['label' => 'Roles & Permissions', 'route_name' => 'superadmin.rbac.index', 'route_pattern' => 'superadmin.rbac.*', 'icon' => 'admin_panel_settings', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 200],
             ['label' => 'Portal Menus', 'route_name' => 'superadmin.menus.index', 'route_pattern' => 'superadmin.menus.*', 'icon' => 'menu_open', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 210],
+            ['label' => 'Subscription Plans', 'route_name' => 'superadmin.plans.index', 'route_pattern' => 'superadmin.plans.*', 'icon' => 'workspace_premium', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 215],
             ['label' => 'Coupons', 'route_name' => 'coupons.index', 'route_pattern' => 'coupons.*', 'icon' => 'local_offer', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => true, 'sort_order' => 220],
             ['label' => 'Platform Invoices', 'route_name' => 'superadmin.invoices.index', 'route_pattern' => 'superadmin.invoices.*', 'icon' => 'receipt_long', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 225],
             ['label' => 'Platform Reports', 'route_name' => 'superadmin.reports.index', 'route_pattern' => 'superadmin.reports.*', 'icon' => 'monitoring', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 230],
+            ['label' => 'Access Heatmap', 'route_name' => 'superadmin.access-heatmap.index', 'route_pattern' => 'superadmin.access-heatmap.*', 'icon' => 'location_on', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 232],
+            ['label' => 'AI & LLM Settings', 'route_name' => 'superadmin.llm-settings.index', 'route_pattern' => 'superadmin.llm-settings.*', 'icon' => 'smart_toy', 'permission_slug' => null, 'section' => 'superadmin', 'superadmin_only' => true, 'requires_org' => false, 'sort_order' => 235],
         ];
     }
 

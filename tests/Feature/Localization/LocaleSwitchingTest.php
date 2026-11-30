@@ -8,11 +8,12 @@ use App\Modules\Tracking\Models\TrackingLink;
 use App\Support\LocaleHelper;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WithTenancyHelpers;
 use Tests\TestCase;
 
 class LocaleSwitchingTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, WithTenancyHelpers;
 
     public function test_first_visit_shows_language_selection_popup_and_uses_en_in_default(): void
     {
@@ -162,7 +163,11 @@ class LocaleSwitchingTest extends TestCase
             ->assertSee('25 leads/mahina tak')
             ->assertSee('75 leads/mahina tak')
             ->assertSee('Aksar Poochhe Jaane Wale Sawaal')
-            ->assertSee('Software aur IT Services');
+            ->assertSee('Software aur IT Services')
+            ->assertSee('Hamesha Free')
+            ->assertSee('₹0 Day-1')
+            ->assertSee('Aaj Due')
+            ->assertSee('₹0 Freemium Plan mein kya shamil hai');
 
         $this->post('/locale', ['locale' => 'hi'])
             ->assertRedirect();
@@ -174,6 +179,65 @@ class LocaleSwitchingTest extends TestCase
             ->assertSee('प्रति माह 25 लीड्स तक')
             ->assertSee('प्रति माह 75 लीड्स तक')
             ->assertSee('अक्सर पूछे जाने वाले सवाल')
-            ->assertSee('सॉफ्टवेयर और IT सेवाएं');
+            ->assertSee('सॉफ्टवेयर और IT सेवाएं')
+            ->assertSee('हमेशा मुफ़्त')
+            ->assertSee('₹0 डे-1')
+            ->assertSee('आज देय')
+            ->assertSee('₹0 फ्रीमियम प्लान में क्या शामिल है');
+    }
+
+    public function test_authenticated_crm_pages_render_translated_content_in_hi_and_hi_latn(): void
+    {
+        $tenant = $this->createOrgWithUser();
+        $user = $tenant['user'];
+        $org = $tenant['organization'];
+
+        $user->update(['locale' => 'hi']);
+        $this->actingAsOrgMember($user->fresh(), $org);
+
+        $this->get('/leads')
+            ->assertOk()
+            ->assertSee('लीड जोड़ें')
+            ->assertSee('डुअल-मोड लीड इनबॉक्स');
+
+        $this->get('/contacts')
+            ->assertOk()
+            ->assertSee('संपर्क बनाएं')
+            ->assertSee('संपर्क खोजें...')
+            ->assertSee('पसंदीदा चैनल');
+
+        $this->get('/follow-ups')
+            ->assertOk()
+            ->assertSee('फ़ॉलो-अप शेड्यूल करें')
+            ->assertSee('अभी अलर्ट जॉब चलाएं');
+
+        $this->get('/campaigns')
+            ->assertOk()
+            ->assertSee('अभियान बनाएं')
+            ->assertSee('अभियान लोड हो रहे हैं...');
+
+        $user->update(['locale' => 'hi_Latn']);
+        $this->actingAsOrgMember($user->fresh(), $org);
+
+        $this->get('/leads')
+            ->assertOk()
+            ->assertSee('Lead jodein')
+            ->assertSee('Dual-Mode Lead Inbox (B2B &amp; B2C)', false);
+
+        $this->get('/contacts')
+            ->assertOk()
+            ->assertSee('Contact banayein')
+            ->assertSee('Contacts khojein...')
+            ->assertSee('Pasandida Channel');
+
+        $this->get('/follow-ups')
+            ->assertOk()
+            ->assertSee('Follow-up schedule karein')
+            ->assertSee('Abhi Alert Job chalayein');
+
+        $this->get('/campaigns')
+            ->assertOk()
+            ->assertSee('Campaign banayein')
+            ->assertSee('Campaigns load ho rahe hain...');
     }
 }

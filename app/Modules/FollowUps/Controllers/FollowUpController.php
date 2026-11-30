@@ -11,6 +11,7 @@ use App\Modules\Leads\Services\LeadAssignmentService;
 use App\Modules\Pipeline\Models\Activity;
 use App\Modules\Tenancy\Context\TenantContext;
 use App\Modules\Tracking\Services\JobTrackingService;
+use App\Support\Queries\PaginationHelper;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,11 @@ class FollowUpController extends Controller
             $query->where('status', $status);
         }
 
+        $type = $request->query('type');
+        if (is_string($type) && in_array($type, FollowUp::TYPES, true)) {
+            $query->where('type', $type);
+        }
+
         $assignedUserId = $request->query('assigned_user_id');
         if (is_string($assignedUserId) && ctype_digit($assignedUserId)) {
             $query->where('assigned_user_id', (int) $assignedUserId);
@@ -79,10 +85,14 @@ class FollowUpController extends Controller
             $query->where('lead_id', (int) $leadId);
         }
 
-        $limit = min(max((int) $request->query('limit', 200), 1), 500);
+        PaginationHelper::applyDateRange($query, $request, 'due_at');
+
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
 
         return response()->json([
-            'data' => $query->limit($limit)->get(),
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
             'summary' => [
                 'overdue' => FollowUp::query()->overdue()->count(),
                 'today' => FollowUp::query()->today($timezone)->count(),

@@ -3055,3 +3055,407 @@ a:hover .relx-logo-mark,
     font-weight: 700;
     line-height: 1;
 }
+
+
+/* Superadmin User Access Heatmap */
+.sa-compact-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.sa-compact-filters .crm-input,
+.sa-compact-filters .crm-select {
+    height: 32px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    width: auto;
+    min-width: 120px;
+    flex: 1 1 130px;
+    max-width: 190px;
+}
+
+.sa-compact-filters .sa-filter-search {
+    flex: 1.5 1 180px;
+    max-width: 240px;
+}
+
+.sa-compact-filters .sa-filter-date {
+    flex: 0 1 132px;
+    min-width: 124px;
+    max-width: 140px;
+}
+
+.sa-advanced-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed var(--crm-border);
+}
+
+.sa-advanced-filters .crm-input,
+.sa-advanced-filters .crm-select {
+    height: 32px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+.sa-osm-map-wrap {
+    position: relative;
+    border-radius: var(--crm-radius);
+    overflow: hidden;
+    border: 1px solid var(--crm-border);
+    height: 320px;
+    background: #e2e8f0;
+}
+
+.sa-osm-map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.sa-heatmap-grid-2 {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.sa-heatmap-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 1100px) {
+    .sa-heatmap-grid-2,
+    .sa-heatmap-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sa-geo-map-wrap {
+    position: relative;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    border-radius: var(--crm-radius);
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    min-height: 290px;
+}
+
+.sa-geo-svg {
+    width: 100%;
+    height: 290px;
+    display: block;
+}
+
+.sa-geo-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.96);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    z-index: 20;
+    display: none;
+    min-width: 170px;
+}
+
+.sa-hotspot-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+}
+
+.sa-hotspot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 9999px;
+    border: 1px solid var(--crm-border);
+    background: var(--crm-surface-alt, #f8fafc);
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sa-hotspot-pill:hover {
+    border-color: var(--crm-primary);
+    background: #eef2ff;
+}
+
+.sa-matrix-tabs {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+}
+
+.sa-matrix-tab {
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid var(--crm-border);
+    background: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--crm-text-muted);
+}
+
+.sa-matrix-tab.active {
+    background: var(--crm-primary);
+    border-color: var(--crm-primary);
+    color: #fff;
+}
+
+.sa-heat-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 0.76rem;
+}
+
+.sa-heat-table th {
+    font-weight: 600;
+    color: var(--crm-text-muted);
+    padding: 0.25rem 0.35rem;
+    text-align: center;
+    font-size: 0.72rem;
+}
+
+.sa-heat-table th.sa-heat-row-label {
+    text-align: left;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sa-heat-cell {
+    text-align: center;
+    padding: 0.4rem 0.25rem;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    min-width: 34px;
+}
+
+.sa-heat-cell:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 2px var(--crm-primary);
+}
+
+.sa-time-grid {
+    display: grid;
+    grid-template-columns: 38px repeat(24, minmax(0, 1fr));
+    gap: 2px;
+    align-items: center;
+    font-size: 0.68rem;
+}
+
+.sa-time-cell {
+    height: 22px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
+.sa-heat-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    font-size: 0.72rem;
+    color: var(--crm-text-muted);
+}
+
+.sa-heat-legend-bar {
+    height: 8px;
+    width: 110px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #eef2ff 0%, #818cf8 35%, #f59e0b 70%, #dc2626 100%);
+}
+
+.sa-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.sa-bar-item-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    margin-bottom: 0.2rem;
+}
+
+.sa-bar-track {
+    height: 7px;
+    background: #eef2ff;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.sa-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+}
+
+.sa-active-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+}
+
+.sa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 9999px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.sa-chip button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-weight: 700;
+    padding: 0;
+    line-height: 1;
+}
+
+/* Unified Pagination UI/UX */
+.crm-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 0.9rem;
+    margin-top: 0.9rem;
+    border-top: 1px solid var(--crm-border);
+}
+
+.crm-pagination-info {
+    font-size: 0.84rem;
+    color: var(--crm-muted);
+    line-height: 1.4;
+}
+
+.crm-pagination-info strong {
+    color: var(--crm-text);
+    font-weight: 600;
+}
+
+.crm-pagination-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.crm-pagination-pages {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.crm-page-btn {
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--crm-radius);
+    border: 1px solid var(--crm-border);
+    background: var(--crm-surface);
+    color: var(--crm-text);
+    font-family: var(--crm-font-sans);
+    font-size: 0.83rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.crm-page-btn:hover:not(:disabled):not(.active):not(.disabled) {
+    border-color: var(--crm-primary);
+    color: var(--crm-primary);
+    background: var(--crm-surface-low);
+}
+
+.crm-page-btn:focus-visible {
+    outline: 2px solid var(--crm-primary-fixed-dim);
+    outline-offset: 1px;
+}
+
+.crm-page-btn.active {
+    background: var(--crm-primary);
+    border-color: var(--crm-primary);
+    color: #ffffff;
+    font-weight: 600;
+    cursor: default;
+}
+
+.crm-page-btn:disabled,
+.crm-page-btn.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.crm-page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 2rem;
+    padding: 0 0.25rem;
+    color: var(--crm-muted);
+    font-size: 0.84rem;
+    user-select: none;
+}
+
+.crm-pagination-per-page {
+    width: auto;
+    height: 2rem;
+    padding: 0 0.55rem;
+    font-size: 0.83rem;
+}
+
+@media (max-width: 640px) {
+    .crm-pagination {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .crm-pagination-controls {
+        width: 100%;
+        justify-content: space-between;
+    }
+}

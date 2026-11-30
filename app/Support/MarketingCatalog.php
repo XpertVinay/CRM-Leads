@@ -56,7 +56,7 @@ class MarketingCatalog
                 'tax_rate_percent' => $billingSettings->effectiveTaxRate(),
                 'summary_note' => $this->billingTaxService->summaryNote($billingSettings),
                 'short_badge' => ($billingSettings->gst_enabled && $billingSettings->effectiveTaxRate() > 0)
-                    ? __('+:rate% :label', [
+                    ? __('+ :rate% :label', [
                         'rate' => rtrim(rtrim(number_format($billingSettings->effectiveTaxRate(), 2), '0'), '.'),
                         'label' => $billingSettings->tax_label ?: 'GST',
                     ])

@@ -4,6 +4,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\PublicGuideController;
 use App\Support\MarketingCatalog;
+use App\Modules\AiCopilot\Http\Controllers\SuperadminLlmSettingsController;
 use App\Modules\Analytics\Controllers\AnalyticsDashboardController;
 use App\Modules\Analytics\Controllers\ReportController;
 use App\Modules\Campaigns\Controllers\CampaignController;
@@ -22,8 +23,10 @@ use App\Modules\Pipeline\Controllers\ActivityController;
 use App\Modules\Pipeline\Controllers\ContactController;
 use App\Modules\Pipeline\Controllers\DealController;
 use App\Modules\Pipeline\Controllers\PipelineController;
+use App\Modules\Scheduler\Controllers\SchedulerController;
 use App\Modules\Subscriptions\Controllers\CouponController;
 use App\Modules\Subscriptions\Controllers\SubscriptionController;
+use App\Modules\Subscriptions\Controllers\SuperadminPlanController;
 use App\Modules\Tenancy\Controllers\ApiTokenController;
 use App\Modules\Tenancy\Controllers\AuthController;
 use App\Modules\Tenancy\Controllers\DashboardController;
@@ -33,6 +36,7 @@ use App\Modules\Tenancy\Controllers\OrganizationController;
 use App\Modules\Tenancy\Controllers\OrganizationSettingsController;
 use App\Modules\Tenancy\Controllers\RbacManagementController;
 use App\Modules\Tenancy\Controllers\RbacMenuController;
+use App\Modules\Tenancy\Controllers\SuperadminAccessHeatmapController;
 use App\Modules\Tenancy\Controllers\TeamMemberController;
 use App\Modules\Tracking\Controllers\PublicLeadCaptureController;
 use App\Modules\Tracking\Controllers\RedirectTrackingLinkController;
@@ -135,6 +139,11 @@ Route::middleware(['auth'])->group(function (): void {
         Route::post('/superadmin/menus', [RbacMenuController::class, 'store'])->name('superadmin.menus.store');
         Route::patch('/superadmin/menus/{menu}', [RbacMenuController::class, 'update'])->name('superadmin.menus.update');
         Route::delete('/superadmin/menus/{menu}', [RbacMenuController::class, 'destroy'])->name('superadmin.menus.destroy');
+
+        Route::get('/superadmin/plans', [SuperadminPlanController::class, 'index'])->name('superadmin.plans.index');
+        Route::post('/superadmin/plans', [SuperadminPlanController::class, 'store'])->name('superadmin.plans.store');
+        Route::patch('/superadmin/plans/{plan}', [SuperadminPlanController::class, 'update'])->name('superadmin.plans.update');
+        Route::delete('/superadmin/plans/{plan}', [SuperadminPlanController::class, 'destroy'])->name('superadmin.plans.destroy');
         Route::patch('/ajax/subscription/tax-settings', [SubscriptionController::class, 'updateTaxSettings'])->name('ajax.subscription.tax-settings');
 
         Route::get('/superadmin/invoices', [SuperadminInvoicingController::class, 'index'])->name('superadmin.invoices.index');
@@ -152,6 +161,14 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/superadmin/reports/export', [SuperadminInvoicingController::class, 'reportsExportCsv'])->name('superadmin.reports.export');
         Route::get('/ajax/superadmin/reports', [SuperadminInvoicingController::class, 'reportsData'])->name('ajax.superadmin.reports.data');
         Route::post('/ajax/superadmin/follow-ups/alerts/run', [SuperadminInvoicingController::class, 'runFollowUpAlerts'])->name('ajax.superadmin.follow-ups.alerts.run');
+
+        Route::get('/superadmin/llm-settings', [SuperadminLlmSettingsController::class, 'index'])->name('superadmin.llm-settings.index');
+        Route::put('/superadmin/llm-settings', [SuperadminLlmSettingsController::class, 'update'])->name('superadmin.llm-settings.update');
+        Route::post('/ajax/superadmin/llm-settings/test', [SuperadminLlmSettingsController::class, 'testConnection'])->name('ajax.superadmin.llm-settings.test');
+
+        Route::get('/superadmin/access-heatmap', [SuperadminAccessHeatmapController::class, 'index'])->name('superadmin.access-heatmap.index');
+        Route::get('/superadmin/access-heatmap/export', [SuperadminAccessHeatmapController::class, 'exportCsv'])->name('superadmin.access-heatmap.export');
+        Route::get('/ajax/superadmin/access-heatmap', [SuperadminAccessHeatmapController::class, 'data'])->name('ajax.superadmin.access-heatmap.data');
     });
 });
 
@@ -188,6 +205,12 @@ Route::middleware(['auth', 'tenant', 'subscription.active'])->group(function ():
     Route::post('/ajax/follow-ups/{followUp}/alert', [FollowUpController::class, 'sendAlert'])->middleware('tenant.permission:follow_ups.update')->name('ajax.follow-ups.alert');
     Route::match(['put', 'patch'], '/ajax/follow-ups/{followUp}', [FollowUpController::class, 'update'])->middleware('tenant.permission:follow_ups.update')->name('ajax.follow-ups.update');
     Route::delete('/ajax/follow-ups/{followUp}', [FollowUpController::class, 'destroy'])->middleware('tenant.permission:follow_ups.delete')->name('ajax.follow-ups.destroy');
+
+    Route::get('/scheduler', [SchedulerController::class, 'index'])->middleware('tenant.permission:scheduler.view')->name('scheduler.index');
+    Route::put('/ajax/scheduler/config', [SchedulerController::class, 'updateConfig'])->middleware('tenant.permission:scheduler.manage')->name('ajax.scheduler.config');
+    Route::patch('/ajax/scheduler/members/{userId}/availability', [SchedulerController::class, 'updateMemberAvailability'])->middleware('tenant.permission:scheduler.manage')->name('ajax.scheduler.members.availability');
+    Route::post('/ajax/scheduler/run', [SchedulerController::class, 'runNow'])->middleware('tenant.permission:scheduler.run')->name('ajax.scheduler.run');
+    Route::get('/ajax/scheduler/job-runs', [SchedulerController::class, 'jobRuns'])->middleware('tenant.permission:scheduler.view')->name('ajax.scheduler.job-runs');
 
     Route::get('/invoices', [InvoiceController::class, 'index'])->middleware('tenant.permission:invoices.view')->name('invoices.index');
     Route::get('/invoices/export', [InvoiceController::class, 'exportCsv'])->middleware('tenant.permission:invoices.view')->name('invoices.export');

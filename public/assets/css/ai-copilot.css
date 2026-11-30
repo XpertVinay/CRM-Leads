@@ -1,0 +1,793 @@
+/* =============================================================
+   RELX AI Copilot — UI Styles
+   Injected via layouts/crm.blade.php (authenticated only)
+   Z-index namespace: 9980–9999
+   ============================================================= */
+
+/* ── Variables ──────────────────────────────────────────────── */
+:root {
+  --copilot-primary:      #6366f1;
+  --copilot-primary-dark: #4f46e5;
+  --copilot-bg:           #ffffff;
+  --copilot-surface:      #f8fafc;
+  --copilot-border:       #e2e8f0;
+  --copilot-text:         #0f172a;
+  --copilot-text-muted:   #64748b;
+  --copilot-user-bg:      #6366f1;
+  --copilot-user-text:    #ffffff;
+  --copilot-ai-bg:        #f1f5f9;
+  --copilot-ai-text:      #0f172a;
+  --copilot-radius:       16px;
+  --copilot-radius-sm:    8px;
+  --copilot-shadow:       0 20px 60px rgba(0,0,0,.18), 0 4px 16px rgba(0,0,0,.08);
+  --copilot-panel-w:      380px;
+  --copilot-panel-h:      580px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --copilot-bg:       #1e1e2e;
+    --copilot-surface:  #181825;
+    --copilot-border:   #313244;
+    --copilot-text:     #cdd6f4;
+    --copilot-text-muted: #a6adc8;
+    --copilot-ai-bg:    #313244;
+    --copilot-ai-text:  #cdd6f4;
+  }
+}
+
+/* ── Floating Action Button (FAB) ───────────────────────────── */
+.relx-copilot-fab {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9990;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--copilot-primary), var(--copilot-primary-dark));
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.5);
+  transition: transform .2s ease, box-shadow .2s ease;
+  color: #fff;
+}
+
+.relx-copilot-fab:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 28px rgba(99, 102, 241, 0.65);
+}
+
+.relx-copilot-fab--open {
+  transform: scale(0.9) rotate(10deg);
+}
+
+.relx-copilot-fab-icon {
+  font-size: 26px;
+  transition: transform .3s ease;
+}
+
+.relx-copilot-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #fff;
+}
+
+/* FAB pulse animation for new suggestions */
+@keyframes relx-copilot-pulse {
+  0%, 100% { box-shadow: 0 4px 20px rgba(99,102,241,.5); }
+  50%       { box-shadow: 0 4px 32px rgba(99,102,241,.9); }
+}
+
+/* ── Panel ──────────────────────────────────────────────────── */
+.relx-copilot-panel {
+  position: fixed;
+  bottom: 5.5rem;
+  right: 1.5rem;
+  z-index: 9989;
+  width: var(--copilot-panel-w);
+  max-height: var(--copilot-panel-h);
+  display: flex;
+  flex-direction: column;
+  background: var(--copilot-bg);
+  border: 1px solid var(--copilot-border);
+  border-radius: var(--copilot-radius);
+  box-shadow: var(--copilot-shadow);
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: var(--copilot-text);
+}
+
+/* Panel transition */
+.relx-copilot-panel[x-cloak] {
+  display: none !important;
+}
+
+.relx-copilot-enter { transition: opacity .2s ease, transform .2s ease; }
+.relx-copilot-enter-start { opacity: 0; transform: translateY(12px) scale(.97); }
+.relx-copilot-enter-end   { opacity: 1; transform: translateY(0) scale(1); }
+.relx-copilot-leave { transition: opacity .15s ease, transform .15s ease; }
+.relx-copilot-leave-start { opacity: 1; transform: translateY(0); }
+.relx-copilot-leave-end   { opacity: 0; transform: translateY(12px); }
+
+.relx-copilot-panel--minimized .relx-copilot-messages,
+.relx-copilot-panel--minimized .relx-copilot-quick-actions,
+.relx-copilot-panel--minimized .relx-copilot-input-bar {
+  display: none;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.relx-copilot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--copilot-surface);
+  border-bottom: 1px solid var(--copilot-border);
+  flex-shrink: 0;
+}
+
+.relx-copilot-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.relx-copilot-header-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--copilot-text);
+  line-height: 1.2;
+}
+
+.relx-copilot-header-sub {
+  font-size: 11px;
+  color: var(--copilot-text-muted);
+  margin-top: 1px;
+}
+
+.relx-copilot-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.relx-copilot-icon-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--copilot-text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, color .15s;
+}
+
+.relx-copilot-icon-btn:hover {
+  background: var(--copilot-border);
+  color: var(--copilot-text);
+}
+
+/* ── Context Bar ─────────────────────────────────────────────── */
+.relx-copilot-context-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 14px;
+  font-size: 11px;
+  color: var(--copilot-text-muted);
+  background: var(--copilot-surface);
+  border-bottom: 1px solid var(--copilot-border);
+  flex-shrink: 0;
+}
+
+/* ── Messages Feed ───────────────────────────────────────────── */
+.relx-copilot-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+
+.relx-copilot-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.relx-copilot-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.relx-copilot-messages::-webkit-scrollbar-thumb {
+  background: var(--copilot-border);
+  border-radius: 2px;
+}
+
+/* ── Welcome Screen ─────────────────────────────────────────── */
+.relx-copilot-welcome {
+  text-align: center;
+  padding: 24px 16px;
+  color: var(--copilot-text-muted);
+}
+
+.relx-copilot-welcome-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--copilot-primary), var(--copilot-primary-dark));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  color: white;
+  font-size: 28px;
+}
+
+.relx-copilot-welcome h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--copilot-text);
+  margin: 0 0 8px;
+}
+
+.relx-copilot-welcome p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 6px;
+}
+
+.relx-copilot-welcome-hint {
+  font-size: 11px;
+  color: var(--copilot-primary);
+  font-style: italic;
+}
+
+/* ── Message Bubbles ─────────────────────────────────────────── */
+.relx-copilot-message {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.relx-copilot-message--user {
+  flex-direction: row-reverse;
+}
+
+.relx-copilot-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--copilot-primary), var(--copilot-primary-dark));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+
+.relx-copilot-bubble {
+  max-width: 85%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  line-height: 1.5;
+  font-size: 13.5px;
+}
+
+.relx-copilot-message--user .relx-copilot-bubble {
+  background: var(--copilot-user-bg);
+  color: var(--copilot-user-text);
+  border-bottom-right-radius: 4px;
+}
+
+.relx-copilot-message--assistant .relx-copilot-bubble {
+  background: var(--copilot-ai-bg);
+  color: var(--copilot-ai-text);
+  border-bottom-left-radius: 4px;
+}
+
+/* Markdown in bubbles */
+.relx-copilot-bubble-text p { margin: 0 0 6px; }
+.relx-copilot-bubble-text p:last-child { margin-bottom: 0; }
+.relx-copilot-bubble-text strong { font-weight: 700; }
+.relx-copilot-bubble-text code {
+  background: rgba(0,0,0,.08);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 12px;
+  font-family: monospace;
+}
+
+.relx-copilot-message--user .relx-copilot-bubble-text code {
+  background: rgba(255,255,255,.2);
+}
+
+/* ── Agent badge ─────────────────────────────────────────────── */
+.relx-copilot-agent-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--copilot-primary);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+/* ── Typing indicator ────────────────────────────────────────── */
+.relx-copilot-bubble--typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  min-width: 56px;
+}
+
+.relx-copilot-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--copilot-text-muted);
+  animation: relx-copilot-bounce .9s ease-in-out infinite;
+}
+
+.relx-copilot-dot:nth-child(2) { animation-delay: .15s; }
+.relx-copilot-dot:nth-child(3) { animation-delay: .3s; }
+
+@keyframes relx-copilot-bounce {
+  0%, 80%, 100% { transform: scale(.8); opacity: .5; }
+  40%           { transform: scale(1.2); opacity: 1; }
+}
+
+/* Thinking label */
+.relx-copilot-thinking {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--copilot-text-muted);
+}
+
+.relx-copilot-thinking span {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--copilot-primary);
+  animation: relx-copilot-bounce .9s ease-in-out infinite;
+  display: inline-block;
+}
+
+/* ── Action card (navigate button) ──────────────────────────── */
+.relx-copilot-action-card {
+  margin-top: 10px;
+}
+
+/* ── Data table ─────────────────────────────────────────────── */
+.relx-copilot-data-table-wrap {
+  margin-top: 10px;
+  overflow-x: auto;
+  border-radius: var(--copilot-radius-sm);
+  border: 1px solid var(--copilot-border);
+}
+
+.relx-copilot-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.relx-copilot-data-table th {
+  background: var(--copilot-surface);
+  padding: 7px 10px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--copilot-text-muted);
+  white-space: nowrap;
+}
+
+.relx-copilot-data-table td {
+  padding: 7px 10px;
+  border-top: 1px solid var(--copilot-border);
+}
+
+.relx-copilot-table-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--copilot-primary);
+  text-decoration: none;
+  border-top: 1px solid var(--copilot-border);
+}
+
+.relx-copilot-table-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Checklist ───────────────────────────────────────────────── */
+.relx-copilot-checklist {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.relx-copilot-checklist li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.relx-copilot-check-icon {
+  font-size: 18px !important;
+  color: var(--copilot-text-muted);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.relx-copilot-checklist-done .relx-copilot-check-icon {
+  color: #22c55e;
+}
+
+.relx-copilot-checklist-done strong {
+  text-decoration: line-through;
+  color: var(--copilot-text-muted);
+}
+
+.relx-copilot-checklist-desc {
+  font-size: 12px;
+  color: var(--copilot-text-muted);
+  margin-top: 2px;
+}
+
+.relx-copilot-checklist-link {
+  font-size: 12px;
+  color: var(--copilot-primary);
+  text-decoration: none;
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.relx-copilot-checklist-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Inline Form ─────────────────────────────────────────────── */
+.relx-copilot-inline-form {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.relx-copilot-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.relx-copilot-form-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--copilot-text);
+}
+
+.relx-copilot-required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.relx-copilot-input {
+  border: 1px solid var(--copilot-border);
+  border-radius: var(--copilot-radius-sm);
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--copilot-text);
+  background: var(--copilot-bg);
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color .15s;
+  outline: none;
+}
+
+.relx-copilot-input:focus {
+  border-color: var(--copilot-primary);
+  box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+}
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+.relx-copilot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: var(--copilot-radius-sm);
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .15s, transform .1s;
+  white-space: nowrap;
+}
+
+.relx-copilot-btn:active {
+  transform: scale(.97);
+}
+
+.relx-copilot-btn--primary {
+  background: var(--copilot-primary);
+  color: #fff;
+}
+
+.relx-copilot-btn--primary:hover {
+  background: var(--copilot-primary-dark);
+}
+
+.relx-copilot-btn--ghost {
+  background: transparent;
+  color: var(--copilot-primary);
+  border: 1px solid var(--copilot-primary);
+}
+
+.relx-copilot-btn--ghost:hover {
+  background: rgba(99,102,241,.08);
+}
+
+.relx-copilot-btn--sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.relx-copilot-btn--full {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ── Feedback ────────────────────────────────────────────────── */
+.relx-copilot-feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--copilot-text-muted);
+}
+
+.relx-copilot-feedback-label {
+  font-size: 11px;
+}
+
+.relx-copilot-feedback-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  opacity: .6;
+  transition: opacity .15s;
+}
+
+.relx-copilot-feedback-btn:hover {
+  opacity: 1;
+}
+
+.relx-copilot-feedback-done {
+  font-size: 11px;
+  color: #22c55e;
+}
+
+/* ── Quick Actions Strip ─────────────────────────────────────── */
+.relx-copilot-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--copilot-border);
+  background: var(--copilot-surface);
+  flex-shrink: 0;
+}
+
+.relx-copilot-chip {
+  background: var(--copilot-bg);
+  border: 1px solid var(--copilot-border);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--copilot-text);
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+  white-space: nowrap;
+}
+
+.relx-copilot-chip:hover {
+  border-color: var(--copilot-primary);
+  color: var(--copilot-primary);
+  background: rgba(99,102,241,.06);
+}
+
+/* ── Input Bar ───────────────────────────────────────────────── */
+.relx-copilot-input-bar {
+  padding: 10px 14px;
+  border-top: 1px solid var(--copilot-border);
+  background: var(--copilot-bg);
+  flex-shrink: 0;
+}
+
+.relx-copilot-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--copilot-surface);
+  border: 1px solid var(--copilot-border);
+  border-radius: 24px;
+  padding: 4px 4px 4px 8px;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.relx-copilot-input-wrap:focus-within {
+  border-color: var(--copilot-primary);
+  box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+}
+
+.relx-copilot-text-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13.5px;
+  color: var(--copilot-text);
+  padding: 5px 2px;
+  min-width: 0;
+}
+
+.relx-copilot-text-input::placeholder {
+  color: var(--copilot-text-muted);
+}
+
+.relx-copilot-voice-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--copilot-text-muted);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color .15s, background .15s;
+}
+
+.relx-copilot-voice-btn:hover {
+  color: var(--copilot-primary);
+  background: rgba(99,102,241,.1);
+}
+
+.relx-copilot-voice-btn--active {
+  color: #ef4444 !important;
+  animation: relx-copilot-pulse 1s infinite;
+}
+
+.relx-copilot-send-btn {
+  background: var(--copilot-primary);
+  border: none;
+  cursor: pointer;
+  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background .15s, transform .1s;
+}
+
+.relx-copilot-send-btn:hover:not(:disabled) {
+  background: var(--copilot-primary-dark);
+}
+
+.relx-copilot-send-btn:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.relx-copilot-send-btn:active:not(:disabled) {
+  transform: scale(.92);
+}
+
+/* ── Highlight animation (for page elements) ─────────────────── */
+.relx-copilot-highlight {
+  outline: 2px solid var(--copilot-primary) !important;
+  outline-offset: 3px !important;
+  border-radius: 6px !important;
+  animation: relx-copilot-highlight-pulse 1s ease-in-out 3;
+}
+
+@keyframes relx-copilot-highlight-pulse {
+  0%, 100% { outline-color: var(--copilot-primary); }
+  50%       { outline-color: transparent; }
+}
+
+/* ── Toast notification ──────────────────────────────────────── */
+.relx-copilot-toast {
+  position: fixed;
+  bottom: 6rem;
+  right: 1.5rem;
+  z-index: 9999;
+  background: #0f172a;
+  color: #fff;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .25s ease, transform .25s ease;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+}
+
+.relx-copilot-toast--show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Mobile responsive ───────────────────────────────────────── */
+@media (max-width: 480px) {
+  .relx-copilot-panel {
+    width: 100vw;
+    max-height: calc(100dvh - 1rem);
+    bottom: 0;
+    right: 0;
+    border-radius: var(--copilot-radius) var(--copilot-radius) 0 0;
+  }
+
+  .relx-copilot-fab {
+    bottom: 1rem;
+    right: 1rem;
+  }
+
+  .relx-copilot-panel {
+    bottom: 4.5rem;
+  }
+}
+
+/* ── PWA safe area adjustments ───────────────────────────────── */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .relx-copilot-fab {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .relx-copilot-panel {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  @media (max-width: 480px) {
+    .relx-copilot-panel {
+      bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}

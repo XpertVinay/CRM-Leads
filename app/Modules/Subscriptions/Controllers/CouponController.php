@@ -5,6 +5,7 @@ namespace App\Modules\Subscriptions\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Subscriptions\Models\Coupon;
 use App\Modules\Subscriptions\Models\SubscriptionPlan;
+use App\Support\Queries\PaginationHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -48,8 +49,12 @@ class CouponController extends Controller
             $query->where('is_active', false);
         }
 
+        $perPage = PaginationHelper::perPage($request, 25, 100);
+        $paginator = $query->paginate($perPage);
+
         return response()->json([
-            'data' => $query->get(),
+            'data' => $paginator->items(),
+            'meta' => PaginationHelper::meta($paginator),
         ]);
     }
 

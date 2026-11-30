@@ -93,6 +93,7 @@
                 </tbody>
             </table>
         </div>
+        <div id="sa-invoices-pagination"></div>
     </div>
 
     <div class="crm-card">
@@ -196,12 +197,19 @@
                 return sym + val;
             }
 
-            function loadPlatformInvoices() {
+            var saInvPage = 1;
+            var saInvPerPage = 25;
+
+            function loadPlatformInvoices(page, perPage) {
+                if (page) saInvPage = page;
+                if (perPage) saInvPerPage = perPage;
                 $.get('/ajax/superadmin/invoices', {
                     organization_id: $('#sa-org-filter').val(),
                     invoice_type: $('#sa-type-filter').val(),
                     status: $('#sa-status-filter').val(),
-                    search: $('#sa-search').val()
+                    search: $('#sa-search').val(),
+                    page: saInvPage,
+                    per_page: saInvPerPage
                 }, function (resp) {
                     var rows = resp.data || [];
                     var k = (resp.summary && resp.summary.kpis) ? resp.summary.kpis : {};
@@ -213,6 +221,7 @@
 
                     if (!rows.length) {
                         $('#sa-invoices-tbody').html('<tr><td colspan="8" class="crm-muted">' + CRM.escapeHtml(CRM.t('No invoices found.')) + '</td></tr>');
+                        CRM.renderPagination('#sa-invoices-pagination', null);
                         return;
                     }
 
@@ -237,6 +246,9 @@
                             '</tr>';
                     }).join('');
                     $('#sa-invoices-tbody').html(html);
+                    CRM.renderPagination('#sa-invoices-pagination', resp.meta, function (nextPage, nextPerPage) {
+                        loadPlatformInvoices(nextPage, nextPerPage);
+                    });
                 });
             }
 
