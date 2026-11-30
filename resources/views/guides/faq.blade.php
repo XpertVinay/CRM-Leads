@@ -70,7 +70,7 @@
     <div class="lp-guide-cta-strip">
         <div>
             <strong>{{ __('Want formal legal & tax documentation?') }}</strong>
-            <span>{{ __('Review our Business Verification page or Refund & Billing Policy.') }}</span>
+            <span class="lp-guide-cta-desc">{{ __('Review our Business Verification page or Refund & Billing Policy.') }}</span>
         </div>
         <div class="lp-guide-cta-actions">
             <a href="{{ route('legal.verification') }}" class="lp-btn-hero lp-btn-secondary">{{ __('Business Verification') }}</a>

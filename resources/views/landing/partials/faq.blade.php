@@ -28,7 +28,7 @@
         <div class="lp-faq-more-card lp-reveal" data-lp-reveal>
             <div>
                 <strong>{{ __('Need formal billing, GST, Meta API, or legal verification?') }}</strong>
-                <span>{{ __('Read all 8 detailed FAQs, product scope boundaries, and compliance disclosures on dedicated pages.') }}</span>
+                <span class="lp-faq-more-desc">{{ __('Read all 8 detailed FAQs, product scope boundaries, and compliance disclosures on dedicated pages.') }}</span>
             </div>
             <div class="lp-guide-cta-actions">
                 <a href="{{ route('guide.faq') }}" class="lp-btn-hero lp-btn-secondary">

@@ -185,7 +185,7 @@
     <div class="lp-guide-cta-strip">
         <div>
             <strong>{{ __('Ready to verify billing, GST & legal policies?') }}</strong>
-            <span>{{ __('Check our complete FAQ, Razorpay billing rules, and Business Verification hub.') }}</span>
+            <span class="lp-guide-cta-desc">{{ __('Check our complete FAQ, Razorpay billing rules, and Business Verification hub.') }}</span>
         </div>
         <div class="lp-guide-cta-actions">
             <a href="{{ route('guide.faq') }}" class="lp-btn-hero lp-btn-secondary">{{ __('Read All FAQs') }}</a>

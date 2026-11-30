@@ -108,7 +108,7 @@
     <div class="lp-guide-cta-strip">
         <div>
             <strong>{{ __('Need the full policy documents?') }}</strong>
-            <span>{{ __('Inspect complete legal terms, refund rules, and privacy obligations below.') }}</span>
+            <span class="lp-guide-cta-desc">{{ __('Inspect complete legal terms, refund rules, and privacy obligations below.') }}</span>
         </div>
         <div class="lp-guide-cta-actions">
             <a href="{{ route('legal.privacy') }}" class="lp-btn-hero lp-btn-secondary">{{ __('Privacy Policy') }}</a>
