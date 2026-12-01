@@ -28,12 +28,31 @@ RUN a2enmod rewrite
 # Set working directory
 WORKDIR /var/www/html
 
+# Install Composer dependencies first for better layer caching
+COPY composer.json composer.lock ./
+COPY packages ./packages
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader \
+    --no-scripts
+
 # Copy application files
 COPY . /var/www/html
 
-# Set directory permissions for Laravel storage and cache
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache || true \
-    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache || true
+# Ensure Laravel writable/cache directories exist before package discovery
+RUN rm -f /var/www/html/bootstrap/cache/*.php \
+    && mkdir -p \
+        /var/www/html/storage/framework/cache/data \
+        /var/www/html/storage/framework/sessions \
+        /var/www/html/storage/framework/views \
+        /var/www/html/storage/logs \
+        /var/www/html/bootstrap/cache \
+    && COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction \
+    && php artisan package:discover --ansi \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 EXPOSE 80
 
